@@ -105,7 +105,7 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
   /**
    * A survey instance used to apply survey localization settings to the Dashboard UI.
    *
-   * [View Demo](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
+   * [Demo: Localize Dashboard UI](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
    */
   survey?: SurveyModel;
   dataProvider?: DataProvider;
@@ -113,6 +113,8 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    * Enables users to hide individual dashboard items. Adds a **Hide** button to each item.
    *
    * Default value: `true`
+   *
+   * [Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
    */
   allowHideQuestions?: boolean;
   /**
@@ -123,6 +125,8 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    * Default value: `true`
    *
    * [How to Disable the Layout Engine](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/50a2f6f755193afb4733435e2942f80c98731e84/categories/data-visualization/custom-layout.md (linkStyle))
+   *
+   * [Demo: Event Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/event-feedback-survey-analysis/ (linkStyle))
    * @see layoutEngine
    */
   allowDynamicLayout?: boolean;
@@ -130,6 +134,8 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    * Enables drag-and-drop reordering of dashboard items. Applies only if [`allowDynamicLayout`](#allowDynamicLayout) is `true`.
    *
    * Default value: `true`
+   *
+   * [Demo: Event Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/event-feedback-survey-analysis/ (linkStyle))
    * @see layoutEngine
    */
   allowDragDrop?: boolean;
@@ -145,6 +151,8 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    * Enables cross-filtering between dashboard items. When enabled, selecting a data point filters other dashboard items accordingly.
    *
    * Default value: `true`
+   *
+   * [Demo: Student Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/student-feedback-survey-analysis/ (linkStyle))
    */
   allowSelection?: boolean;
 
@@ -162,6 +170,8 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    * Enables switching between different visualizer types.
    *
    * Default value: `true`
+   *
+   * [Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
    * @since 2.3.8
    */
   allowChangeVisualizerType?: boolean;
@@ -1056,7 +1066,7 @@ export class VisualizationPanel<P extends PanelElement = PanelElement> extends V
    *
    * The state includes configuration of dashboard items and the current locale.
    *
-   * [View Demo](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
+   * [Demo: State Persistence](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
    * @see onStateChanged
    */
   public get state(): IState {

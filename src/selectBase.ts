@@ -52,6 +52,8 @@ export interface ISelectBaseVisualizerOptions {
    * Enables sorting answers by response count in [bar charts](https://surveyjs.io/dashboard/documentation/chart-types#bar-chart) and [statistics tables](https://surveyjs.io/dashboard/documentation/chart-types#statistics-table). Adds a **Sorting** dropdown to each supported dashboard item.
    *
    * Default value: `true`
+   *
+   * [Demo: Student Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/student-feedback-survey-analysis/ (linkStyle))
    * @since 3.0.0
    * @see answersOrder
    */
@@ -72,6 +74,8 @@ export interface ISelectBaseVisualizerOptions {
    * - `"desc"` &ndash; Sort by descending response count.
    *
    * Users can modify this setting in the UI if [`allowSortAnswers`](#allowSortAnswers) is enabled.
+   *
+   * [Demo: Event Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/event-feedback-survey-analysis/ (linkStyle))
    */
   answersOrder?: "default" | "asc" | "desc";
   /**
@@ -119,6 +123,8 @@ export interface ISelectBaseVisualizerOptions {
    * Default chart legend position.
    *
    * You can override this setting per dashboard item using the [`items`](#items) array.
+   *
+   * [Demo: Employee Engagement Survey Analysis](https://surveyjs.io/dashboard/examples/employee-engagement-survey-analysis/ (linkStyle))
    * @since 3.0.0
    */
   legendPosition?: "left" | "right" | "top" | "bottom";

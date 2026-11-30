@@ -100,7 +100,7 @@ export class PostponeHelper {
  * - `type`: `string`\
  * *(Optional)* The visualizer's type.
  *
- * [View Demo](https://surveyjs.io/dashboard/examples/how-to-plot-survey-data-in-custom-bar-chart/ (linkStyle))
+ * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
  */
 export class VisualizerBase implements IDataInfo {
   public static haveCommercialLicense: boolean = false;
@@ -192,7 +192,7 @@ export class VisualizerBase implements IDataInfo {
    * - `state`: `any`\
    * The new state of the visualizer.
    *
-   * [View Demo](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
+   * [Demo: State Persistence](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
    */
   public onStateChanged: Event<
     (sender: VisualizerBase, options: any) => any,
@@ -533,6 +533,8 @@ export class VisualizerBase implements IDataInfo {
    * Returns an array of survey result objects used to calculate values for visualization. If a user applies a filter, the array is also filtered.
    *
    * To obtain calculated values, call [`getCalculatedValues()`](#getCalculatedValues).
+   *
+   * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
    */
   protected get surveyData() {
     return this.dataProvider.filteredData;
@@ -833,6 +835,8 @@ export class VisualizerBase implements IDataInfo {
 
   /**
    * Renders the visualizer inside a specified container.
+   *
+   * [Demo: Interactive Survey Data Dashboard](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
    * @param targetElement An `HTMLElement` or the `id` of a DOM element.
    */
   render(targetElement: HTMLElement | string, isRoot = true) {
@@ -1088,6 +1092,8 @@ export class VisualizerBase implements IDataInfo {
    * Returns calculated values used for visualization. If a user applies a filter, the array is also filtered.
    *
    * To access an array of source survey results, use the [`surveyData`](#surveyData) property.
+   *
+   * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
    */
   public getCalculatedValues(): Promise<ICalculationResult> {
     return new Promise<ICalculationResult>((resolve, reject) => {
@@ -1165,8 +1171,6 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Sets the visualizer state.
    *
-   * [View Demo](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
-   *
    * > This method is overriden in classes descendant from `VisualizerBase`.
    * @see getState
    * @see resetState
@@ -1205,7 +1209,7 @@ export class VisualizerBase implements IDataInfo {
    *
    * If the survey is [translated into more than one language](https://surveyjs.io/form-library/examples/survey-localization/), the dashboard toolbar displays a language selection drop-down menu.
    *
-   * [View Demo](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
+   * [Demo: Localize Dashboard UI](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
    * @see onLocaleChanged
    */
   public get locale(): string {

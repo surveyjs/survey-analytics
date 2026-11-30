@@ -12,12 +12,14 @@ import { localization } from "./localizationManager";
  *
  * Pass an array of `IDashboardItemOptions` objects to the [`items`](https://surveyjs.io/dashboard/documentation/api-reference/dashboard#items) array when initializing the Dashboard.
  *
- * [View Demo](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+ * [Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
  * @since 3.0.0
  */
 export interface IDashboardItemOptions {
   /**
    * A unique identifier for the item.
+   *
+   * [Demo: Pivot Chart for Household Income Survey Analysis](https://surveyjs.io/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
    * @since 3.0.0
    */
   name?: string;
@@ -49,6 +51,8 @@ export interface IDashboardItemOptions {
    * - [`"pivot"`](https://surveyjs.io/dashboard/documentation/chart-types#pivot-chart)
    *
    * To prevent end users from changing the item type at runtime, set [`allowChangeType`](#allowChangeType) to `false`.
+   *
+   * [Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
    * @since 3.0.0
    */
   type?: string;
@@ -62,6 +66,8 @@ export interface IDashboardItemOptions {
   availableTypes?: string[];
   /**
    * The item title.
+   *
+   * [Demo: Pivot Chart for Household Income Survey Analysis](https://surveyjs.io/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
    * @since 3.0.0
    */
   title?: string;
@@ -69,6 +75,8 @@ export interface IDashboardItemOptions {
    * Specifies whether users can change the item [`type`](#type).
    *
    * Default value: `true`
+   *
+   * [Demo: Visualize Net Promoter Score (NPS) Results Using SurveyJS Dashboard](https://surveyjs.io/dashboard/examples/how-to-visualize-net-promoter-score-results/ (linkStyle))
    * @since 3.0.0
    * @see availableTypes
    */
@@ -82,6 +90,8 @@ export interface IDashboardItemOptions {
   visible?: boolean;
   /**
    * A configuration object with visualizer settings that control how this item's data is rendered.
+   *
+   * [Demo: Pivot Chart for Household Income Survey Analysis](https://surveyjs.io/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
    * @since 3.0.0
    */
   visualizer?: { [index: string]: any };
