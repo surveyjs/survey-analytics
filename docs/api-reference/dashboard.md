@@ -12,7 +12,7 @@ Visualizes survey results and provides an interactive UI for data analysis.
 
 [Get Started with SurveyJS Dashboard](https://surveyjs.io/dashboard/documentation/get-started (linkStyle))
 
-[View Demo](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
+[Demo: Interactive Survey Data Dashboard](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
 
 Available since: v3.0.0
 

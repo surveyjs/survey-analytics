@@ -10,7 +10,7 @@ source: https://surveyjs.io/dashboard/documentation/api-reference/ipivotvisualiz
 
 Defines configuration options for a pivot chart visualizer.
 
-[View Demo](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -21,6 +21,8 @@ Available since: v3.0.0
 **Type**: `string`
 
 The data field whose values define categories on the X axis.
+
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -42,7 +44,7 @@ An array of survey questions available for use in the pivot chart.
 
 To populate this array, instantiate a [`SurveyModel`](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model), call its [`getAllQuestions()`](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model#getAllQuestions) method, optionally filter the result, and assign it to this property.
 
-[View Demo](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -51,6 +53,8 @@ Available since: v3.0.0
 **Type**: `{}`
 
 [Series definitions](/dashboard/documentation/api-reference/IPivotSeriesOptions) for the pivot chart.
+
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -63,5 +67,7 @@ Specifies whether to display a secondary Y axis.
 Default value: `false`
 
 If you enable this option, use the [`series[].yAxis`](/dashboard/documentation/api-reference/IPivotSeriesOptions#yAxis) property to assign individual series to the secondary axis.
+
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0

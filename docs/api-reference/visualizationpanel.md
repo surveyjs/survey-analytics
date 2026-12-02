@@ -58,7 +58,7 @@ Gets or sets the Dashboard state.
 
 The state includes configuration of dashboard items and the current locale.
 
-[View Demo](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
+[Demo: State Persistence](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
 
 **Related APIs:** [`onStateChanged`](#onStateChanged)
 

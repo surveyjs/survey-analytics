@@ -24,6 +24,8 @@ Enables switching between different visualizer types.
 
 Default value: `true`
 
+[Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+
 Available since: v2.3.8
 
 ### `allowDragDrop`
@@ -33,6 +35,8 @@ Available since: v2.3.8
 Enables drag-and-drop reordering of dashboard items. Applies only if [`allowDynamicLayout`](#allowDynamicLayout) is `true`.
 
 Default value: `true`
+
+[Demo: Event Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/event-feedback-survey-analysis/ (linkStyle))
 
 **Related APIs:** [`layoutEngine`](#layoutEngine)
 
@@ -48,6 +52,8 @@ Default value: `true`
 
 [How to Disable the Layout Engine](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/50a2f6f755193afb4733435e2942f80c98731e84/categories/data-visualization/custom-layout.md (linkStyle))
 
+[Demo: Event Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/event-feedback-survey-analysis/ (linkStyle))
+
 **Related APIs:** [`layoutEngine`](#layoutEngine)
 
 ### `allowHideQuestions`
@@ -58,6 +64,8 @@ Enables users to hide individual dashboard items. Adds a **Hide** button to each
 
 Default value: `true`
 
+[Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+
 ### `allowSelection`
 
 **Type**: `boolean`
@@ -65,6 +73,8 @@ Default value: `true`
 Enables cross-filtering between dashboard items. When enabled, selecting a data point filters other dashboard items accordingly.
 
 Default value: `true`
+
+[Demo: Student Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/student-feedback-survey-analysis/ (linkStyle))
 
 ### `labelTruncateLength`
 
@@ -108,4 +118,4 @@ Default value: `true`
 
 A survey instance used to apply survey localization settings to the Dashboard UI.
 
-[View Demo](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
+[Demo: Localize Dashboard UI](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))

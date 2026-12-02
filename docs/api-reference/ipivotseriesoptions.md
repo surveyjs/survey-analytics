@@ -12,7 +12,7 @@ Defines configuration options for a pivot chart series.
 
 Assign an array of `IPivotSeriesOptions` objects to the [`visualizer.series`](/dashboard/documentation/api-reference/IPivotVisualizerOptions#series) property to define chart series.
 
-[View Demo](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -29,6 +29,8 @@ Supported values:
 - `"count"` (default)
 - `"sum"`
 
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
+
 Available since: v3.0.0
 
 ### `seriesField`
@@ -37,6 +39,8 @@ Available since: v3.0.0
 
 The data field whose values define individual series and appear in the legend.
 
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
+
 Available since: v3.0.0
 
 ### `valueField`
@@ -44,6 +48,8 @@ Available since: v3.0.0
 **Type**: `string`
 
 The data field whose values are aggregated and plotted on the Y axis. If not specified, the [`seriesField`](#seriesField) is used.
+
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -57,5 +63,7 @@ Supported values:
 
 - `"primary"`
 - `"secondary"`
+
+[Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0

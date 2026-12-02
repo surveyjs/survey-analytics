@@ -10,7 +10,7 @@ source: https://surveyjs.io/dashboard/documentation/api-reference/visualizationm
 
 An object with methods used to register and unregister visualizers for individual question types.
 
-[How to Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md (linkStyle))
+[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
 
 ## Methods
 
@@ -49,7 +49,7 @@ Registers an alternative visualizer selector.
 
 Registers a visualizer for a specified question type.
 
-[How to Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md (linkStyle))
+[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
 
 **Parameters:**
 
@@ -63,6 +63,8 @@ Registers a visualizer for a specified question type.
 ### `unregisterVisualizer()`
 
 Unregisters a visualizer for a specified question type.
+
+[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
 
 **Parameters:**
 

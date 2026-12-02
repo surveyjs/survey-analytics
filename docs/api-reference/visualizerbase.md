@@ -31,7 +31,7 @@ An object with the following properties:
 - `type`: `string`\
 *(Optional)* The visualizer's type.
 
-[View Demo](https://surveyjs.io/dashboard/examples/how-to-plot-survey-data-in-custom-bar-chart/ (linkStyle))
+[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
 
 ## Properties
 
@@ -69,7 +69,7 @@ If you want to inherit the locale from a visualized survey, assign a [`SurveyMod
 
 If the survey is [translated into more than one language](https://surveyjs.io/form-library/examples/survey-localization/), the dashboard toolbar displays a language selection drop-down menu.
 
-[View Demo](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
+[Demo: Localize Dashboard UI](https://surveyjs.io/dashboard/examples/localize-survey-data-dashboard-ui/ (linkStyle))
 
 **Related APIs:** [`onLocaleChanged`](#onLocaleChanged)
 
@@ -141,6 +141,8 @@ Deletes the visualizer and removes its DOM elements.
 Returns calculated values used for visualization. If a user applies a filter, the array is also filtered.
 
 To access an array of source survey results, use the [`surveyData`](#surveyData) property.
+
+[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
 
 ### `getState()`
 
@@ -214,6 +216,8 @@ vizPanel.visualizers[0].registerToolbarItem("my-toolbar-dropdown", () => {
 
 Renders the visualizer inside a specified container.
 
+[Demo: Interactive Survey Data Dashboard](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
+
 **Parameters:**
 
 | Name | Type | Description |
@@ -234,8 +238,6 @@ Available since: v2.3.5
 ### `setState()`
 
 Sets the visualizer state.
-
-[View Demo](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
 
 > This method is overriden in classes descendant from `VisualizerBase`.
 
@@ -312,4 +314,4 @@ The current `VisualizerBase` instance.
 - `state`: `any`\
 The new state of the visualizer.
 
-[View Demo](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))
+[Demo: State Persistence](https://surveyjs.io/dashboard/examples/save-dashboard-state-to-local-storage/ (linkStyle))

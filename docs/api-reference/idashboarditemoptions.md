@@ -12,7 +12,7 @@ Defines configuration options for a dashboard item.
 
 Pass an array of `IDashboardItemOptions` objects to the [`items`](https://surveyjs.io/dashboard/documentation/api-reference/dashboard#items) array when initializing the Dashboard.
 
-[View Demo](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+[Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -25,6 +25,8 @@ Available since: v3.0.0
 Specifies whether users can change the item [`type`](#type).
 
 Default value: `true`
+
+[Demo: Visualize Net Promoter Score (NPS) Results Using SurveyJS Dashboard](https://surveyjs.io/dashboard/examples/how-to-visualize-net-promoter-score-results/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -56,6 +58,8 @@ Available since: v3.0.0
 
 A unique identifier for the item.
 
+[Demo: Pivot Chart for Household Income Survey Analysis](https://surveyjs.io/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
+
 Available since: v3.0.0
 
 ### `title`
@@ -63,6 +67,8 @@ Available since: v3.0.0
 **Type**: `string`
 
 The item title.
+
+[Demo: Pivot Chart for Household Income Survey Analysis](https://surveyjs.io/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -93,6 +99,8 @@ Supported values:
 
 To prevent end users from changing the item type at runtime, set [`allowChangeType`](#allowChangeType) to `false`.
 
+[Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+
 Available since: v3.0.0
 
 ### `visible`
@@ -110,5 +118,7 @@ Available since: v3.0.0
 **Type**: `{ [index: string]: any; }`
 
 A configuration object with visualizer settings that control how this item's data is rendered.
+
+[Demo: Pivot Chart for Household Income Survey Analysis](https://surveyjs.io/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
 
 Available since: v3.0.0

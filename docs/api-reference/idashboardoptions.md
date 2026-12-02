@@ -12,7 +12,7 @@ A configuration object passed to the [`Dashboard`](https://surveyjs.io/dashboard
 
 [Get Started with SurveyJS Dashboard](https://surveyjs.io/dashboard/documentation/get-started (linkStyle))
 
-[View Demo](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
+[Demo: Interactive Survey Data Dashboard](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -47,6 +47,8 @@ Dashboard items are defined explicitly.
 - Both `questions` and `items`\
 Items are generated from `questions` and then customized using `items`.
 
+[Demo: Interactive Survey Data Dashboard](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
+
 Available since: v3.0.0
 
 ### `dateFieldName`
@@ -54,6 +56,8 @@ Available since: v3.0.0
 **Type**: `string`
 
 The name of a data field that contains date values used by the date panel.
+
+[Demo: Employee Engagement Survey Analysis](https://surveyjs.io/dashboard/examples/employee-engagement-survey-analysis/ (linkStyle))
 
 Available since: v3.0.0
 
@@ -80,6 +84,8 @@ Supported values:
 - `"wtdMon"` &ndash; This week to date (starts Monday)
 - `"qtd"` &ndash; This quarter to date
 
+[Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+
 Available since: v3.0.0
 
 **Related APIs:** [`availableDatePeriods`](#availableDatePeriods), [`showDatePanel`](#showDatePanel)
@@ -102,6 +108,8 @@ An array of data field names and [dashboard item configuration objects](https://
 
 Specify this property to define dashboard items explicitly or customize items generated from the [`questions`](#questions) array. The array order determines the item order in the Dashboard.
 
+[Demo: Customer Satisfaction Survey Analysis](https://surveyjs.io/dashboard/examples/customer-satisfaction-survey-analysis/ (linkStyle))
+
 Available since: v3.0.0
 
 ### `questions`
@@ -113,6 +121,8 @@ An array of survey questions to visualize.
 To populate this array, instantiate a [`SurveyModel`](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model), call its [`getAllQuestions()`](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model#getAllQuestions) method, optionally filter the result, and assign it to this property.
 
 When `questions` are specified, the Dashboard generates items automatically according to question configuration. Use the [`items`](#items) array to customize the generated items.
+
+[Demo: Interactive Survey Data Dashboard](https://surveyjs.io/dashboard/examples/interactive-survey-data-dashboard/ (linkStyle))
 
 Available since: v3.0.0
 
