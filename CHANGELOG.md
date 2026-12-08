@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### 3.3.1 (2026-12-08)
+
+
+### Bug Fixes
+
+* stop issue intake from processing pull requests ([#899](https://github.com/surveyjs/survey-analytics/issues/899)) ([8b7a790](https://github.com/surveyjs/survey-analytics/commit/8b7a790dd833e9586193e4b17d8bdd0fcc173621))
+
 ## 3.3.0 (2026-12-02)
 
 ### 3.2.8 (2026-11-26)
