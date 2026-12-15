@@ -7,13 +7,13 @@ export var spanishStrings = {
   ungroupButton: "Desagrupar por mí",
   // "Select Me"
   selectButton: "Seleccionarme",
-  // [Auto-translated] "Column reorder"
-  columnReorder: "Reordenamiento de columnas",
+  // "Column reorder"
+  columnReorder: "Reordenar columnas",
   // "Hide column"
   hideColumn: "Ocultar columna",
   // "Show column"
   showColumn: "Mostrar columna",
-  // [Auto-translated] "Columns"
+  // "Columns"
   columns: "Columnas",
   // "Make column private"
   makePrivateColumn: "Hacer que la columna sea privada",
@@ -31,25 +31,25 @@ export var spanishStrings = {
   showLabel: "Mostrar",
   // "entries"
   entriesLabel: "Entradas",
-  // [Auto-translated] "Entries on Page:"
-  entriesOnPageLabel: "Entradas en la página:",
+  // "Entries on Page:"
+  entriesOnPageLabel: "Entradas por página:",
   // "Texts in table"
   visualizer_text: "Textos en tabla",
-  // [Auto-translated] "Wordcloud"
+  // "Wordcloud"
   visualizer_wordcloud: "Nube de palabras",
   // "Histogram"
   visualizer_histogram: "Histograma",
   // "Average"
   visualizer_number: "Promedio",
-  // [Auto-translated] "Average"
+  // "Average"
   visualizer_average: "Promedio",
   // "Table"
   visualizer_choices: "Mesa",
   // "Chart"
   visualizer_selectBase: "Gráfico",
-  // [Auto-translated] "Chart"
+  // "Chart"
   visualizer_matrix: "Gráfico",
-  // [Auto-translated] "Bar"
+  // "Bar"
   chartType_bar: "Barra",
   // "Vertical Bar"
   chartType_vbar: "Barra vertical",
@@ -57,23 +57,23 @@ export var spanishStrings = {
   chartType_stackedbar: "Barra apilada",
   // "Doughnut"
   chartType_doughnut: "Donut",
-  // [Auto-translated] "Pie"
-  chartType_pie: "Pastel",
+  // "Pie"
+  chartType_pie: "Circular",
   // "Scatter"
   chartType_scatter: "Dispersión",
-  // [Auto-translated] "Gauge"
-  chartType_gauge: "Vía",
-  // [Auto-translated] "Bullet"
-  chartType_bullet: "Bala",
-  // [Auto-translated] "Line"
+  // "Gauge"
+  chartType_gauge: "Indicador",
+  // "Bullet"
+  chartType_bullet: "Viñeta",
+  // "Line"
   chartType_line: "Línea",
-  // [Auto-translated] "Radar"
+  // "Radar"
   chartType_radar: "Radar",
-  // [Auto-translated] "Histogram"
+  // "Histogram"
   chartType_histogram: "Histograma",
-  // [Auto-translated] "Vertical Histogram"
+  // "Vertical Histogram"
   chartType_vhistogram: "Histograma vertical",
-  // [Auto-translated] "Stacked Histogram"
+  // "Stacked Histogram"
   chartType_stackedhistogram: "Histograma apilado",
   // "Hide"
   hideButton: "Ocultar",
@@ -93,12 +93,12 @@ export var spanishStrings = {
   clearButton: "Borrar",
   // "Choose question to show..."
   addElement: "Elija la pregunta para mostrar ...",
-  // [Auto-translated] "All questions"
+  // "All questions"
   allQuestions: "Todas las preguntas",
-  // [Auto-translated] "Select all"
+  // "Select all"
   selectAll: "Seleccionar todo",
-  // [Auto-translated] "Clear selection"
-  clearSelection: "Selección clara",
+  // "Clear selection"
+  clearSelection: "Borrar selección",
   // "Default Order"
   defaultOrder: "Orden predeterminado",
   // "Ascending"
@@ -107,7 +107,7 @@ export var spanishStrings = {
   descOrder: "Descendente",
   // "Show minor columns"
   showMinorColumns: "Mostrar columnas secundarias",
-  // [Auto-translated] "Actions"
+  // "Actions"
   actionsColumn: "Acciones",
   // "Other items and comments"
   otherCommentTitle: "Otros elementos y comentarios",
@@ -115,64 +115,64 @@ export var spanishStrings = {
   showPercentages: "Mostrar porcentajes",
   // "Hide percentages"
   hidePercentages: "Ocultar porcentajes",
-  // [Auto-translated] "Export As..."
+  // "Export As..."
   exportAs: "Exportar como...",
-  // [Auto-translated] "PDF"
+  // "PDF"
   pdfDownloadCaption: "PDF",
-  // [Auto-translated] "Excel"
+  // "Excel"
   xlsxDownloadCaption: "Excel",
-  // [Auto-translated] "CSV"
+  // "CSV"
   csvDownloadCaption: "CSV",
-  // [Auto-translated] "Export as PDF"
+  // "Export as PDF"
   pdfDownloadHint: "Exportar como PDF",
-  // [Auto-translated] "Export as Excel"
+  // "Export as Excel"
   xlsxDownloadHint: "Exportar como Excel",
-  // [Auto-translated] "Export as CSV"
-  csvDownloadHint: "Exportación como CSV",
+  // "Export as CSV"
+  csvDownloadHint: "Exportar como CSV",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Descargar el gráfico como png",
-  // [Auto-translated] "response(s)"
-  responsesText: "Respuesta(s)",
-  // [Auto-translated] "No data"
+  // "response(s)"
+  responsesText: "respuesta(s)",
+  // "No data"
   noData: "Sin datos",
-  // [Auto-translated] "Select date range..."
-  selectDateRange: "Seleccione el rango de fechas...",
-  // [Auto-translated] "Start date"
+  // "Select date range..."
+  selectDateRange: "Seleccione un rango de fechas...",
+  // "Start date"
   startDate: "Fecha de inicio",
-  // [Auto-translated] "End date"
-  endDate: "Fecha de finalización",
-  // [Auto-translated] "Include today"
-  includeToday: "Incluye la actualidad",
-  // [Auto-translated] "Custom"
-  reportingPeriodCustom: "Costumbres",
-  // [Auto-translated] "Last 7 days"
+  // "End date"
+  endDate: "Fecha de fin",
+  // "Include today"
+  includeToday: "Incluir hoy",
+  // "Custom"
+  reportingPeriodCustom: "Personalizado",
+  // "Last 7 days"
   reportingPeriodLast7days: "Últimos 7 días",
-  // [Auto-translated] "Last 14 days"
+  // "Last 14 days"
   reportingPeriodLast14days: "Últimos 14 días",
-  // [Auto-translated] "Last 28 days"
+  // "Last 28 days"
   reportingPeriodLast28days: "Últimos 28 días",
-  // [Auto-translated] "Last 30 days"
+  // "Last 30 days"
   reportingPeriodLast30days: "Últimos 30 días",
-  // [Auto-translated] "Last week (starts Monday)"
-  reportingPeriodLastWeekMon: "La semana pasada (empieza el lunes)",
-  // [Auto-translated] "Last week (starts Sunday)"
-  reportingPeriodLastWeekSun: "La semana pasada (empieza el domingo)",
-  // [Auto-translated] "Last month"
-  reportingPeriodLastMonth: "El mes pasado",
-  // [Auto-translated] "Last quarter"
-  reportingPeriodLastQuarter: "Último cuarto",
-  // [Auto-translated] "Last year"
-  reportingPeriodLastYear: "El año pasado",
-  // [Auto-translated] "This week to date (starts Sunday)"
-  reportingPeriodWtdSun: "Esta semana hasta la fecha (empieza el domingo)",
-  // [Auto-translated] "This week to date (starts Monday)"
-  reportingPeriodWtdMon: "Esta semana hasta la fecha (empieza el lunes)",
-  // [Auto-translated] "This month to date"
-  reportingPeriodMtd: "Este mes hasta la fecha",
-  // [Auto-translated] "This quarter to date"
-  reportingPeriodQtd: "Este trimestre hasta la fecha",
-  // [Auto-translated] "This year to date"
-  reportingPeriodYtd: "Este año hasta la fecha",
+  // "Last week (starts Monday)"
+  reportingPeriodLastWeekMon: "Semana pasada (empieza el lunes)",
+  // "Last week (starts Sunday)"
+  reportingPeriodLastWeekSun: "Semana pasada (empieza el domingo)",
+  // "Last month"
+  reportingPeriodLastMonth: "Mes pasado",
+  // "Last quarter"
+  reportingPeriodLastQuarter: "Trimestre pasado",
+  // "Last year"
+  reportingPeriodLastYear: "Año pasado",
+  // "This week to date (starts Sunday)"
+  reportingPeriodWtdSun: "Semana actual hasta hoy (empieza el domingo)",
+  // "This week to date (starts Monday)"
+  reportingPeriodWtdMon: "Semana actual hasta hoy (empieza el lunes)",
+  // "This month to date"
+  reportingPeriodMtd: "Mes actual hasta hoy",
+  // "This quarter to date"
+  reportingPeriodQtd: "Trimestre actual hasta hoy",
+  // "This year to date"
+  reportingPeriodYtd: "Año actual hasta hoy",
   // "Hide empty answers"
   hideEmptyAnswers: "Ocultar respuestas vacías",
   // "Show empty answers"
@@ -203,97 +203,97 @@ export var spanishStrings = {
   answer: "Respuesta",
   // "Correct answer: "
   correctAnswer: "Respuesta correcta: ",
-  // [Auto-translated] "Percentage"
+  // "Percentage"
   percentage: "Porcentaje",
-  // [Auto-translated] "Chart"
+  // "Chart"
   statistics_chart: "Gráfico",
   // "Responses"
   responses: "Respuestas",
-  // [Auto-translated] "Total responses"
-  totalResponses: "Respuestas totales",
-  // [Auto-translated] "NPS"
+  // "Total responses"
+  totalResponses: "Total de respuestas",
+  // "NPS"
   visualizer_nps: "NPS",
-  // [Auto-translated] "Chart"
+  // "Chart"
   visualizer_boolean: "Gráfico",
-  // [Auto-translated] "Table"
-  visualizer_options: "Mesa",
-  // [Auto-translated] "NPS"
+  // "Table"
+  visualizer_options: "Tabla",
+  // "NPS"
   npsScore: "NPS",
-  // [Auto-translated] "Promoters"
+  // "Promoters"
   npsPromoters: "Promotores",
-  // [Auto-translated] "Passives"
+  // "Passives"
   npsPassives: "Pasivos",
-  // [Auto-translated] "Detractors"
+  // "Detractors"
   npsDetractors: "Detractores",
-  // [Auto-translated] "Category (X Axis)"
+  // "Category (X Axis)"
   axisXSelectorTitle: "Categoría (eje X)",
-  // [Auto-translated] "Legend (Series)"
+  // "Legend (Series)"
   axisYSelectorTitle: "Leyenda (serie)",
-  // [Auto-translated] "Segments:"
+  // "Segments:"
   axisXAlternativeSelectorTitle: "Segmentos:",
-  // [Auto-translated] "Groups:"
+  // "Groups:"
   axisYAlternativeSelectorTitle: "Grupos:",
-  // [Auto-translated] "Not selected"
+  // "Not selected"
   notSelected: "No seleccionado",
-  // [Auto-translated] "Secondary Y axis"
-  secondYAxisToggleTitle: "Segundo eje Y",
-  // [Auto-translated] "Select a data field..."
-  selectDataField: "Seleccionar un campo de datos...",
-  // [Auto-translated] "Default"
+  // "Secondary Y axis"
+  secondYAxisToggleTitle: "Eje Y secundario",
+  // "Select a data field..."
+  selectDataField: "Seleccione un campo de datos...",
+  // "Default"
   intervalMode_default: "Predeterminado",
-  // [Auto-translated] "Decades"
+  // "Decades"
   intervalMode_decades: "Décadas",
-  // [Auto-translated] "Years"
+  // "Years"
   intervalMode_years: "Años",
-  // [Auto-translated] "Quarters"
-  intervalMode_quarters: "Alojamiento",
-  // [Auto-translated] "Months"
+  // "Quarters"
+  intervalMode_quarters: "Trimestres",
+  // "Months"
   intervalMode_months: "Meses",
-  // [Auto-translated] "Days"
+  // "Days"
   intervalMode_days: "Días",
-  // [Auto-translated] "Auto"
+  // "Auto"
   intervalMode_auto: "Automático",
-  // [Auto-translated] "Intervals:"
+  // "Intervals:"
   intervalModeTitle: "Intervalos:",
-  // [Auto-translated] "Show individual values"
+  // "Show individual values"
   noRunningTotals: "Mostrar valores individuales",
-  // [Auto-translated] "Show running totals"
+  // "Show running totals"
   runningTotals: "Mostrar totales acumulados",
-  // [Auto-translated] "Compare periods"
+  // "Compare periods"
   groupDateSeries: "Comparar períodos",
-  // [Auto-translated] "View timeline"
-  ungroupDateSeries: "Ver cronograma",
-  // [Auto-translated] "None"
+  // "View timeline"
+  ungroupDateSeries: "Ver línea de tiempo",
+  // "None"
   noneAggregateText: "Ninguno",
-  // [Auto-translated] "Aggregate:"
+  // "Aggregate:"
   selectAggregateText: "Agregado:",
-  // [Auto-translated] "Year ends with"
-  groupedYearsAxisTitle: "El año termina con",
-  // [Auto-translated] "Series {0}"
-  seriesListSeries: "Temporada {0}",
-  // [Auto-translated] "Values"
+  // "Year ends with"
+  groupedYearsAxisTitle: "El año termina en",
+  // "Series {0}"
+  seriesListSeries: "Serie {0}",
+  // "Values"
   seriesListValuesLabel: "Valores",
-  // [Auto-translated] "Remove"
+  // "Remove"
   seriesListRemove: "Eliminar",
-  // [Auto-translated] "Add Series"
-  seriesListAdd: "Añadir series",
-  // [Auto-translated] "Move to second axis"
-  seriesListMoveToSecondAxis: "Pasar al segundo eje",
-  // [Auto-translated] "Move to first axis"
-  seriesListMoveToFirstAxis: "Pasar al primer eje",
-  // [Auto-translated] "Count"
-  aggregationCount: "Conde",
-  // [Auto-translated] "Sum"
+  // "Add Series"
+  seriesListAdd: "Añadir serie",
+  // "Move to second axis"
+  seriesListMoveToSecondAxis: "Mover al eje secundario",
+  // "Move to first axis"
+  seriesListMoveToFirstAxis: "Mover al eje principal",
+  // "Count"
+  aggregationCount: "Recuento",
+  // "Sum"
   aggregationSum: "Suma",
-  // [Auto-translated] "Average"
+  // "Average"
   aggregationAverage: "Promedio",
-  // [Auto-translated] "Close"
-  close: "Cierre",
-  // [Auto-translated] "K"
+  // "Close"
+  close: "Cerrar",
+  // "K"
   thousandsSuffix: "K",
-  // [Auto-translated] "M"
+  // "M"
   millionsSuffix: "M",
-  // [Auto-translated] "B"
+  // "B"
   billionsSuffix: "B"
 };
 
