@@ -67,7 +67,7 @@ export var spanishStrings = {
   chartType_bullet: "Viñeta",
   // "Line"
   chartType_line: "Línea",
-  // "Radar"
+  // [Auto-translated] "Radar"
   chartType_radar: "Radar",
   // "Histogram"
   chartType_histogram: "Histograma",
@@ -117,11 +117,11 @@ export var spanishStrings = {
   hidePercentages: "Ocultar porcentajes",
   // "Export As..."
   exportAs: "Exportar como...",
-  // "PDF"
+  // [Auto-translated] "PDF"
   pdfDownloadCaption: "PDF",
-  // "Excel"
+  // [Auto-translated] "Excel"
   xlsxDownloadCaption: "Excel",
-  // "CSV"
+  // [Auto-translated] "CSV"
   csvDownloadCaption: "CSV",
   // "Export as PDF"
   pdfDownloadHint: "Exportar como PDF",
@@ -211,13 +211,13 @@ export var spanishStrings = {
   responses: "Respuestas",
   // "Total responses"
   totalResponses: "Total de respuestas",
-  // "NPS"
+  // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // "Chart"
   visualizer_boolean: "Gráfico",
   // "Table"
   visualizer_options: "Tabla",
-  // "NPS"
+  // [Auto-translated] "NPS"
   npsScore: "NPS",
   // "Promoters"
   npsPromoters: "Promotores",
@@ -289,11 +289,11 @@ export var spanishStrings = {
   aggregationAverage: "Promedio",
   // "Close"
   close: "Cerrar",
-  // "K"
+  // [Auto-translated] "K"
   thousandsSuffix: "K",
-  // "M"
+  // [Auto-translated] "M"
   millionsSuffix: "M",
-  // "B"
+  // [Auto-translated] "B"
   billionsSuffix: "B"
 };
 
