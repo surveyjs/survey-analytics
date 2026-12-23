@@ -400,3 +400,104 @@ test("should format complex nested values as stringified JSON for export", () =>
 
   restoreTimeout();
 });
+
+// Filtering responses by nested table entries (https://github.com/surveyjs/survey-analytics/issues/902)
+const panelWithChoicesForFilterJson = {
+  questions: [
+    { type: "text", name: "respondent" },
+    {
+      type: "paneldynamic",
+      name: "relatives",
+      templateElements: [
+        {
+          type: "dropdown",
+          name: "relativeType",
+          choices: [
+            { value: "parent", text: "Parent" },
+            { value: "sibling", text: "Sibling" },
+          ],
+        },
+        { type: "text", name: "firstName" },
+      ],
+    },
+  ],
+};
+
+const panelWithChoicesForFilterData = [
+  { respondent: "Anna", relatives: [{ relativeType: "sibling", firstName: "John" }, { relativeType: "parent", firstName: "Bob" }] },
+  { respondent: "Mark", relatives: [{ relativeType: "sibling", firstName: "Mary" }] },
+  { respondent: "Lucy", relatives: [] },
+  { respondent: "Tom" },
+];
+
+function getRespondentsPassingFilter(tabulator: Tabulator, applyFilter: () => void): Array<string> {
+  let filterFn: (data: any, params: any) => boolean;
+  let filterParams: any;
+  tabulator.tabulatorTables = {
+    setFilter: (field: any, typeOrParams: any) => {
+      expect(typeof field).toBe("function");
+      filterFn = field;
+      filterParams = typeOrParams;
+    },
+  } as any;
+  applyFilter();
+  return tabulator.getTableData().filter(row => filterFn(row, filterParams)).map(row => row.respondent);
+}
+
+test("column filter of a paneldynamic nested table keeps responses whose entries contain the text", () => {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, { useNestedTables: true });
+
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyColumnFilter("relatives", "bob"))).toEqual(["Anna"]);
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyColumnFilter("relatives", "sibling"))).toEqual(["Anna", "Mark"]);
+});
+
+test("column filter of a nested table matches choice texts, not values or serialized objects", () => {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, { useNestedTables: true });
+
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyColumnFilter("relatives", "Parent"))).toEqual(["Anna"]);
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyColumnFilter("relatives", "object"))).toEqual([]);
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyColumnFilter("relatives", "relativeType"))).toEqual([]);
+});
+
+test("empty column filter of a nested table keeps all responses", () => {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, { useNestedTables: true });
+
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyColumnFilter("relatives", ""))).toEqual(["Anna", "Mark", "Lucy", "Tom"]);
+});
+
+test("column filter of a matrixdynamic nested table matches choice texts of entries", () => {
+  const survey = new SurveyModel(matrixDynamicJson);
+  const data = matrixDynamicData.map((item, index) => Object.assign({ respondent: "r" + index }, item));
+  const tabulator = new Tabulator(survey, data, { useNestedTables: true });
+
+  let filterFn: (data: any, params: any) => boolean;
+  let filterParams: any;
+  tabulator.tabulatorTables = { setFilter: (field: any, params: any) => { filterFn = field; filterParams = params; } } as any;
+  tabulator.applyColumnFilter("teachersRate", "average");
+
+  expect(typeof filterFn).toBe("function");
+  expect(tabulator.getTableData().map(row => filterFn(row, filterParams))).toEqual([false, true]);
+});
+
+test("full-text search finds responses by nested table entries", () => {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, { useNestedTables: true });
+
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyFilter("mary"))).toEqual(["Mark"]);
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyFilter("parent"))).toEqual(["Anna"]);
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyFilter("lucy"))).toEqual(["Lucy"]);
+});
+
+test("column filter of a nested table is passed to remote data as a field filter", () => {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, (() => {}) as any, { useNestedTables: true });
+  const calls: Array<any> = [];
+  tabulator.tabulatorTables = { setFilter: (...args: Array<any>) => { calls.push(args); } } as any;
+
+  tabulator.applyColumnFilter("relatives", "Parent");
+
+  expect(calls).toEqual([["relatives", "like", "Parent"]]);
+});

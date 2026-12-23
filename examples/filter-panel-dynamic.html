@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Table View - Filter Dynamic Panel Entries</title>
+  <link rel="stylesheet" type="text/css" href="../node_modules/survey-core/survey-core.css" />
+  <link rel="stylesheet" type="text/css" href="../node_modules/tabulator-tables/dist/css/tabulator.css" />
+  <link rel="stylesheet" type="text/css" href="../build/survey.analytics.tabulator.css" />
+  <script src="../node_modules/tabulator-tables/dist/js/tabulator.js"></script>
+  <script src="../node_modules/survey-core/survey.core.js"></script>
+  <script src="../build/survey.analytics.tabulator.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Table View - Filter Dynamic Panel Entries</h1>
+  <p>
+    Type a value (for example, <b>Parent</b> or <b>Doe</b>) into the filter box of the <b>Relatives</b> column header and press Enter.
+    The table keeps only the responses that have a matching relative, and the nested table shows only the matching relatives.
+  </p>
+  <p>
+    The <b>Search</b> box above the grid searches all cells, including relatives. Responses that match by a relative show only the matching relatives.
+  </p>
+  <div id="tabulatorContainer"></div>
+  <script src="filter-panel-dynamic.js"></script>
+</body>
+</html>

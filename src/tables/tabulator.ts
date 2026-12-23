@@ -458,6 +458,42 @@ export class Tabulator extends Table {
     return value;
   }
 
+  // Text of a nested table cell as it is rendered: choice texts instead of values, objects as JSON
+  private getNestedCellText(question: Question, field: string, rawValue: any): string {
+    const value = question ? this.getNestedCellDisplayValue(question, field, rawValue) : rawValue;
+    return value !== undefined && value !== null ? (typeof value === "object" ? JSON.stringify(value) : String(value)) : "";
+  }
+
+  private getNestedTableColumns(question: Question): Array<{ title: string, field: string }> {
+    let items: any[] = [];
+    if(question.getType() === "matrixdynamic") {
+      items = (question as any).columns;
+    } else if(question.getType() === "paneldynamic") {
+      items = (question as any).template.questions;
+    }
+    return items.map((item: any) => ({
+      title: this.processTitle(item.title || item.name),
+      field: item.name,
+    }));
+  }
+
+  private isNestedTableColumn(columnName: string): boolean {
+    const column = this.getColumnByName(columnName);
+    return !!column && column.dataType === ColumnDataType.NestedTable;
+  }
+
+  // Checks the rendered text of nested table entries, so that users find what they see in the nested table
+  private nestedEntriesContainText(columnName: string, entries: any, text: string): boolean {
+    if(!Array.isArray(entries)) return false;
+    const question = this._survey.getQuestionByName(columnName);
+    if(!question) return false;
+    const lowerText = text.toLowerCase();
+    const nestedColumns = this.getNestedTableColumns(question);
+    return entries.some(entry => !!entry && nestedColumns.some(col =>
+      this.getNestedCellText(question, col.field, entry[col.field]).toLowerCase().includes(lowerText)
+    ));
+  }
+
   private createNestedTable(nestedTableColumns: any[], cellData: any, question?: Question): HTMLElement {
     const container = document.createElement("div");
     container.className = "sa-nested-table-container";
@@ -479,9 +515,7 @@ export class Tabulator extends Table {
       const tr = document.createElement("tr");
       nestedTableColumns.forEach((col: any) => {
         const td = document.createElement("td");
-        const rawValue = row[col.field];
-        const value = question ? this.getNestedCellDisplayValue(question, col.field, rawValue) : rawValue;
-        td.textContent = value !== undefined && value !== null ? (typeof value === "object" ? JSON.stringify(value) : String(value)) : "";
+        td.textContent = this.getNestedCellText(question, col.field, row[col.field]);
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
@@ -505,21 +539,7 @@ export class Tabulator extends Table {
         return "<span>Error: Question not found</span>";
       }
 
-      let nestedTableColumns: any[] = [];
-      if(question.getType() === "matrixdynamic") {
-        const matrixQuestion = question as any;
-        nestedTableColumns = matrixQuestion.columns.map((col: any) => ({
-          title: this.processTitle(col.title || col.name),
-          field: col.name,
-        }));
-      } else if(question.getType() === "paneldynamic") {
-        const panelQuestion = question as any;
-        const templateQuestions = panelQuestion.template.questions;
-        nestedTableColumns = templateQuestions.map((q: any) => ({
-          title: this.processTitle(q.title || q.name),
-          field: q.name,
-        }));
-      }
+      const nestedTableColumns = this.getNestedTableColumns(question);
 
       if(this.options.useNestedTables === true) {
         return this.createNestedTable(nestedTableColumns, cellData, question);
@@ -595,29 +615,11 @@ export class Tabulator extends Table {
       return "";
     }
 
-    let nestedColumns: any[] = [];
-    if(question.getType() === "matrixdynamic") {
-      const matrixQuestion = question as any;
-      nestedColumns = matrixQuestion.columns.map((col: any) => ({
-        title: this.processTitle(col.title || col.name),
-        field: col.name,
-      }));
-    } else if(question.getType() === "paneldynamic") {
-      const panelQuestion = question as any;
-      const templateQuestions = panelQuestion.template.questions;
-      nestedColumns = templateQuestions.map((q: any) => ({
-        title: this.processTitle(q.title || q.name),
-        field: q.name,
-      }));
-    }
+    const nestedColumns = this.getNestedTableColumns(question);
 
     const header = nestedColumns.map(col => col.title).join(" | ");
     const rows = nestedData.map(rowData => {
-      return nestedColumns.map(col => {
-        const rawValue = rowData[col.field];
-        const value = this.getNestedCellDisplayValue(question, col.field, rawValue);
-        return value !== undefined && value !== null ? (typeof value === "object" ? JSON.stringify(value) : String(value)) : "";
-      }).join(" | ");
+      return nestedColumns.map(col => this.getNestedCellText(question, col.field, rowData[col.field])).join(" | ");
     });
 
     return `[${header}]\n${rows.join("\n")}`;
@@ -826,6 +828,14 @@ export class Tabulator extends Table {
   }
 
   public applyColumnFilter(columnName: string, value: string): void {
+    // Tabulator's "like" can't look into an array of nested entries; remote data keeps the field filter for the server
+    if(Array.isArray(this.data) && this.isNestedTableColumn(columnName)) {
+      const nestedFilter = (data: any, filterParams: any) => {
+        return !filterParams.value || this.nestedEntriesContainText(columnName, data[columnName], filterParams.value);
+      };
+      this.tabulatorTables.setFilter(nestedFilter, { value: value });
+      return;
+    }
     this.tabulatorTables.setFilter(columnName, "like", value);
   }
 
@@ -837,6 +847,10 @@ export class Tabulator extends Table {
           typeof data[key] === "string" &&
           data[key].toLowerCase().includes(filterParams.value.toLowerCase())
         ) {
+          return true;
+        }
+        if(Array.isArray(data[key]) && this.isNestedTableColumn(key) &&
+          this.nestedEntriesContainText(key, data[key], filterParams.value)) {
           return true;
         }
       }
