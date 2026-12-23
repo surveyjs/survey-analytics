@@ -191,6 +191,8 @@ export class Tabulator extends Table {
 
   public render(targetNode: HTMLElement | string): void {
     super.render(targetNode);
+    // A new Tabulator instance and filter editors start without filters
+    this.nestedRowsFilter = null;
     if(typeof targetNode === "string") {
       targetNode = document.getElementById(targetNode);
     }
@@ -482,16 +484,39 @@ export class Tabulator extends Table {
     return !!column && column.dataType === ColumnDataType.NestedTable;
   }
 
-  // Checks the rendered text of nested table entries, so that users find what they see in the nested table
-  private nestedEntriesContainText(columnName: string, entries: any, text: string): boolean {
-    if(!Array.isArray(entries)) return false;
+  // Matches the rendered text of nested table entries, so that users find what they see in the nested table
+  private filterNestedEntries(columnName: string, entries: Array<any>, text: string): Array<any> {
     const question = this._survey.getQuestionByName(columnName);
-    if(!question) return false;
+    if(!question) return [];
     const lowerText = text.toLowerCase();
     const nestedColumns = this.getNestedTableColumns(question);
-    return entries.some(entry => !!entry && nestedColumns.some(col =>
+    return entries.filter(entry => !!entry && nestedColumns.some(col =>
       this.getNestedCellText(question, col.field, entry[col.field]).toLowerCase().includes(lowerText)
     ));
+  }
+
+  private nestedEntriesContainText(columnName: string, entries: any, text: string): boolean {
+    return Array.isArray(entries) && this.filterNestedEntries(columnName, entries, text).length > 0;
+  }
+
+  // Nested tables show only their rows that match the active filter:
+  // { columnName, text } for a column filter, { text } for the search
+  private nestedRowsFilter: { columnName?: string, text: string } = null;
+
+  private setNestedRowsFilter(columnName: string, text: string): void {
+    this.nestedRowsFilter = text ? { columnName, text } : null;
+    if(!this.isRendered) return;
+    // Tabulator caches formatted cells: re-run formatters to update nested tables
+    this.tabulatorTables.getRows().forEach(row => row.reformat());
+  }
+
+  // If no entry matches (e.g. the search matched another cell of the response), all entries are displayed
+  private getDisplayedNestedEntries(columnName: string, entries: any): any {
+    const filter = this.nestedRowsFilter;
+    if(!filter || !Array.isArray(entries)) return entries;
+    if(!!filter.columnName && filter.columnName !== columnName) return entries;
+    const matchingEntries = this.filterNestedEntries(columnName, entries, filter.text);
+    return matchingEntries.length > 0 ? matchingEntries : entries;
   }
 
   private createNestedTable(nestedTableColumns: any[], cellData: any, question?: Question): HTMLElement {
@@ -528,7 +553,7 @@ export class Tabulator extends Table {
 
   private createNestedTableFormatter(column: IColumn) {
     return (cell: any, formatterParams: any, onRendered: any) => {
-      const cellData = cell.getValue();
+      const cellData = this.getDisplayedNestedEntries(column.name, cell.getValue());
 
       if(!Array.isArray(cellData) || cellData.length === 0) {
         return "<span>No data</span>";
@@ -643,7 +668,7 @@ export class Tabulator extends Table {
           return decodeHtmlEntities(cellData);
         }
         if(column.dataType === ColumnDataType.NestedTable && Array.isArray(cellData)) {
-          return this.formatNestedDataForExport(cellData, column);
+          return this.formatNestedDataForExport(this.getDisplayedNestedEntries(questionName, cellData), column);
         }
       }
     }
@@ -732,7 +757,7 @@ export class Tabulator extends Table {
       if(column.dataType == ColumnDataType.NestedTable) {
         columnDef.formatter = this.createNestedTableFormatter(column);
         columnDef.tooltip = (_: MouseEvent, cell: any) => {
-          const cellData = cell.getValue();
+          const cellData = this.getDisplayedNestedEntries(column.name, cell.getValue());
           if(Array.isArray(cellData) && cellData.length > 0) {
             return this.formatNestedDataForExport(cellData, column);
           }
@@ -834,9 +859,10 @@ export class Tabulator extends Table {
         return !filterParams.value || this.nestedEntriesContainText(columnName, data[columnName], filterParams.value);
       };
       this.tabulatorTables.setFilter(nestedFilter, { value: value });
-      return;
+    } else {
+      this.tabulatorTables.setFilter(columnName, "like", value);
     }
-    this.tabulatorTables.setFilter(columnName, "like", value);
+    this.setNestedRowsFilter(columnName, value);
   }
 
   public applyFilter(value: string): void {
@@ -859,6 +885,7 @@ export class Tabulator extends Table {
     this.tabulatorTables.setFilter(customFilter, {
       value: value,
     });
+    this.setNestedRowsFilter(undefined, value);
   }
 
   public getPageNumber(): number {

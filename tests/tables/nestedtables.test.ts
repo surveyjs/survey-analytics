@@ -501,3 +501,86 @@ test("column filter of a nested table is passed to remote data as a field filter
 
   expect(calls).toEqual([["relatives", "like", "Parent"]]);
 });
+
+// Nested tables show only the entries that match the active filter
+function createFilterNestedRowsTabulator(options: any = {}): Tabulator {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, Object.assign({ useNestedTables: true }, options));
+  tabulator.tabulatorTables = { setFilter: () => {}, getRows: () => [] } as any;
+  return tabulator;
+}
+
+function getNestedTableRowsText(tabulator: Tabulator, columnName: string, entries: Array<any>): Array<string> {
+  const columnDef = tabulator.getColumns().find((col: any) => col.field === columnName);
+  const cell = { getValue: () => entries, getRow: () => ({ getTable: () => ({ on: vi.fn() }) }) };
+  const element: HTMLElement = columnDef.formatter(cell, {}, vi.fn());
+  return Array.from(element.querySelectorAll("tbody tr")).map((tr: any) => Array.from(tr.querySelectorAll("td")).map((td: any) => td.textContent).join(" "));
+}
+
+const annaRelatives = panelWithChoicesForFilterData[0].relatives;
+
+test("nested table rows filter: column filter shows only matching nested table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyColumnFilter("relatives", "parent");
+  expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Parent Bob"]);
+});
+
+test("nested table rows filter: cleared filter shows all nested table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyColumnFilter("relatives", "parent");
+  tabulator.applyColumnFilter("relatives", "");
+  expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Sibling John", "Parent Bob"]);
+});
+
+test("nested table rows filter: filter of another column keeps all nested table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyColumnFilter("respondent", "John");
+  expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Sibling John", "Parent Bob"]);
+});
+
+test("nested table rows filter: search shows only matching nested table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyFilter("bob");
+  expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Parent Bob"]);
+});
+
+test("nested table rows filter: response matched by another cell shows all nested table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyFilter("anna");
+  expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Sibling John", "Parent Bob"]);
+});
+
+test("nested table rows filter: tooltip and export use only matching nested table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyColumnFilter("relatives", "parent");
+  const columnDef = tabulator.getColumns().find((col: any) => col.field === "relatives");
+
+  const tooltip = columnDef.tooltip({}, { getValue: () => annaRelatives });
+  expect(tooltip).toContain("Bob");
+  expect(tooltip).not.toContain("John");
+
+  const rowData = tabulator.getTableData()[0];
+  const exported = columnDef.accessorDownload(annaRelatives, rowData, "download", {}, { getDefinition: () => columnDef }, { getData: () => rowData });
+  expect(exported).toContain("Bob");
+  expect(exported).not.toContain("John");
+});
+
+test("nested table rows filter: filter change re-renders table rows", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  const reformat = vi.fn();
+  tabulator["renderResult"] = document.createElement("div");
+  tabulator.tabulatorTables.getRows = (() => [{ reformat }, { reformat }]) as any;
+  tabulator.applyColumnFilter("relatives", "parent");
+  expect(reformat).toHaveBeenCalledTimes(2);
+  tabulator.applyFilter("bob");
+  expect(reformat).toHaveBeenCalledTimes(4);
+});
+
+test("nested table rows filter is reset when the table is rendered again", () => {
+  const tabulator = createFilterNestedRowsTabulator();
+  tabulator.applyColumnFilter("relatives", "parent");
+  mockTimeout();
+  tabulator.render(document.createElement("div"));
+  restoreTimeout();
+  expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Sibling John", "Parent Bob"]);
+});
