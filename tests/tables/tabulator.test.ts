@@ -1021,3 +1021,149 @@ describe("no visible columns banner (#905)", () => {
     expectBanner();
   });
 });
+
+describe("full-text search looks only at what users can see", () => {
+  const searchData = [
+    { name: "Anna", city: "Paris", note: "blue" },
+    { name: "Bob", city: "Annaberg", note: "green" },
+    { name: "Carl", city: "Rome", note: "annex" },
+    { name: "Dora", city: "Oslo", note: "red" },
+    {},
+  ];
+  let tabulator: any;
+
+  async function renderTable(data: any = searchData, options: any = {}) {
+    const survey = new SurveyModel({
+      questions: ["name", "city", "note"].map(name => ({ type: "text", name }))
+    });
+    tabulator = new Tabulator(survey, data, options);
+    const rendered = new Promise<void>((resolve) => tabulator.onAfterRender.add(() => resolve()));
+    tabulator.render(document.createElement("div"));
+    await rendered;
+    return tabulator;
+  }
+  const foundNames = () => tabulator.tabulatorTables.getData("active").map((row: any) => row.name);
+
+  afterEach(() => {
+    tabulator.destroy();
+  });
+
+  test("hidden columns are skipped", async () => {
+    await renderTable();
+    tabulator.setColumnVisibility("city", false);
+    tabulator.applyFilter("ann");
+    expect(foundNames()).toStrictEqual(["Anna", "Carl"]);
+  });
+
+  test("columns located in the detail row are searched, even if they are hidden as grid columns", async () => {
+    await renderTable();
+    tabulator.setColumnLocation("city", QuestionLocation.Row);
+    tabulator.setColumnLocation("note", QuestionLocation.Row);
+    tabulator.setColumnVisibility("note", false);
+    tabulator.applyFilter("ann");
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+  });
+
+  test("an empty search shows all rows, including rows without visible text", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    tabulator.applyFilter("");
+    expect(foundNames().length).toBe(5);
+    tabulator.hideAllColumns();
+    expect(foundNames().length).toBe(5);
+  });
+
+  test("results are updated when column visibility changes", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames()).toStrictEqual(["Anna", "Carl"]);
+    tabulator.setColumnVisibility("city", true);
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+  });
+
+  test("results are updated when column location changes", async () => {
+    await renderTable();
+    tabulator.setColumnVisibility("city", false);
+    tabulator.applyFilter("ann");
+    tabulator.setColumnLocation("city", QuestionLocation.Row);
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+  });
+
+  test("results are updated once when all columns are hidden or shown", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    const refreshFilter = vi.spyOn(tabulator.tabulatorTables, "refreshFilter");
+    tabulator.hideAllColumns();
+    expect(foundNames()).toStrictEqual([]);
+    expect(refreshFilter).toHaveBeenCalledTimes(1);
+    tabulator.showAllColumns();
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+    expect(refreshFilter).toHaveBeenCalledTimes(2);
+  });
+
+  test("rows are not filtered again if there is no active search", async () => {
+    await renderTable();
+    const refreshFilter = vi.spyOn(tabulator.tabulatorTables, "refreshFilter");
+    const changeColumns = () => {
+      tabulator.setColumnVisibility("city", false);
+      tabulator.setColumnLocation("note", QuestionLocation.Row);
+      tabulator.hideAllColumns();
+      tabulator.showAllColumns();
+    };
+    changeColumns();
+    tabulator.applyFilter("ann");
+    tabulator.applyFilter("");
+    changeColumns();
+    expect(refreshFilter).toHaveBeenCalledTimes(0);
+  });
+
+  test("a column filter replaces the search", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    tabulator.applyColumnFilter("note", "red");
+    expect(foundNames()).toStrictEqual(["Dora"]);
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames()).toStrictEqual(["Dora"]);
+  });
+
+  test("the search doesn't come back after the table is re-rendered", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    const rendered = new Promise<void>((resolve) => tabulator.onAfterRender.add(() => resolve()));
+    tabulator.refresh(true);
+    await rendered;
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames().length).toBe(5);
+  });
+
+  test("the current page is kept while it exists", async () => {
+    await renderTable(searchData, { pageSize: 1 });
+    tabulator.applyFilter("ann");
+    tabulator.setPageNumber(2);
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames()).toStrictEqual(["Anna", "Carl"]);
+    expect(tabulator.getPageNumber()).toBe(2);
+    tabulator.setColumnVisibility("note", false);
+    expect(foundNames()).toStrictEqual(["Anna"]);
+    expect(tabulator.getPageNumber()).toBe(1);
+  });
+
+  test("remote data: the search is passed to the data callback, column changes don't request data", async () => {
+    const requests: Array<any> = [];
+    await renderTable((params: any) => {
+      requests.push(params);
+      return Promise.resolve({ data: searchData, totalCount: searchData.length });
+    });
+    await vi.waitFor(() => expect(foundNames().length).toBe(5));
+    tabulator.applyFilter("ann");
+    await vi.waitFor(() => expect(requests.length).toBe(2));
+    expect(requests[1].filter).toStrictEqual([{ field: expect.any(Function), type: { value: "ann" }, value: undefined }]);
+    tabulator.setColumnVisibility("city", false);
+    tabulator.setColumnLocation("note", QuestionLocation.Row);
+    tabulator.hideAllColumns();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(requests.length).toBe(2);
+  });
+});
