@@ -7,7 +7,7 @@ import { localization } from "./localizationManager";
 import { IVisualizerPanelElement, IState, IPermission } from "./config";
 import { FilterInfo } from "./filterInfo";
 import { LayoutEngine } from "./layout-engine";
-import { DataProvider } from "./dataProvider";
+import { DataProvider, GetResponseCountFn } from "./dataProvider";
 import { svgTemplate } from "./svgbundle";
 import { VisualizationManager } from "./visualizationManager";
 import { ElementVisibilityAction } from "./utils/elementVisibilityAction";
@@ -109,6 +109,8 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    */
   survey?: SurveyModel;
   dataProvider?: DataProvider;
+  // Returns the number of filtered responses if data is a function that loads summaries from a server
+  getResponseCount?: GetResponseCountFn;
   /**
    * Enables users to hide individual dashboard items. Adds a **Hide** button to each item.
    *

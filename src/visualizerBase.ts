@@ -281,7 +281,7 @@ export class VisualizerBase implements IDataInfo {
       (typeof options.haveCommercialLicense !== "undefined" ? options.haveCommercialLicense : false);
 
     this._getDataCore = this.questionOptions?.getDataCore;
-    this._dataProvider = options.dataProvider || new DataProvider(data);
+    this._dataProvider = options.dataProvider || new DataProvider(data, options.getResponseCount);
     this._dataProvider.onDataChanged.add(() => this.onDataChanged());
     this.loadingData = !!this._dataProvider.dataFn;
 
@@ -296,6 +296,7 @@ export class VisualizerBase implements IDataInfo {
 
   protected onDataChanged(): void {
     this._calculationsCache = undefined;
+    this._lastRequest = undefined;
     this.loadingData = !!this._dataProvider.dataFn;
     this.refresh();
   }
@@ -772,11 +773,28 @@ export class VisualizerBase implements IDataInfo {
         this.afterRender(container);
       }
     } else {
+      this._isLoadingErrorShown = false;
       if(this.loadingData) {
         this.renderLoadingIndicator(this.contentContainer);
       }
-      this.ensureQuestionIsReady().then(() => this.renderContentAsync(container).then(el => this.afterRender(el)));
+      this.ensureQuestionIsReady()
+        .then(() => this.renderContentAsync(container))
+        .then(el => this.afterRender(el), error => this.handleLoadingError(container, error));
     }
+  }
+
+  private _isLoadingErrorShown = false;
+
+  private handleLoadingError(container: HTMLElement, error: any): void {
+    if(!this.dataProvider.dataFn) throw error;
+    // eslint-disable-next-line no-console
+    console.error(error);
+    if(!container) return; // The visualizer has been destroyed
+    this.destroyContent(container);
+    const message = DocumentHelper.createElement("p", "sa-visualizer__error sa-no-result", { textContent: localization.getString("dataLoadingError") });
+    message.setAttribute("role", "alert");
+    container.appendChild(message);
+    this._isLoadingErrorShown = true;
   }
 
   protected destroyFooter(container: HTMLElement) {
@@ -912,7 +930,7 @@ export class VisualizerBase implements IDataInfo {
     return false;
   }
 
-  protected softUpdateContent(): void {
+  protected softUpdateContent(): void | Promise<any> {
   }
 
   protected hardUpdateContent(): void {
@@ -921,10 +939,13 @@ export class VisualizerBase implements IDataInfo {
   }
 
   public updateContent(): void {
-    if(!this.isSupportSoftUpdateContent()) {
+    if(this._isLoadingErrorShown || !this.isSupportSoftUpdateContent()) {
       this.hardUpdateContent();
     } else {
-      this.softUpdateContent();
+      const updating = this.softUpdateContent();
+      if(updating) {
+        updating.catch(error => this.handleLoadingError(this.contentContainer, error));
+      }
     }
   }
 
@@ -1096,40 +1117,59 @@ export class VisualizerBase implements IDataInfo {
    * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
    */
   public getCalculatedValues(): Promise<ICalculationResult> {
-    return new Promise<ICalculationResult>((resolve, reject) => {
+    if(!!this.dataProvider.dataFn) {
+      return this._calculationsCache !== undefined ? Promise.resolve(this._calculationsCache) : this.loadCalculatedValues();
+    }
+    return new Promise<ICalculationResult>((resolve) => {
       if(this._calculationsCache !== undefined) {
         resolve(this._calculationsCache);
       }
-      if(!!this.dataProvider.dataFn) {
-        this.loadingData = true;
-        const dataLoadingPromise = this.dataProvider.dataFn({
-          visualizer: this,
-          filter: this.dataProvider.getAllFilters(),
-          callback: (loadedData: { data: Array<Object>, error?: any }) => {
-            this.loadingData = false;
-            if(!loadedData.error && Array.isArray(loadedData.data)) {
-              this._calculationsCache = this.convertFromExternalData(loadedData.data);
-              resolve(this._calculationsCache);
-            } else {
-              reject();
-            }
+      this._calculationsCache = this.getCalculatedValuesCore();
+      resolve(this._calculationsCache);
+    });
+  }
+
+  private _lastRequest: Promise<ICalculationResult> = undefined;
+
+  private loadCalculatedValues(): Promise<ICalculationResult> {
+    this.loadingData = true;
+    const request = this.requestExternalData().then(
+      data => {
+        if(this._lastRequest !== request) return this.getLatestCalculatedValues();
+        this.loadingData = false;
+        this._calculationsCache = this.convertFromExternalData(data);
+        return this._calculationsCache;
+      },
+      error => {
+        if(this._lastRequest !== request) return this.getLatestCalculatedValues();
+        this.loadingData = false;
+        throw error;
+      }
+    );
+    this._lastRequest = request;
+    return request;
+  }
+
+  // The filter has changed since an outdated request was sent
+  private getLatestCalculatedValues(): Promise<ICalculationResult> {
+    return this._lastRequest || this.getCalculatedValues();
+  }
+
+  private requestExternalData(): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const dataLoadingPromise = this.dataProvider.dataFn({
+        visualizer: this,
+        filter: this.dataProvider.getAllFilters(),
+        callback: (loadedData: { data: Array<Object>, error?: any }) => {
+          if(!loadedData.error && Array.isArray(loadedData.data)) {
+            resolve(loadedData.data);
+          } else {
+            reject(loadedData.error);
           }
-        });
-        if(dataLoadingPromise) {
-          dataLoadingPromise
-            .then(calculatedData => {
-              this.loadingData = false;
-              this._calculationsCache = this.convertFromExternalData(calculatedData);
-              resolve(this._calculationsCache);
-            })
-            .catch(() => {
-              this.loadingData = false;
-              reject();
-            });
         }
-      } else {
-        this._calculationsCache = this.getCalculatedValuesCore();
-        resolve(this._calculationsCache);
+      });
+      if(dataLoadingPromise) {
+        dataLoadingPromise.then(resolve, reject);
       }
     });
   }

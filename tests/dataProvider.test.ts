@@ -799,3 +799,15 @@ test("filter by partially defined date range", () => {
   ).toEqual(data);
 });
 
+test("getCount: asks the server when data is a function", async () => {
+  const getResponseCount = vi.fn(() => Promise.resolve(42));
+  const provider = new DataProvider((() => Promise.resolve([])) as any, getResponseCount);
+  provider.setFilter("q", "a");
+  expect(await provider.getCount()).toBe(42);
+  expect(getResponseCount).toHaveBeenCalledWith({ filter: [{ field: "q", type: "=", value: "a" }] });
+});
+
+test("getCount: the count is unknown without a count function", async () => {
+  const provider = new DataProvider((() => Promise.resolve([])) as any);
+  expect(await provider.getCount()).toBe(undefined);
+});

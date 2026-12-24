@@ -122,6 +122,7 @@ export interface IDashboardOptions extends IVisualizationPanelOptions {
 export class Dashboard extends VisualizationPanel<DashboardItem> {
   private _dateRangeWidget: DateRangeWidget;
   private _dateRangeModel: DateRangeModel;
+  private _countRequestId = 0;
 
   constructor(private readonly _options: IDashboardOptions) {
     super(_options.questions ?? [], _options?.data ?? [], _options, _options.items ?? [] as any, true, "dashboard");
@@ -159,15 +160,28 @@ export class Dashboard extends VisualizationPanel<DashboardItem> {
     this.dataProvider.setSystemFilter(this._options.dateFieldName, this._dateRangeModel.currentDateRange);
     if(this._options.showDatePanel !== false) {
       this._dateRangeWidget = new DateRangeWidget(this._dateRangeModel, config);
-      this.dataProvider.getCount().then(count => this._dateRangeWidget.updateAnswersCount(count));
+      this.updateAnswersCount();
     }
   }
 
   protected onDataChanged(): void {
     super.onDataChanged();
     if(this._dateRangeWidget) {
-      this.dataProvider.getCount().then(count => this._dateRangeWidget.updateAnswersCount(count));
+      this.updateAnswersCount();
     }
+  }
+
+  private updateAnswersCount(): void {
+    const requestId = ++this._countRequestId;
+    const showCount = (count?: number) => {
+      if(requestId !== this._countRequestId) return; // A newer request has been sent
+      if(count === undefined) {
+        this._dateRangeWidget.clearAnswersCount();
+      } else {
+        this._dateRangeWidget.updateAnswersCount(count);
+      }
+    };
+    this.dataProvider.getCount().then(showCount, () => showCount());
   }
 
   protected renderToolbar(container: HTMLElement) {
