@@ -197,6 +197,8 @@ export var norwegianStrings = {
   noVisualizerForQuestion: "Denne spørsmålstypen er ikke visualisert ennå",
   // "There are no results yet"
   noResults: "Det er ingen resultater ennå",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Kunne ikke laste inn dataene. Vennligst prøv igjen.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Ingen svar samsvarer med søket ditt eller filtrene dine.",
   // [Auto-translated] "No data to display"

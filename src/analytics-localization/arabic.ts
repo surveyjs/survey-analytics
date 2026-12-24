@@ -197,6 +197,8 @@ export var arabicStrings = {
   noVisualizerForQuestion: "لم يتم العرض بعد",
   // "There are no results yet"
   noResults: "لا يوجد نتائج للعرض",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "لم يتمكن من تحميل البيانات. يرجى المحاولة مرة أخرى.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "لا توجد ردود تطابق بحثك أو فلاترك.",
   // [Auto-translated] "No data to display"

@@ -197,6 +197,8 @@ export var finnishStrings = {
   noVisualizerForQuestion: "Tätä kysymystyyppiä ei voida visualisoida.",
   // "There are no results yet"
   noResults: "Ei vielä tuloksia",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Dataa ei voitu ladata. Yritä uudelleen.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Yksikään vastaus ei vastaa hakuasi tai suodattimiasi.",
   // [Auto-translated] "No data to display"

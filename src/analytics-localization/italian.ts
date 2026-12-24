@@ -197,6 +197,8 @@ export var italianStrings = {
   noVisualizerForQuestion: "Questo tipo di domanda non è ancora stato visualizzato",
   // "There are no results yet"
   noResults: "Non ci sono ancora risultati",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Non è stato possibile caricare i dati. Riprova, per favore.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Nessuna risposta corrisponde alla tua ricerca o ai tuoi filtri.",
   // [Auto-translated] "No data to display"
