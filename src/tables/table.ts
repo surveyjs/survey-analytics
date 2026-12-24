@@ -6,6 +6,7 @@ import {
   ITableState,
   IColumn,
   IColumnData,
+  ColumnDataType,
 } from "./config";
 import { Details } from "./extensions/detailsextensions";
 import { localization } from "../localizationManager";
@@ -516,9 +517,14 @@ export abstract class Table implements ITable {
     return this.options.allowSorting === undefined || this.options.allowSorting === true;
   }
 
-  public allowExtension(extension: ITableExtension): boolean {
+  // Nested table cells hold arrays of rows, which have no meaningful order and make Tabulator sorters throw
+  protected isColumnSortable(columnName: string): boolean {
+    return this.getColumnByName(columnName)?.dataType !== ColumnDataType.NestedTable;
+  }
+
+  public allowExtension(extension: ITableExtension, options?: any): boolean {
     if(extension.location === "column" && extension.name === "sort") {
-      return this.allowSorting;
+      return this.allowSorting && this.isColumnSortable(options?.columnName);
     }
     return true;
   }
