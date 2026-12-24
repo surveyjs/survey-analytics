@@ -558,3 +558,45 @@ test("detail row keeps showing plain values as text", () => {
   row.openDetails();
   expect(getTexts(detailRow, ".sa-table__detail td")[2]).toBe("<b>text</b>");
 });
+
+describe("state saved with another useNestedTables value", () => {
+  const json = {
+    elements: [
+      { type: "paneldynamic", name: "relatives", templateElements: [{ type: "text", name: "firstName" }] },
+      { type: "matrixdynamic", name: "pets", columns: [{ name: "kind", cellType: "text" }] },
+      { type: "text", name: "note" },
+    ],
+  };
+  const data = [{ relatives: [{ firstName: "Eva" }], pets: [{ kind: "cat" }], note: "text" }];
+  const createTable = (useNestedTables: any, columnsData?: Array<any>) => new Tabulator(new SurveyModel(json), data, { useNestedTables }, columnsData);
+  const getDataTypes = (table: Tabulator) => table.columns.map((column: any) => column.dataType);
+  const nestedTypes = [ColumnDataType.NestedTable, ColumnDataType.NestedTable, ColumnDataType.Text];
+  const textTypes = [ColumnDataType.Text, ColumnDataType.Text, ColumnDataType.Text];
+
+  test("saved without nested tables, restored with them", () => {
+    const state = createTable(false).state;
+    expect(state.elements.map(el => el.dataType)).toEqual(textTypes);
+
+    const table = createTable(true);
+    table.state = state;
+    expect(getDataTypes(table)).toEqual(nestedTypes);
+    expect(getDataTypes(createTable("tabulator", state.elements))).toEqual(nestedTypes);
+  });
+
+  test("saved with nested tables, restored without them", () => {
+    const state = createTable(true).state;
+    expect(state.elements.map(el => el.dataType)).toEqual(nestedTypes);
+
+    const table = createTable(false);
+    table.state = state;
+    expect(getDataTypes(table)).toEqual(textTypes);
+    expect(typeof table.getTableData()[0].relatives).toBe("string");
+  });
+
+  test("other custom data types are still restored", () => {
+    const elements = createTable(true).state.elements;
+    elements[0].dataType = ColumnDataType.Html;
+    elements[2].dataType = ColumnDataType.Html;
+    expect(getDataTypes(createTable(true, elements))).toEqual([ColumnDataType.Html, ColumnDataType.NestedTable, ColumnDataType.Html]);
+  });
+});

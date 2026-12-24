@@ -125,6 +125,15 @@ export class BaseColumn<T extends Question = Question> implements IColumn {
     Object.keys(data).forEach(key => {
       this[key] = data[key];
     });
+    this.restoreNestedTableDataType();
+  }
+  // Cell values depend on the current useNestedTables option, so the data type must not come from a state saved with another value
+  private restoreNestedTableDataType(): void {
+    const dataType = this.getDataType();
+    const isNestedTable = dataType === ColumnDataType.NestedTable;
+    if(isNestedTable ? this.dataType === ColumnDataType.Text : this.dataType === ColumnDataType.NestedTable) {
+      this.dataType = dataType;
+    }
   }
 }
 
