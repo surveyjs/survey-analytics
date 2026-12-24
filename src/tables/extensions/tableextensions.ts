@@ -24,7 +24,7 @@ export class TableExtensions {
   }
 
   public renderExtension(extension: ITableExtension, targetNode: HTMLElement, options?: any) {
-    if(!!extension.render && this.table.allowExtension(extension)) {
+    if(!!extension.render && this.table.allowExtension(extension, options)) {
       var action = extension.render(this.table, options);
       if(!!action) {
         targetNode.appendChild(action);

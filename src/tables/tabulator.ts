@@ -133,6 +133,14 @@ const decodeHtmlEntities = (text: string): string => {
   return decoded;
 };
 
+// Tabulator keeps a filter with an empty value active, although it does not narrow the results.
+// Filters can be nested arrays; applyFilter passes a function as "field" and its parameters as "type".
+const isFilterApplied = (filter: any): boolean => {
+  if(Array.isArray(filter)) return filter.some(isFilterApplied);
+  const value = typeof filter.field === "function" && filter.type ? filter.type.value : filter.value;
+  return value !== undefined && value !== null && value !== "";
+};
+
 type TabulatorParameters = ConstructorParameters<typeof TabulatorFull>;
 type TabulatorConstuctor = { new (...args: TabulatorParameters): TabulatorFull };
 export class Tabulator extends Table {
@@ -175,6 +183,7 @@ export class Tabulator extends Table {
   private resizeObserver: ResizeObserver = null;
   private resizeFrame: number = 0;
   private currentDownloadType: string = "";
+  private isRemoteDataLoaded: boolean = false;
 
   protected supportSoftRefresh() {
     return true;
@@ -224,6 +233,8 @@ export class Tabulator extends Table {
     targetNode.appendChild(wrapper);
     placeEmbeddedLicenseBannerLast(targetNode);
 
+    const isRemoteData = data === undefined && typeof this.data === "function";
+    this.isRemoteDataLoaded = false;
     var config: any = {};
     Object.assign(
       config,
@@ -244,6 +255,8 @@ export class Tabulator extends Table {
         columnMinWidth: (this.options as ITabulatorOptions).columnMinWidth,
         paginationButtonCount: 3,
         nestedFieldSeparator: false,
+        // Tabulator calls this function each time it shows an empty table
+        placeholder: () => this.getPlaceholder(isRemoteData),
         dependencies: {
           jspdf: this._options.jspdf,
           XLSX: this._options.xlsx
@@ -259,7 +272,7 @@ export class Tabulator extends Table {
       },
       this._options.tabulatorOptions
     );
-    if(data === undefined && typeof this.data === "function") {
+    if(isRemoteData) {
       delete config.data;
       config.pagination = true;
       config.paginationMode = "remote";
@@ -273,6 +286,7 @@ export class Tabulator extends Table {
         return new Promise<{ data: Array<Object>, last_page: number }>((resolve, reject) => {
           const dataLoadingCallback = (loadedData: { data: Array<Object>, totalCount: number, error?: any }) => {
             if(!loadedData.error && Array.isArray(loadedData.data)) {
+              this.isRemoteDataLoaded = true;
               resolve({ data: loadedData.data.map(item => this.processLoadedDataItem(item)), last_page: Math.ceil(loadedData.totalCount / params.size) });
             } else {
               reject();
@@ -311,6 +325,15 @@ export class Tabulator extends Table {
     this.extensions.render(footer, "footer");
     footer.appendChild(paginationElement);
     this.renderResult = targetNode;
+  }
+
+  private getPlaceholder(isRemoteData: boolean): string {
+    // Tabulator ignores later values if the first one is empty, so reserve the space while the first page is loading
+    if(isRemoteData && !this.isRemoteDataLoaded) return "&nbsp;";
+    const hasHiddenRows = isRemoteData
+      ? this.tabulatorTables.getFilters(false).some(isFilterApplied)
+      : this.tabulatorTables?.getDataCount() > 0;
+    return localization.getString(hasHiddenRows ? "noMatchingResponses" : "noDataToDisplay");
   }
 
   private createDownloadsBar(): HTMLElement {
@@ -822,6 +845,8 @@ export class Tabulator extends Table {
   }
 
   public sortByColumn(columnName: string, direction: SortDirection): void {
+    // Remote data is sorted by the server, which may support nested table columns
+    if(Array.isArray(this.data) && !this.isColumnSortable(columnName)) return;
     this.tabulatorTables.setSort(columnName, direction);
   }
 
