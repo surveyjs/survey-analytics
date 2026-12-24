@@ -362,6 +362,24 @@
       }
     }
 
+    .tabulator-placeholder {
+      // the element is as wide as all columns, its contents are as wide as the visible area
+      justify-content: flex-start;
+
+      .tabulator-placeholder-contents {
+        position: sticky;
+        left: 0;
+        right: 0;
+        // Tabulator emulates sticky positioning with an inline margin, which is wrong for a centered or RTL layout
+        margin-left: 0 !important;
+        box-sizing: border-box;
+        padding: var(--sjs2-spacing-x600, 48px) var(--sjs2-spacing-x300, 24px);
+
+        color: var(--sjs2-color-fg-basic-secondary, rgba(28, 27, 32, 0.6));
+        @include sjs2--typography--default;
+      }
+    }
+
     .tabulator-tableholder {
       &::-webkit-scrollbar {
         width: 8px;
