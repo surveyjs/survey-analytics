@@ -553,6 +553,9 @@ export abstract class TableRow {
     this.extensions.render(this.extensionsContainer, "row", { row: this });
   }
 
+  // Internal: lets a table implementation render a nested table column in the detail row
+  public renderNestedTable(column: IColumn, container: HTMLElement): void { }
+
   public openDetails() {
     this.details.open();
     this.getElement().className += " " + this.detailedRowClass;

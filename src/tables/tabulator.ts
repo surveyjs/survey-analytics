@@ -960,6 +960,52 @@ export class TabulatorRow extends TableRow {
     });
   }
 
+  // Nested tables in the detail row: callbacks to run once the detail row is attached, and created elements
+  private nestedTableCallbacks: Array<() => void> = [];
+  private nestedTableElements: Array<any> = [];
+
+  // Internal: reuses the grid cell formatter, so that the detail row shows the same content as the cell
+  public renderNestedTable(column: IColumn, container: HTMLElement): void {
+    const cell = { getValue: () => this.getRowData()[column.name] };
+    const formatter = (this.table as Tabulator)["createNestedTableFormatter"](column);
+    const content = formatter(cell, {}, (callback: () => void) => this.nestedTableCallbacks.push(callback));
+    container.classList.add("sa-table__detail-nested-table");
+    if(typeof content === "string") {
+      container.innerHTML = content;
+    } else {
+      container.innerHTML = "";
+      container.appendChild(content);
+      this.nestedTableElements.push(content);
+    }
+  }
+
+  private destroyNestedTables(): void {
+    this.nestedTableElements.forEach(element => {
+      if(element._nestedTabulator) {
+        element._nestedTabulator.destroy();
+        element._nestedTabulator = null;
+      }
+    });
+    this.nestedTableElements = [];
+    this.nestedTableCallbacks = [];
+  }
+
+  public openDetails(): void {
+    this.destroyNestedTables();
+    super.openDetails();
+    this.nestedTableCallbacks.splice(0).forEach(callback => callback());
+  }
+
+  public closeDetails(): void {
+    this.destroyNestedTables();
+    super.closeDetails();
+  }
+
+  public destroy(): void {
+    this.destroyNestedTables();
+    super.destroy();
+  }
+
   public remove(): void {
     this.innerRow.delete();
     super.remove();

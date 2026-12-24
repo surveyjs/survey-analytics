@@ -40,6 +40,9 @@ export class Details {
           td2.innerHTML = "";
           td2.appendChild(imageElement);
         }
+        if(column.dataType === ColumnDataType.NestedTable) {
+          this.row.renderNestedTable(column, td2);
+        }
         var td3 = DocumentHelper.createElement("td");
         td3.appendChild(this.createShowAsColumnButton(column.name));
         row.appendChild(td3);
