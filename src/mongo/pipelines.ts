@@ -1,7 +1,7 @@
 import { Document } from "mongodb";
 
 export function createMatchStage(surveyId: string, conditions: Array<Document>): Document {
-  const surveyCondition = { postid: surveyId };
+  const surveyCondition = { postid: { $eq: surveyId } };
   return { $match: conditions.length > 0 ? { $and: [surveyCondition, ...conditions] } : surveyCondition };
 }
 

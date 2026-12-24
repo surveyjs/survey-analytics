@@ -8,9 +8,9 @@ import { ToggleWidget } from "./utils/toggle";
 import { FilterInfo } from "./filterInfo";
 import { createDropdown } from "./utils/dropdownWidget";
 
-// Returns undefined if none of the received items is expected, so they can't be matched
+// Returns undefined if items can't be matched: none of them is expected, or expected items repeat (pivot series)
 function getPositions(expected: Array<any>, received: any): Array<number> | undefined {
-  if(!Array.isArray(received) || expected.length === 0) return undefined;
+  if(!Array.isArray(received) || expected.length === 0 || new Set(expected).size < expected.length) return undefined;
   const keys = received.map(String);
   const positions = expected.map(item => keys.indexOf(String(item)));
   return keys.length === 0 || positions.some(position => position !== -1) ? positions : undefined;

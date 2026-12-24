@@ -779,8 +779,7 @@ export class VisualizerBase implements IDataInfo {
       }
       this.ensureQuestionIsReady()
         .then(() => this.renderContentAsync(container))
-        .then(el => this.afterRender(el))
-        .catch(error => this.handleLoadingError(container, error));
+        .then(el => this.afterRender(el), error => this.handleLoadingError(container, error));
     }
   }
 
@@ -790,6 +789,7 @@ export class VisualizerBase implements IDataInfo {
     if(!this.dataProvider.dataFn) throw error;
     // eslint-disable-next-line no-console
     console.error(error);
+    if(!container) return; // The visualizer has been destroyed
     this.destroyContent(container);
     const message = DocumentHelper.createElement("p", "sa-visualizer__error sa-no-result", { textContent: localization.getString("dataLoadingError") });
     message.setAttribute("role", "alert");

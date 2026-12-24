@@ -358,6 +358,10 @@ describe("MongoDbAdapter", () => {
       await expect(retrieveSummary([{ field: "country", value: "DE" }], { allowedFilterFields: ["q1"] })).rejects.toThrow("is not allowed");
     });
 
+    test("a survey ID can't be a MongoDB operator", async () => {
+      expect(await adapter.retrieveCount("test", { $ne: null } as any, [])).toBe(0);
+    });
+
     test("rejects types without a pipeline instead of returning raw documents", async () => {
       await expect(adapter.retrieveSummary("test", "s1", "q1", "comment", "text", [])).rejects.toThrow("No summary is available");
     });

@@ -1,4 +1,4 @@
-import { QuestionCommentModel, QuestionDropdownModel, QuestionTextModel, SurveyModel } from "survey-core";
+import { QuestionCommentModel, QuestionDropdownModel, QuestionRatingModel, QuestionTextModel, SurveyModel } from "survey-core";
 import { VisualizerBase } from "../src/visualizerBase";
 import { SelectBase } from "../src/selectBase";
 import { Text } from "../src/text";
@@ -6,6 +6,7 @@ import { ChartJsAdapter } from "../src/chartjs/chart-adapter";
 import { BooleanModel } from "../src/boolean";
 import { Matrix } from "../src/matrix";
 import { PivotModel } from "../src/pivot";
+import { HistogramModel } from "../src/histogram";
 import { transformers } from "../src/mongo/result-transformers";
 
 const oldData: any = { data: [[1]], values: ["old"] };
@@ -159,10 +160,59 @@ describe("labels of server-side data", () => {
       .toStrictEqual((await create([{ choice: "c", region: "south" }]).getAnswersData()).datasets);
   });
 
+  test("pivot series with the same values keep their order", async () => {
+    const twins = new SurveyModel({
+      elements: ["x", "y1", "y2"].map(name => ({ type: "dropdown", name, choices: ["Yes", "No"] }))
+    }).getAllQuestions();
+    const create = (data: any) => {
+      const pivot = new PivotModel(twins, data);
+      pivot.setAxisQuestions("x", "y1", "y2");
+      return pivot;
+    };
+    const inMemory = create([{ x: "Yes", y1: "Yes", y2: "No" }, { x: "No", y1: "No", y2: "No" }]);
+    const result = await inMemory.getCalculatedValues();
+    expect((await create(serverData(result)).getAnswersData()).datasets).toStrictEqual((await inMemory.getAnswersData()).datasets);
+  });
+
+  test("running totals don't grow when a chart is redrawn", async () => {
+    const histogram = new HistogramModel(new QuestionRatingModel("score"), serverData({ data: [[1, 2]], values: ["1", "2"] }));
+    histogram.showRunningTotals = true;
+    expect((await histogram.getCalculatedValues()).data).toStrictEqual([[1, 3, 3, 3, 3]]);
+    expect((await histogram.getCalculatedValues()).data).toStrictEqual([[1, 3, 3, 3, 3]]);
+  });
+
   test("data keeps its order if values are missing or unknown", async () => {
     const getDatasets = async (Visualizer: any, name: string, result: any) =>
       (await new Visualizer(question(name), serverData(result)).getAnswersData()).datasets;
     expect(await getDatasets(SelectBase, "choice", { data: [[4, 3, 2, 1]] })).toStrictEqual([[4, 3, 2, 1]]);
     expect(await getDatasets(SelectBase, "choice", { data: [[4, 3, 2, 1]], values: ["Text 1", "Text 2", "Text 3", "Text 4"] })).toStrictEqual([[4, 3, 2, 1]]);
+  });
+});
+
+describe("errors that aren't loading errors", () => {
+  const data: any = () => Promise.resolve({ data: [[1]], values: ["a"] });
+
+  test("a failed onAfterRender handler doesn't remove the chart", async () => {
+    const visualizer = new VisualizerBase(new QuestionTextModel("q"), data);
+    const container = document.createElement("div");
+    const failure = new Error("Application error");
+    visualizer["contentContainer"] = container;
+    visualizer["afterRender"] = () => { throw failure; };
+    const errors: Array<any> = [];
+    const onError = (error: any) => errors.push(error);
+    process.on("unhandledRejection", onError);
+    visualizer["renderContent"](container);
+    await wait();
+    process.off("unhandledRejection", onError);
+    expect(container.querySelector(errorSelector)).toBeNull();
+    expect(errors).toStrictEqual([failure]);
+  });
+
+  test("a failure after a chart is destroyed is only logged", () => {
+    const visualizer = new VisualizerBase(new QuestionTextModel("q"), data);
+    const log = vi.spyOn(console, "error").mockImplementation(() => { });
+    expect(() => visualizer["handleLoadingError"](undefined, new Error("Late"))).not.toThrow();
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });

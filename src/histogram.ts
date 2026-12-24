@@ -537,7 +537,7 @@ export class HistogramModel extends SelectBase {
           resultData[i][j] += resultData[i][j - 1];
         }
       }
-      result.data = resultData;
+      return { ...result, data: resultData };
     }
     return result;
   }

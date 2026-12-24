@@ -37,3 +37,10 @@ describe("createFilterConditions", () => {
     expect(() => createFilterConditions([{ field: "x", value: "a" }], ["q"])).toThrow("is not allowed");
   });
 });
+
+test("a histogram interval is a range", () => {
+  const range = createFilterConditions([{ field: "q", value: { start: 0, end: 10 } }]);
+  expect(createFilterConditions([{ field: "q", value: { start: 0, end: 10, label: "low" } }])).toStrictEqual(range);
+  expect(createFilterConditions([{ field: "q", value: { start: "1970-01-01T00:00:00.000Z", end: "1970-01-01T00:00:00.010Z", label: "low" } }])).toStrictEqual(range);
+  expect(() => createFilterConditions([{ field: "q", value: { start: "abc" } }])).toThrow("Invalid filter value");
+});

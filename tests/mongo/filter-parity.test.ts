@@ -39,6 +39,7 @@ describe("Filters select the same responses in the browser and in MongoDB", () =
     ["range without an end", { n: { start: 7, end: undefined } }, 2],
     ["range without a start", { n: { start: undefined, end: 6 } }, 2],
     ["empty range", { n: { start: undefined, end: undefined } }, 5],
+    ["histogram interval", { n: { start: 5, end: 10, label: "5-10" } }, 2],
     ["dates stored as text", { d: may }, 1],
     ["matrix row", { m: { r2: 2 } }, 2],
     ["the same panel must match both values", { p: { k: "u", z: 2 } }, 1],

@@ -13,9 +13,18 @@ function isScalar(value: any): boolean {
   return value === null || ["string", "number", "boolean"].indexOf(typeof value) !== -1;
 }
 
+// Histogram intervals also have a label
 function isRange(value: any): boolean {
-  return Object.keys(value).every(key =>
-    (key === "start" || key === "end") && (value[key] === undefined || value[key] === null || typeof value[key] === "number"));
+  const keys = Object.keys(value);
+  return keys.length === 0 || (keys.some(key => key !== "label") && keys.every(key => ["start", "end", "label"].indexOf(key) !== -1));
+}
+
+// Date objects become text in JSON
+function toRangeLimit(limit: any): number | undefined {
+  if(limit === undefined || limit === null) return undefined;
+  const result = typeof limit === "string" ? Date.parse(limit) : limit;
+  if(typeof result !== "number" || isNaN(result)) throw new Error("Invalid filter value: " + JSON.stringify(limit));
+  return result;
 }
 
 // Reads numbers, dates, and numbers or dates stored as text. Everything else becomes null.
@@ -34,13 +43,15 @@ function toNumberExpression(path: string): Document {
   };
 }
 
-function createRangeCondition(path: string, range: { start?: number, end?: number }): Document | undefined {
-  if(typeof range.start !== "number" && typeof range.end !== "number") return undefined;
+function createRangeCondition(path: string, range: { start?: any, end?: any }): Document | undefined {
+  const start = toRangeLimit(range.start);
+  const end = toRangeLimit(range.end);
+  if(start === undefined && end === undefined) return undefined;
   const value = toNumberExpression(path);
   // MongoDB sorts null below every number, so an unreadable value would match a range without a start
   const checks: Array<Document> = [{ $ne: [value, null] }];
-  if(typeof range.start === "number") checks.push({ $gte: [value, range.start] });
-  if(typeof range.end === "number") checks.push({ $lt: [value, range.end] });
+  if(start !== undefined) checks.push({ $gte: [value, start] });
+  if(end !== undefined) checks.push({ $lt: [value, end] });
   return { $expr: { $and: checks } };
 }
 
