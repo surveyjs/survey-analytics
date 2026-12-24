@@ -1,8 +1,9 @@
 import { Db } from "mongodb";
 import { transformers } from "./result-transformers";
 import { createPipeline } from "./pipelines";
+import { IFilterItem } from "./filters";
 
-export interface IFilterItem { field: string, value: any }
+export type { IFilterItem };
 
 export class MongoDbAdapter {
   constructor(private db: Db, private getId: () => string) {
