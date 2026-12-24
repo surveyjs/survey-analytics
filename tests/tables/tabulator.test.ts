@@ -790,6 +790,121 @@ test("tabulator redraws on container width change outside of ResizeObserver call
   vi.unstubAllGlobals();
 });
 
+describe("Empty table placeholder", () => {
+  const noMatchingResponses = "No responses match your search or filters.";
+  const noDataToDisplay = "No data to display";
+  const placeholderJson = { elements: [{ type: "text", name: "q1" }, { type: "text", name: "q2" }] };
+  const responses = [{ q1: "alpha", q2: "one" }, { q1: "beta", q2: "two" }];
+  let table: Tabulator;
+
+  async function renderTable(data: any, options: any = {}): Promise<Tabulator> {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    table = new Tabulator(new SurveyModel(placeholderJson), data, options);
+    table.render(host);
+    await settle();
+    return table;
+  }
+  // Tabulator builds the table and applies loaded data asynchronously
+  const settle = () => new Promise(resolve => trueTimeout(resolve, 20));
+  const getText = () => table["tableContainer"].querySelector(".tabulator-placeholder")?.textContent;
+
+  // jsdom has no layout, and Tabulator does not render rows of an invisible table
+  beforeEach(() => { vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000); });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    const host = table["renderResult"];
+    table.destroy();
+    host.remove();
+    localization.currentLocale = "";
+  });
+
+  test("there are no responses", async () => {
+    await renderTable([]);
+    expect(getText()).toBe(noDataToDisplay);
+  });
+
+  test("search and column filters without matches", async () => {
+    await renderTable(responses);
+    expect(getText()).toBeUndefined();
+    table.applyFilter("missing");
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyFilter("");
+    expect(getText()).toBeUndefined();
+    table.applyColumnFilter("q1", "missing");
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyColumnFilter("q1", "alpha");
+    expect(getText()).toBeUndefined();
+  });
+
+  test("filters do not matter if there are no responses", async () => {
+    await renderTable([]);
+    table.applyFilter("missing");
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyFilter("");
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyColumnFilter("q1", "");
+    expect(getText()).toBe(noDataToDisplay);
+  });
+
+  test("the last response is removed", async () => {
+    await renderTable(responses);
+    table.applyFilter("alpha");
+    table.getCreatedRows().filter(row => (<any>row.getRowData()).q1 === "alpha")[0].remove();
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyFilter("");
+    expect(getText()).toBeUndefined();
+    table.tabulatorTables.getRows()[0].delete();
+    expect(getText()).toBe(noDataToDisplay);
+  });
+
+  test("remote data", async () => {
+    let finishLoading: () => void;
+    await renderTable(({ callback }: any) => {
+      finishLoading = () => callback({ data: [], totalCount: 0 });
+    });
+    // a redraw while the first page is loading
+    table.layout(true);
+    expect(getText()?.trim()).toBe("");
+    const load = async () => { await settle(); finishLoading(); await settle(); };
+    await load();
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyFilter("missing");
+    await load();
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyFilter("");
+    await load();
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyColumnFilter("q1", "missing");
+    await load();
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyColumnFilter("q1", "");
+    await load();
+    expect(getText()).toBe(noDataToDisplay);
+    table.tabulatorTables.setFilter([[{ field: "q1", type: "like", value: "a" }, { field: "q2", type: "like", value: "" }]] as any);
+    await load();
+    expect(getText()).toBe(noMatchingResponses);
+  });
+
+  test("text follows the locale", async () => {
+    localization.locales["de"].noDataToDisplay = "Keine Daten";
+    try {
+      await renderTable([]);
+      table.locale = "de";
+      await settle();
+      expect(getText()).toBe("Keine Daten");
+    } finally {
+      delete localization.locales["de"].noDataToDisplay;
+    }
+  });
+
+  test("tabulatorOptions.placeholder wins", async () => {
+    await renderTable([], { tabulatorOptions: { placeholder: "Custom" } });
+    expect(getText()).toBe("Custom");
+  });
+});
+
 describe("full-text search looks only at what users can see", () => {
   const searchData = [
     { name: "Anna", city: "Paris", note: "blue" },
