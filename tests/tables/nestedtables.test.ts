@@ -2,8 +2,9 @@ import { SurveyModel } from "survey-core";
 import { vi } from "vitest";
 // eslint-disable-next-line surveyjs/no-imports-from-entries
 import { Tabulator } from "../../src/entries/tabulator-umd";
-import { ColumnDataType } from "../../src/tables/config";
+import { ColumnDataType, QuestionLocation } from "../../src/tables/config";
 import { localization } from "../../src/localizationManager";
+import { TabulatorRow } from "../../src/tables/tabulator";
 
 vi.mock("tabulator-tables", async () => {
   const tabulatorModule = await vi.importActual<any>("tabulator-tables");
@@ -479,6 +480,83 @@ test("sortByColumn should pass a nested table column to the server for remote da
 
   tabulator.sortByColumn("relatives", "desc");
   await vi.waitFor(() => expect(requests[requests.length - 1]).toEqual([{ field: "relatives", direction: "desc" }]));
+});
+
+// Nested tables in the detail row (https://github.com/surveyjs/survey-analytics/issues/904)
+function createDetailRow(json: any, item: any, columnName: string, options: any = {}): { row: TabulatorRow, detailRow: HTMLElement } {
+  const tabulator = new Tabulator(new SurveyModel(json), [item], options);
+  tabulator.getColumnByName(columnName).location = QuestionLocation.Row;
+  const detailRow = document.createElement("div");
+  const innerRow = { getElement: () => detailRow, getData: () => tabulator.getTableData()[0] };
+  return { row: new TabulatorRow(tabulator, document.createElement("div"), detailRow, innerRow), detailRow };
+}
+
+function getTexts(root: HTMLElement, selector: string): Array<string> {
+  return Array.from(root.querySelectorAll(selector)).map((el: any) => el.textContent);
+}
+
+test("detail row shows a matrixdynamic column as a nested table with titles and choice texts", () => {
+  const { row, detailRow } = createDetailRow(matrixDynamicJson, matrixDynamicData[0], "teachersRate");
+  row.openDetails();
+
+  expect(getTexts(detailRow, ".sa-nested-table th")).toEqual(["Select a subject", "Rating", "Teaching Experience"]);
+  expect(getTexts(detailRow, ".sa-nested-table td")).toEqual(["Math", "4", "Excellent", "Science", "5", "Good"]);
+  expect(detailRow.textContent).not.toContain("[object Object]");
+});
+
+test("detail row shows a paneldynamic column as a nested table and doesn't interpret answers as HTML", () => {
+  const json = { elements: [{ type: "paneldynamic", name: "relatives", templateElements: [{ type: "text", name: "firstName", title: "First Name" }] }] };
+  const answer = "<img src='x' onerror='alert(1)'>";
+  const { row, detailRow } = createDetailRow(json, { relatives: [{ firstName: answer }] }, "relatives");
+  row.openDetails();
+
+  expect(getTexts(detailRow, ".sa-nested-table th")).toEqual(["First Name"]);
+  expect(getTexts(detailRow, ".sa-nested-table td")).toEqual([answer]);
+  expect(detailRow.querySelector("img")).toBeNull();
+});
+
+test("detail row shows the same text as a grid cell if a nested table is empty", () => {
+  [{ teachersRate: [] }, {}].forEach(item => {
+    const { row, detailRow } = createDetailRow(matrixDynamicJson, item, "teachersRate");
+    row.openDetails();
+    expect(getTexts(detailRow, ".sa-table__detail td")[2]).toBe("No data");
+  });
+});
+
+test("detail row creates a nested Tabulator when it is attached and destroys it on close", () => {
+  const { row, detailRow } = createDetailRow(matrixDynamicJson, matrixDynamicData[0], "teachersRate", { useNestedTables: "tabulator" });
+  const created: Array<any> = [];
+  const originalConstructor = Tabulator["tabulatorTablesConstructor"];
+  Tabulator.initTabulatorConstructor(class {
+    public destroy = vi.fn();
+    public on = vi.fn();
+    constructor(element: HTMLElement, public config: any) {
+      created.push({ table: this, isAttached: detailRow.contains(element) });
+    }
+  } as any);
+  try {
+    row.openDetails();
+    expect(created.length).toBe(1);
+    expect(created[0].isAttached).toBe(true);
+    expect(created[0].table.config.data[0]).toEqual({ subject: "Math", rating: 4, experience: "Excellent" });
+
+    row.closeDetails();
+    expect(created[0].table.destroy).toHaveBeenCalledTimes(1);
+    expect(detailRow.children.length).toBe(0);
+
+    row.openDetails();
+    expect(created.length).toBe(2);
+    row.destroy();
+    expect(created[1].table.destroy).toHaveBeenCalledTimes(1);
+  } finally {
+    Tabulator.initTabulatorConstructor(originalConstructor);
+  }
+});
+
+test("detail row keeps showing plain values as text", () => {
+  const { row, detailRow } = createDetailRow({ elements: [{ type: "text", name: "q1" }] }, { q1: "<b>text</b>" }, "q1");
+  row.openDetails();
+  expect(getTexts(detailRow, ".sa-table__detail td")[2]).toBe("<b>text</b>");
 });
 
 describe("state saved with another useNestedTables value", () => {

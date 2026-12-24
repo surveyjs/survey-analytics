@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Tabulator } from "../../src/entries/tabulator-umd";
 import { TableExtensions } from "../../src/tables/extensions/tableextensions";
 import { Table } from "../../src/tables/table";
-import { ColumnDataType } from "../../src/tables/config";
+import { ColumnDataType, QuestionLocation } from "../../src/tables/config";
 
 vi.mock("tabulator-tables", async () => {
   const tabulatorModule = await vi.importActual<any>("tabulator-tables");
@@ -902,5 +902,122 @@ describe("Empty table placeholder", () => {
   test("tabulatorOptions.placeholder wins", async () => {
     await renderTable([], { tabulatorOptions: { placeholder: "Custom" } });
     expect(getText()).toBe("Custom");
+  });
+});
+
+describe("no visible columns banner (#905)", () => {
+  const twoColumnsJson = {
+    questions: [
+      { type: "text", name: "q1" },
+      { type: "text", name: "q2" },
+    ],
+  };
+  let tabulator: Tabulator;
+  let target: HTMLElement;
+
+  async function renderTable(columnsData: Array<any> = [], surveyJson: any = twoColumnsJson, data: Array<any> = [{ q1: "a", q2: "b" }]) {
+    tabulator = new Tabulator(new SurveyModel(surveyJson), data, undefined, columnsData);
+    target = document.createElement("div");
+    document.body.appendChild(target);
+    const rendered = new Promise((resolve) => {
+      tabulator.onAfterRender.add(() => resolve(undefined));
+    });
+    tabulator.render(target);
+    await rendered;
+  }
+  const getBannerTexts = () => Array.from(target.querySelectorAll(".sa-tabulator__no-visible-columns")).map(el => el.textContent);
+  const isGridShown = () => (<HTMLElement>target.querySelector(".sa-tabulator__table-container")).style.display !== "none";
+  const expectBanner = (text = "No columns to display.") => {
+    expect(getBannerTexts()).toEqual([text]);
+    expect(isGridShown()).toBe(false);
+  };
+  const expectGrid = () => {
+    expect(getBannerTexts()).toEqual([]);
+    expect(isGridShown()).toBe(true);
+  };
+  const hiddenColumnsData = () => [
+    { name: "q1", displayName: "q1", dataType: 0, isVisible: false, isPublic: true, location: QuestionLocation.Column },
+    { name: "q2", displayName: "q2", dataType: 0, isVisible: true, isPublic: true, location: QuestionLocation.Row },
+  ];
+
+  afterEach(() => {
+    tabulator.destroy();
+    target.remove();
+    localization.currentLocale = "";
+  });
+
+  test("replaces the grid and keeps the toolbar when columnsData has no displayed column", async () => {
+    await renderTable(hiddenColumnsData());
+    expectBanner();
+    expect(target.querySelector(".sa-tabulator__header .sa-table__show-column")).toBeTruthy();
+  });
+
+  test("is not rendered when there are visible columns", async () => {
+    await renderTable();
+    expectGrid();
+  });
+
+  test("follows setColumnVisibility", async () => {
+    await renderTable();
+    tabulator.setColumnVisibility("q1", false);
+    expectGrid();
+    tabulator.setColumnVisibility("q2", false);
+    expectBanner();
+    tabulator.setColumnVisibility("q2", true);
+    expectGrid();
+  });
+
+  test("follows hideAllColumns and showAllColumns", async () => {
+    await renderTable();
+    tabulator.hideAllColumns();
+    expectBanner();
+    tabulator.showAllColumns();
+    expectGrid();
+  });
+
+  test("follows setColumnLocation", async () => {
+    await renderTable();
+    tabulator.setColumnLocation("q1", QuestionLocation.Row);
+    expectGrid();
+    tabulator.setColumnLocation("q2", QuestionLocation.Row);
+    expectBanner();
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    expectGrid();
+  });
+
+  test("is not rendered over a hidden column that was moved from the detail row to the grid", async () => {
+    await renderTable([
+      { ...hiddenColumnsData()[0], location: QuestionLocation.Row },
+      { ...hiddenColumnsData()[1], location: QuestionLocation.Column },
+    ]);
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    tabulator.setColumnVisibility("q2", false);
+    expect(tabulator.tabulatorTables.getColumn("q1").isVisible()).toBe(true);
+    expectGrid();
+  });
+
+  test("follows state and resetState", async () => {
+    await renderTable();
+    tabulator.state = <any>{ elements: hiddenColumnsData() };
+    expectBanner();
+    tabulator.resetState();
+    expectGrid();
+  });
+
+  test("is localized", async () => {
+    const deutsch = localization.locales["de"];
+    localization.locales["de"] = { ...deutsch, noVisibleColumns: "Keine Spalten" };
+    try {
+      await renderTable(hiddenColumnsData());
+      tabulator.locale = "de";
+      expectBanner("Keine Spalten");
+    } finally {
+      localization.locales["de"] = deutsch;
+    }
+  });
+
+  test("is rendered for a survey without columns and rows", async () => {
+    await renderTable([], { questions: [] }, []);
+    expectBanner();
   });
 });

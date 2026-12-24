@@ -9,6 +9,7 @@ export var englishStrings = {
   hideColumn: "Hide column",
   showColumn: "Show column",
   columns: "Columns",
+  noVisibleColumns: "No columns to display.",
   makePrivateColumn: "Make column private",
   makePublicColumn: "Make column public",
   moveToDetail: "Move to Detail",

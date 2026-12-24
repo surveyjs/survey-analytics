@@ -195,6 +195,10 @@ export var japaneseStrings = {
   noVisualizerForQuestion: "この質問タイプはまだ視覚化されていません",
   // "There are no results yet"
   noResults: "まだ結果がありません",
+  // [Auto-translated] "No responses match your search or filters."
+  noMatchingResponses: "検索やフィルターに一致する回答はありません。",
+  // [Auto-translated] "No data to display"
+  noDataToDisplay: "表示するデータがありません",
   // "Per Values"
   showPerValues: "値ごとに表示",
   // "Per Columns"
