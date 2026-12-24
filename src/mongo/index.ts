@@ -1,6 +1,6 @@
 import { Db, Document } from "mongodb";
 import { transformers } from "./result-transformers";
-import { createPipeline } from "./pipelines";
+import { createMatchStage, createPipeline } from "./pipelines";
 import { createFilterConditions, IFilterItem } from "./filters";
 
 export type { IFilterItem };
@@ -107,6 +107,11 @@ export class MongoDbAdapter {
           reject(JSON.stringify(e));
         });
     });
+  }
+
+  async retrieveCount(collectionName: string, surveyId: string, filter: Array<IFilterItem>, options?: ISummaryRequestOptions): Promise<number> {
+    const { $match } = createMatchStage(surveyId, this.createConditions(filter, options));
+    return this.db.collection(collectionName).countDocuments($match);
   }
 
   private createConditions(filter: Array<IFilterItem>, options: ISummaryRequestOptions = {}): Array<Document> {
