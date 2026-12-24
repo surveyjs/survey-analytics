@@ -275,6 +275,13 @@ export class DateRangeWidget {
     }
   }
 
+  public clearAnswersCount(): void {
+    this.answersCount = undefined;
+    if(this.countLabel) {
+      this.countLabel.textContent = "";
+    }
+  }
+
   public destroy() {
     this.dateRangeContainer.innerHTML = "";
     this.dateRangeContainer = undefined;

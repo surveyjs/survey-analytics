@@ -933,3 +933,40 @@ test("Dashboard item should pass custom intervals to histogram visualizer", asyn
   expect(histogram.getLabels()).toStrictEqual(["60-90", "90-110", "110-130"]);
   expect((await histogram.getCalculatedValues()).data).toStrictEqual([[2, 2, 1]]);
 });
+
+describe("Dashboard: response count for server-side data", () => {
+  const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
+  const createDashboard = (getResponseCount: any) => {
+    const dashboard = new Dashboard({ data: (() => Promise.resolve([])) as any, items: [], dateFieldName: "date", getResponseCount });
+    const countLabel = dashboard["_dateRangeWidget"].render().querySelector(".sa-count_text");
+    return { dashboard, countLabel };
+  };
+
+  test("shows the count received from the server", async () => {
+    const { countLabel } = createDashboard(() => Promise.resolve(42));
+    await flushPromises();
+    expect(countLabel.textContent).toBe("42 response(s)");
+  });
+
+  test("clears the previous count if a request fails", async () => {
+    let fail = false;
+    const { dashboard, countLabel } = createDashboard(() => fail ? Promise.reject(new Error()) : Promise.resolve(42));
+    await flushPromises();
+    expect(countLabel.textContent).toBe("42 response(s)");
+    fail = true;
+    dashboard.dataProvider.setFilter("q", "a");
+    await flushPromises();
+    expect(countLabel.textContent).toBe("");
+  });
+
+  test("ignores an outdated count", async () => {
+    const resolvers: Array<(count: number) => void> = [];
+    const { dashboard, countLabel } = createDashboard(() => new Promise(resolve => resolvers.push(resolve)));
+    dashboard.dataProvider.setFilter("q", "a");
+    resolvers.pop()(2);
+    await flushPromises();
+    resolvers.forEach(resolve => resolve(1));
+    await flushPromises();
+    expect(countLabel.textContent).toBe("2 response(s)");
+  });
+});

@@ -281,7 +281,7 @@ export class VisualizerBase implements IDataInfo {
       (typeof options.haveCommercialLicense !== "undefined" ? options.haveCommercialLicense : false);
 
     this._getDataCore = this.questionOptions?.getDataCore;
-    this._dataProvider = options.dataProvider || new DataProvider(data);
+    this._dataProvider = options.dataProvider || new DataProvider(data, options.getResponseCount);
     this._dataProvider.onDataChanged.add(() => this.onDataChanged());
     this.loadingData = !!this._dataProvider.dataFn;
 

@@ -4,6 +4,7 @@ export type SummaryFilter = { field: string, type: string, value: any };
 export type GetDataUsingCallbackFn = (params: { visualizer: any, filter?: Array<SummaryFilter>, callback?: (response: { data: Array<Object>, error?: any }) => void }) => void;
 export type GetDataUsingPromiseFn = (params: { visualizer: any, filter?: Array<SummaryFilter> }) => Promise<Array<Object>>;
 export type GetDataFn = GetDataUsingCallbackFn | GetDataUsingPromiseFn;
+export type GetResponseCountFn = (params: { filter: Array<SummaryFilter> }) => Promise<number>;
 
 export class DataProvider {
   public static seriesMarkerKey = "__sa_series_name";
@@ -16,7 +17,7 @@ export class DataProvider {
     return Object.keys(filterValues).map(key => ({ field: key, type: "=", value: filterValues[key] }));
   }
 
-  constructor(private _data: Array<any> | GetDataFn = []) {
+  constructor(private _data: Array<any> | GetDataFn = [], private getResponseCount?: GetResponseCountFn) {
   }
 
   public get data(): Array<any> {
@@ -218,8 +219,10 @@ export class DataProvider {
     });
   }
 
-  public getCount(): Promise<number> {
-    return new Promise<number>(resolve => resolve(this.filteredData.length));
+  // Returns undefined if data comes from a server and the application doesn't supply the count
+  public async getCount(): Promise<number | undefined> {
+    if(!this.dataFn) return this.filteredData.length;
+    return this.getResponseCount?.({ filter: this.getAllFilters() });
   }
 
   public getFilterValues(): {} {
