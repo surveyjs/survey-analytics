@@ -1,5 +1,5 @@
 import { localization } from "../localizationManager";
-import { IColumn } from "../tables/config";
+import { IColumn, QuestionLocation } from "../tables/config";
 import { Table } from "../tables/table";
 import { IDropdownItemOption } from "./dropdownBase";
 
@@ -8,8 +8,23 @@ const TOGGLE_ALL_VALUE = "__toggle_all__";
 export class ColumnVisibilityAction {
   constructor(private table: Table) {}
 
+  private get hasDisplayedColumns(): boolean {
+    return this.table.columns.some((column) => this.table.isColumnVisible(column));
+  }
+
   private get allVisible(): boolean {
-    return this.table.columns.every((column) => column.isVisible);
+    return this.hasDisplayedColumns && this.table.columns.every((column) => column.isVisible);
+  }
+
+  // The grid is replaced with a banner when it has no columns, so the "Show as Column" button
+  // in the detail row is unavailable and this list is the only way to return a column to the grid.
+  private showInGrid(column: IColumn): void {
+    if(!column.isVisible) {
+      this.table.setColumnVisibility(column.name, true);
+    }
+    if(column.location !== QuestionLocation.Column) {
+      this.table.setColumnLocation(column.name, QuestionLocation.Column);
+    }
   }
 
   get toggleText() {
@@ -49,7 +64,7 @@ export class ColumnVisibilityAction {
       return false;
     }
     const column = this.table.getColumnByName(option.value);
-    return !!column && column.isVisible;
+    return !!column && this.table.isColumnVisible(column);
   }
 
   public handleSelect(value: string): boolean {
@@ -58,6 +73,9 @@ export class ColumnVisibilityAction {
         this.table.hideAllColumns();
       } else {
         this.table.showAllColumns();
+        if(!this.hasDisplayedColumns) {
+          this.table.columns.forEach((column) => this.showInGrid(column));
+        }
       }
       return false;
     }
@@ -65,7 +83,11 @@ export class ColumnVisibilityAction {
     if(!!value) {
       const column = this.table.getColumnByName(value);
       if(!!column) {
-        this.table.setColumnVisibility(value, !column.isVisible);
+        if(this.table.isColumnVisible(column)) {
+          this.table.setColumnVisibility(value, false);
+        } else {
+          this.showInGrid(column);
+        }
       }
     }
     return false;
