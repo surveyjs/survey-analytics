@@ -261,11 +261,23 @@ export abstract class Table implements ITable {
   }
 
   public setColumnLocation(columnName: string, location: QuestionLocation) {
-    this.getColumnByName(columnName).location = location;
+    const column = this.getColumnByName(columnName);
+    // The detail row shows hidden columns too. A column returned from it to the grid should not disappear
+    const makeVisible = !column.isVisible && column.location === QuestionLocation.Row && location === QuestionLocation.Column;
+    column.location = location;
+    if(makeVisible) {
+      column.isVisible = true;
+    }
     this.onColumnsLocationChanged.fire(this, {
       columnName: columnName,
       location: location,
     });
+    if(makeVisible) {
+      this.onColumnsVisibilityChanged.fire(this, {
+        columnName: columnName,
+        columnVisibility: true,
+      });
+    }
     this.stateChanged();
   }
 

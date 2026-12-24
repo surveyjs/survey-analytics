@@ -801,9 +801,7 @@ export class Tabulator extends Table {
   public setColumnLocation(columnName: string, location: QuestionLocation): void {
     super.setColumnLocation(columnName, location);
     if(this.isRendered) {
-      if(location == QuestionLocation.Row)
-        this.tabulatorTables.hideColumn(columnName);
-      else this.tabulatorTables.showColumn(columnName);
+      this.applyColumnVisibility(columnName);
       this.layout();
     }
   }
