@@ -15,6 +15,8 @@ export var plStrings = {
   showColumn: "Pokaż kolumnę",
   // [Auto-translated] "Columns"
   columns: "Kolumny",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Brak kolumn do wyświetlenia.",
   // "Make column private"
   makePrivateColumn: "Uczyń kolumnę prywatną",
   // "Make column public"

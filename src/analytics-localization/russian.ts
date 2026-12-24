@@ -15,6 +15,8 @@ export var russianStrings = {
   showColumn: "Показать столбец",
   // [Auto-translated] "Columns"
   columns: "Колонки",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Колонки для отображения нет.",
   // "Make column private"
   makePrivateColumn: "Сделать столбец приватным",
   // "Make column public"

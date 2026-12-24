@@ -15,6 +15,8 @@ export var swedishStrings = {
   showColumn: "Visa kolumn",
   // [Auto-translated] "Columns"
   columns: "Kolumner",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Inga kolumner att visa.",
   // "Make column private"
   makePrivateColumn: "Gör kolumn privat",
   // "Make column public"

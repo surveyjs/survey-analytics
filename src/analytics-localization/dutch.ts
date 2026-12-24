@@ -15,6 +15,8 @@ export var dutchStrings = {
   showColumn: "Toon kolom",
   // [Auto-translated] "Columns"
   columns: "Kolommen",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Geen kolommen om te tonen.",
   // "Make column private"
   makePrivateColumn: "Kolom privé maken",
   // "Make column public"

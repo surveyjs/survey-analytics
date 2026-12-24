@@ -15,6 +15,8 @@ export var japaneseStrings = {
   showColumn: "列を表示",
   // [Auto-translated] "Columns"
   columns: "柱",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "表示する列がありません。",
   // "Make column private"
   makePrivateColumn: "列を非公開にする",
   // "Make column public"

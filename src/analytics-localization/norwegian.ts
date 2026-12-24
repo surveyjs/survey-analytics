@@ -15,6 +15,8 @@ export var norwegianStrings = {
   showColumn: "Vis kolonne",
   // [Auto-translated] "Columns"
   columns: "Søyler",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Ingen kolonner å vise.",
   // "Make column private"
   makePrivateColumn: "Gjør kolonne privat",
   // "Make column public"

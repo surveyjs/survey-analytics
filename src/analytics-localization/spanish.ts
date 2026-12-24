@@ -15,6 +15,8 @@ export var spanishStrings = {
   showColumn: "Mostrar columna",
   // "Columns"
   columns: "Columnas",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "No hay columnas que mostrar.",
   // "Make column private"
   makePrivateColumn: "Hacer que la columna sea privada",
   // "Make column public"

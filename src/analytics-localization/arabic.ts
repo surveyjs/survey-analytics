@@ -15,6 +15,8 @@ export var arabicStrings = {
   showColumn: "اظهار",
   // [Auto-translated] "Columns"
   columns: "الأعمدة",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "لا توجد أعمدة للعرض.",
   // "Make column private"
   makePrivateColumn: "أجعل العمود خاص",
   // "Make column public"

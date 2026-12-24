@@ -15,6 +15,8 @@ export var finnishStrings = {
   showColumn: "Näytä sarake",
   // [Auto-translated] "Columns"
   columns: "Pylväät",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Ei sarakkeita näytettäväksi.",
   // "Make column private"
   makePrivateColumn: "Merkitse sarake yksityiseksi",
   // "Make column public"

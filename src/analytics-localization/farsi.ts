@@ -15,6 +15,8 @@ export var farsiStrings = {
   showColumn: "نمایش ستون",
   // [Auto-translated] "Columns"
   columns: "ستون ها",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "هیچ ستونی برای نمایش وجود ندارد.",
   // "Make column private"
   makePrivateColumn: "خصوصی کردن ستون",
   // "Make column public"

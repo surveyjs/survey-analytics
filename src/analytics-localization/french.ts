@@ -15,6 +15,8 @@ export var frenchStrings = {
   showColumn: "Afficher la colonne",
   // [Auto-translated] "Columns"
   columns: "Colonnes",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Pas de colonnes à afficher.",
   // "Make column private"
   makePrivateColumn: "Rendre la colonne privée",
   // "Make column public"

@@ -15,6 +15,8 @@ export var germanStrings = {
   showColumn: "Spalte einblenden",
   // [Auto-translated] "Columns"
   columns: "Säulen",
+  // [Auto-translated] "No columns to display."
+  noVisibleColumns: "Keine Spalten zum Anzeigen.",
   // "Make column private"
   makePrivateColumn: "Spalte privat machen",
   // "Make column public"
