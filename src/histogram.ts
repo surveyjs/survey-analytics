@@ -533,12 +533,13 @@ export class HistogramModel extends SelectBase {
   public convertFromExternalData(externalData: any): ICalculationResult {
     const values: Array<any> = externalData.values || [];
     const isReadable = value => !isNaN(this.valueType === "date" ? Date.parse(value) : Number(value));
-    const isIntervalLabel = value => this.customIntervals?.some(interval => interval.label === value);
-    if(this.valueType === "enum" || this.getSeriesValues().length > 0 || !values.some(isReadable) || values.every(isIntervalLabel)) {
+    const isIntervalLabels = values.length === this.customIntervals?.length
+      && this.customIntervals.every(interval => values.indexOf(interval.label) !== -1);
+    if(this.valueType === "enum" || this.getSeriesValues().length > 0 || !values.some(isReadable) || isIntervalLabels) {
       return super.convertFromExternalData(externalData);
     }
     const answers = values
-      .map((value, index) => ({ original: value, continuous: this.getContinuousValue(value), count: externalData.data[0][index] }))
+      .map((value, index) => ({ original: value, continuous: this.getContinuousValue(value), count: Number(externalData.data[0][index]) || 0 }))
       .filter(answer => !isNaN(answer.continuous))
       .sort((a, b) => a.continuous - b.continuous);
     this._cachedValues = answers;

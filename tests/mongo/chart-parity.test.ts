@@ -13,6 +13,8 @@ const rows: Array<any> = [4, 4, 5, 2, 10, 9, 7, 0].map((score, i) => ({
   score,
   amount: score * 3.7,
   day: "2024-0" + (i % 4 + 1) + "-15",
+  picture: i % 2 ? "cat" : "dog",
+  textAmount: String(score * 3.7),
   "a.b": "x"
 }));
 const survey = new SurveyModel({
@@ -21,6 +23,8 @@ const survey = new SurveyModel({
     { type: "rating", name: "score", rateMin: 0, rateMax: 10 },
     { type: "text", inputType: "number", name: "amount" },
     { type: "text", inputType: "date", name: "day" },
+    { type: "imagepicker", name: "picture", choices: ["cat", "dog", "bird"] },
+    { type: "text", inputType: "number", name: "textAmount" },
     { type: "dropdown", name: "a.b", choices: ["x", "y"] }
   ]
 });
@@ -51,6 +55,7 @@ describe("Charts show the same numbers for data in memory and in MongoDB", () =>
   test.each<[string, any, string, any?]>([
     ["rating bars", SelectBase, "stars"],
     ["rating bars from 0 to 10", SelectBase, "score"],
+    ["image picker bars", SelectBase, "picture"],
     ["rating histogram", HistogramModel, "stars"],
     ["rating histogram from 0 to 10", HistogramModel, "score"],
     ["custom intervals", HistogramModel, "score", { intervals }],
@@ -67,6 +72,7 @@ describe("Charts show the same numbers for data in memory and in MongoDB", () =>
     ["NPS", NpsVisualizer, "score"],
     ["rating average", NumberModel, "stars"],
     ["number average", NumberModel, "amount"],
+    ["average of numbers stored as text", NumberModel, "textAmount"],
   ])("%s", async (_name, Visualizer, name) => {
     expect(await create(Visualizer, name, loadSummary).getCalculatedValues())
       .toStrictEqual(await create(Visualizer, name, rows).getCalculatedValues());

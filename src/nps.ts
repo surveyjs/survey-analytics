@@ -111,7 +111,7 @@ export class NpsVisualizer extends VisualizerBase {
   public convertFromExternalData(externalData: any): ICalculationResult {
     const values: Array<any> = externalData.values || [];
     if(values.indexOf("total") !== -1) return externalData;
-    return this.calculateGroups(values.map((value, index) => ({ value, count: externalData.data[0][index] })));
+    return this.calculateGroups(values.map((value, index) => ({ value, count: Number(externalData.data[0][index]) || 0 })));
   }
 
   private calculateGroups(answers: Array<{ value: any, count: number }>): ICalculationResult {

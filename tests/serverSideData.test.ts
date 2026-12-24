@@ -250,6 +250,20 @@ describe("histogram and NPS with data from a custom server", () => {
     expect(histogram.getLabels()).toStrictEqual([]);
   });
 
+  test("missing counts are zeros, and counts can be text", async () => {
+    const result = { data: [["5", null, "7"]], values: [3, 5, 10] };
+    const rating = new QuestionRatingModel("score");
+    const intervals = [{ start: 0, end: 6, label: "low" }, { start: 6, end: 11, label: "high" }];
+    expect((await new HistogramModel(rating, load(result), { intervals }).getCalculatedValues()).data).toStrictEqual([[5, 7]]);
+    expect((await new NpsVisualizer(rating, load(result)).getCalculatedValues()).data).toStrictEqual([[5, 0, 7, 12]]);
+  });
+
+  test("an answer that looks like an interval label is still an answer", async () => {
+    const intervals = [{ start: 0, end: 5, label: "5" }, { start: 5, end: 11, label: "10" }];
+    const histogram = new HistogramModel(amount, load({ data: [[3]], values: ["10"] }), { intervals });
+    expect((await histogram.getCalculatedValues()).data).toStrictEqual([[0, 3]]);
+  });
+
   test("ready NPS groups are displayed as is", async () => {
     const groups = { data: [[1, 2, 3, 6]], values: ["detractors", "passive", "promoters", "total"] };
     expect(await new NpsVisualizer(new QuestionRatingModel("score"), load(groups)).getCalculatedValues()).toStrictEqual(groups);

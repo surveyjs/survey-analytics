@@ -39,8 +39,9 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
   ];
   const numberPipeline = [
     matchStage,
-    { $project: { value: "$json." + questionId } },
-    { $match: { value: { $exists: true } } },
+    // Numbers can be stored as text
+    { $project: { value: { $convert: { input: "$json." + questionId, to: "double", onError: null, onNull: null } } } },
+    { $match: { value: { $ne: null } } },
     {
       $group: {
         _id: null,
