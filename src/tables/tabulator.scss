@@ -36,6 +36,16 @@
   width: 100%;
 }
 
+.sa-tabulator__no-visible-columns {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--sjs2-spacing-x800, 64px) var(--sjs2-spacing-x300, 24px);
+  color: var(--sjs2-color-fg-basic-secondary, rgba(28, 27, 32, 0.6));
+  text-align: center;
+
+  @include sjs2--typography--default;
+}
+
 .sa-tabulator__container {
   max-width: 100%;
   display: flex;
@@ -349,6 +359,24 @@
 
       .tabulator-header .tabulator-col.tabulator-sortable .tabulator-col-title {
         padding-left: 0;
+      }
+    }
+
+    .tabulator-placeholder {
+      // the element is as wide as all columns, its contents are as wide as the visible area
+      justify-content: flex-start;
+
+      .tabulator-placeholder-contents {
+        position: sticky;
+        left: 0;
+        right: 0;
+        // Tabulator emulates sticky positioning with an inline margin, which is wrong for a centered or RTL layout
+        margin-left: 0 !important;
+        box-sizing: border-box;
+        padding: var(--sjs2-spacing-x600, 48px) var(--sjs2-spacing-x300, 24px);
+
+        color: var(--sjs2-color-fg-basic-secondary, rgba(28, 27, 32, 0.6));
+        @include sjs2--typography--default;
       }
     }
 

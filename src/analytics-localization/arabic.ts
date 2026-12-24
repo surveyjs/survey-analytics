@@ -195,6 +195,10 @@ export var arabicStrings = {
   noVisualizerForQuestion: "لم يتم العرض بعد",
   // "There are no results yet"
   noResults: "لا يوجد نتائج للعرض",
+  // [Auto-translated] "No responses match your search or filters."
+  noMatchingResponses: "لا توجد ردود تطابق بحثك أو فلاترك.",
+  // [Auto-translated] "No data to display"
+  noDataToDisplay: "لا توجد بيانات للعرض",
   // "Per Values"
   showPerValues: "لكل القيم",
   // "Per Columns"

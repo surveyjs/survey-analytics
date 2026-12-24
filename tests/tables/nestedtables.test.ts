@@ -2,7 +2,9 @@ import { SurveyModel } from "survey-core";
 import { vi } from "vitest";
 // eslint-disable-next-line surveyjs/no-imports-from-entries
 import { Tabulator } from "../../src/entries/tabulator-umd";
-import { ColumnDataType } from "../../src/tables/config";
+import { ColumnDataType, QuestionLocation } from "../../src/tables/config";
+import { localization } from "../../src/localizationManager";
+import { TabulatorRow } from "../../src/tables/tabulator";
 
 vi.mock("tabulator-tables", async () => {
   const tabulatorModule = await vi.importActual<any>("tabulator-tables");
@@ -401,6 +403,204 @@ test("should format complex nested values as stringified JSON for export", () =>
   restoreTimeout();
 });
 
+const sortingJson = {
+  questions: [
+    { type: "text", name: "name" },
+    { type: "paneldynamic", name: "relatives", templateElements: [{ type: "text", name: "firstName" }] },
+    { type: "matrixdynamic", name: "pets", columns: [{ name: "kind", cellType: "text" }] },
+  ],
+};
+const sortingData = [
+  { name: "Bob", relatives: [{ firstName: "Eva" }], pets: [{ kind: "cat" }] },
+  { name: "Anna" },
+  { name: "Carl", relatives: [{ firstName: "John" }, { firstName: "Ian" }], pets: [{ kind: "dog" }] },
+];
+
+async function renderSortingTable(options: any = {}): Promise<{ tabulator: any, container: HTMLElement }> {
+  const tabulator: any = new Tabulator(new SurveyModel(sortingJson), sortingData, options);
+  const container = document.createElement("div");
+  tabulator.render(container);
+  await new Promise<void>(resolve => tabulator.tabulatorTables.on("tableBuilt", () => resolve()));
+  return { tabulator, container };
+}
+function getActiveNames(tabulator: any): Array<string> {
+  return tabulator.tabulatorTables.getData("active").map((row: any) => row.name);
+}
+function getHeaderButtonsCount(container: HTMLElement, columnName: string, tooltip: string): number {
+  const header = container.querySelector(`.tabulator-col[tabulator-field='${columnName}']`);
+  return header.querySelectorAll(`[data-sv-tooltip='${localization.getString(tooltip)}']`).length;
+}
+
+test.each([true, "tabulator"])("should hide only the sort button for nested table columns, useNestedTables: %s", async (useNestedTables) => {
+  const { container } = await renderSortingTable({ useNestedTables });
+
+  expect(getHeaderButtonsCount(container, "name", "defaultOrder")).toBe(1);
+  ["relatives", "pets"].forEach(columnName => {
+    expect(getHeaderButtonsCount(container, columnName, "defaultOrder")).toBe(0);
+    expect(getHeaderButtonsCount(container, columnName, "moveToDetail")).toBe(1);
+    expect(getHeaderButtonsCount(container, columnName, "hideColumn")).toBe(1);
+  });
+});
+
+test("should show the sort button for dynamic matrices and panels when nested tables are disabled", async () => {
+  const { tabulator, container } = await renderSortingTable({ useNestedTables: false });
+
+  expect(getHeaderButtonsCount(container, "relatives", "defaultOrder")).toBe(1);
+  expect(getHeaderButtonsCount(container, "pets", "defaultOrder")).toBe(1);
+  tabulator.sortByColumn("relatives", "asc");
+  expect(tabulator.tabulatorTables.getSorters().map((s: any) => s.field)).toEqual(["relatives"]);
+});
+
+test.each(["relatives", "pets"])("sortByColumn should ignore nested table column '%s' and keep filtering and sorting working", async (columnName) => {
+  const { tabulator } = await renderSortingTable();
+
+  tabulator.sortByColumn("name", "desc");
+  expect(getActiveNames(tabulator)).toEqual(["Carl", "Bob", "Anna"]);
+
+  expect(() => tabulator.sortByColumn(columnName, "asc")).not.toThrow();
+  expect(getActiveNames(tabulator)).toEqual(["Carl", "Bob", "Anna"]);
+
+  tabulator.applyFilter("b");
+  expect(getActiveNames(tabulator)).toEqual(["Bob"]);
+  tabulator.applyFilter("");
+  expect(getActiveNames(tabulator)).toEqual(["Carl", "Bob", "Anna"]);
+  tabulator.sortByColumn("name", "asc");
+  expect(getActiveNames(tabulator)).toEqual(["Anna", "Bob", "Carl"]);
+});
+
+test("sortByColumn should pass a nested table column to the server for remote data", async () => {
+  const requests: Array<any> = [];
+  const getData = (params: any) => {
+    requests.push(params.sort);
+    return Promise.resolve({ data: sortingData, totalCount: sortingData.length });
+  };
+  const tabulator: any = new Tabulator(new SurveyModel(sortingJson), getData as any);
+  tabulator.render(document.createElement("div"));
+  await new Promise<void>(resolve => tabulator.tabulatorTables.on("tableBuilt", () => resolve()));
+
+  tabulator.sortByColumn("relatives", "desc");
+  await vi.waitFor(() => expect(requests[requests.length - 1]).toEqual([{ field: "relatives", direction: "desc" }]));
+});
+
+// Nested tables in the detail row (https://github.com/surveyjs/survey-analytics/issues/904)
+function createDetailRow(json: any, item: any, columnName: string, options: any = {}): { row: TabulatorRow, detailRow: HTMLElement } {
+  const tabulator = new Tabulator(new SurveyModel(json), [item], options);
+  tabulator.getColumnByName(columnName).location = QuestionLocation.Row;
+  const detailRow = document.createElement("div");
+  const innerRow = { getElement: () => detailRow, getData: () => tabulator.getTableData()[0] };
+  return { row: new TabulatorRow(tabulator, document.createElement("div"), detailRow, innerRow), detailRow };
+}
+
+function getTexts(root: HTMLElement, selector: string): Array<string> {
+  return Array.from(root.querySelectorAll(selector)).map((el: any) => el.textContent);
+}
+
+test("detail row shows a matrixdynamic column as a nested table with titles and choice texts", () => {
+  const { row, detailRow } = createDetailRow(matrixDynamicJson, matrixDynamicData[0], "teachersRate");
+  row.openDetails();
+
+  expect(getTexts(detailRow, ".sa-nested-table th")).toEqual(["Select a subject", "Rating", "Teaching Experience"]);
+  expect(getTexts(detailRow, ".sa-nested-table td")).toEqual(["Math", "4", "Excellent", "Science", "5", "Good"]);
+  expect(detailRow.textContent).not.toContain("[object Object]");
+});
+
+test("detail row shows a paneldynamic column as a nested table and doesn't interpret answers as HTML", () => {
+  const json = { elements: [{ type: "paneldynamic", name: "relatives", templateElements: [{ type: "text", name: "firstName", title: "First Name" }] }] };
+  const answer = "<img src='x' onerror='alert(1)'>";
+  const { row, detailRow } = createDetailRow(json, { relatives: [{ firstName: answer }] }, "relatives");
+  row.openDetails();
+
+  expect(getTexts(detailRow, ".sa-nested-table th")).toEqual(["First Name"]);
+  expect(getTexts(detailRow, ".sa-nested-table td")).toEqual([answer]);
+  expect(detailRow.querySelector("img")).toBeNull();
+});
+
+test("detail row shows the same text as a grid cell if a nested table is empty", () => {
+  [{ teachersRate: [] }, {}].forEach(item => {
+    const { row, detailRow } = createDetailRow(matrixDynamicJson, item, "teachersRate");
+    row.openDetails();
+    expect(getTexts(detailRow, ".sa-table__detail td")[2]).toBe("No data");
+  });
+});
+
+test("detail row creates a nested Tabulator when it is attached and destroys it on close", () => {
+  const { row, detailRow } = createDetailRow(matrixDynamicJson, matrixDynamicData[0], "teachersRate", { useNestedTables: "tabulator" });
+  const created: Array<any> = [];
+  const originalConstructor = Tabulator["tabulatorTablesConstructor"];
+  Tabulator.initTabulatorConstructor(class {
+    public destroy = vi.fn();
+    public on = vi.fn();
+    constructor(element: HTMLElement, public config: any) {
+      created.push({ table: this, isAttached: detailRow.contains(element) });
+    }
+  } as any);
+  try {
+    row.openDetails();
+    expect(created.length).toBe(1);
+    expect(created[0].isAttached).toBe(true);
+    expect(created[0].table.config.data[0]).toEqual({ subject: "Math", rating: 4, experience: "Excellent" });
+
+    row.closeDetails();
+    expect(created[0].table.destroy).toHaveBeenCalledTimes(1);
+    expect(detailRow.children.length).toBe(0);
+
+    row.openDetails();
+    expect(created.length).toBe(2);
+    row.destroy();
+    expect(created[1].table.destroy).toHaveBeenCalledTimes(1);
+  } finally {
+    Tabulator.initTabulatorConstructor(originalConstructor);
+  }
+});
+
+test("detail row keeps showing plain values as text", () => {
+  const { row, detailRow } = createDetailRow({ elements: [{ type: "text", name: "q1" }] }, { q1: "<b>text</b>" }, "q1");
+  row.openDetails();
+  expect(getTexts(detailRow, ".sa-table__detail td")[2]).toBe("<b>text</b>");
+});
+
+describe("state saved with another useNestedTables value", () => {
+  const json = {
+    elements: [
+      { type: "paneldynamic", name: "relatives", templateElements: [{ type: "text", name: "firstName" }] },
+      { type: "matrixdynamic", name: "pets", columns: [{ name: "kind", cellType: "text" }] },
+      { type: "text", name: "note" },
+    ],
+  };
+  const data = [{ relatives: [{ firstName: "Eva" }], pets: [{ kind: "cat" }], note: "text" }];
+  const createTable = (useNestedTables: any, columnsData?: Array<any>) => new Tabulator(new SurveyModel(json), data, { useNestedTables }, columnsData);
+  const getDataTypes = (table: Tabulator) => table.columns.map((column: any) => column.dataType);
+  const nestedTypes = [ColumnDataType.NestedTable, ColumnDataType.NestedTable, ColumnDataType.Text];
+  const textTypes = [ColumnDataType.Text, ColumnDataType.Text, ColumnDataType.Text];
+
+  test("saved without nested tables, restored with them", () => {
+    const state = createTable(false).state;
+    expect(state.elements.map(el => el.dataType)).toEqual(textTypes);
+
+    const table = createTable(true);
+    table.state = state;
+    expect(getDataTypes(table)).toEqual(nestedTypes);
+    expect(getDataTypes(createTable("tabulator", state.elements))).toEqual(nestedTypes);
+  });
+
+  test("saved with nested tables, restored without them", () => {
+    const state = createTable(true).state;
+    expect(state.elements.map(el => el.dataType)).toEqual(nestedTypes);
+
+    const table = createTable(false);
+    table.state = state;
+    expect(getDataTypes(table)).toEqual(textTypes);
+    expect(typeof table.getTableData()[0].relatives).toBe("string");
+  });
+
+  test("other custom data types are still restored", () => {
+    const elements = createTable(true).state.elements;
+    elements[0].dataType = ColumnDataType.Html;
+    elements[2].dataType = ColumnDataType.Html;
+    expect(getDataTypes(createTable(true, elements))).toEqual([ColumnDataType.Html, ColumnDataType.NestedTable, ColumnDataType.Html]);
+  });
+});
+
 // Filtering responses by nested table entries (https://github.com/surveyjs/survey-analytics/issues/902)
 const panelWithChoicesForFilterJson = {
   questions: [
@@ -506,7 +706,7 @@ test("column filter of a nested table is passed to remote data as a field filter
 function createFilterNestedRowsTabulator(options: any = {}): Tabulator {
   const survey = new SurveyModel(panelWithChoicesForFilterJson);
   const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, Object.assign({ useNestedTables: true }, options));
-  tabulator.tabulatorTables = { setFilter: () => {}, getRows: () => [] } as any;
+  tabulator.tabulatorTables = { getDataCount: () => 0, setFilter: () => {}, getRows: () => [] } as any;
   return tabulator;
 }
 
@@ -583,4 +783,15 @@ test("nested table rows filter is reset when the table is rendered again", () =>
   tabulator.render(document.createElement("div"));
   restoreTimeout();
   expect(getNestedTableRowsText(tabulator, "relatives", annaRelatives)).toEqual(["Sibling John", "Parent Bob"]);
+});
+
+test("full-text search skips nested table entries of hidden columns", () => {
+  const survey = new SurveyModel(panelWithChoicesForFilterJson);
+  const tabulator = new Tabulator(survey, panelWithChoicesForFilterData, { useNestedTables: true });
+  const column = tabulator.getColumnByName("relatives");
+
+  column.isVisible = false;
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyFilter("mary"))).toEqual([]);
+  column.location = QuestionLocation.Row;
+  expect(getRespondentsPassingFilter(tabulator, () => tabulator.applyFilter("mary"))).toEqual(["Mark"]);
 });

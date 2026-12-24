@@ -195,6 +195,10 @@ export var plStrings = {
   noVisualizerForQuestion: "Ten typ pytania nie został jeszcze zwizualizowany",
   // "There are no results yet"
   noResults: "Nie ma jeszcze wyników",
+  // [Auto-translated] "No responses match your search or filters."
+  noMatchingResponses: "Żadna odpowiedź nie odpowiada Twoim wyszukiwaniom ani filtrom.",
+  // [Auto-translated] "No data to display"
+  noDataToDisplay: "Brak danych do wyświetlenia",
   // "Per Values"
   showPerValues: "Według wartości",
   // "Per Columns"

@@ -195,6 +195,10 @@ export var dutchStrings = {
   noVisualizerForQuestion: "Dit vraagtype is nog niet gevisualiseerd",
   // "There are no results yet"
   noResults: "Er zijn nog geen resultaten",
+  // [Auto-translated] "No responses match your search or filters."
+  noMatchingResponses: "Geen enkele reactie komt overeen met je zoekopdracht of filters.",
+  // [Auto-translated] "No data to display"
+  noDataToDisplay: "Geen gegevens om weer te geven",
   // "Per Values"
   showPerValues: "Per waarden",
   // "Per Columns"

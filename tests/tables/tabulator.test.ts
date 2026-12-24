@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import { Tabulator } from "../../src/entries/tabulator-umd";
 import { TableExtensions } from "../../src/tables/extensions/tableextensions";
 import { Table } from "../../src/tables/table";
-import { ColumnDataType } from "../../src/tables/config";
+import { ColumnDataType, QuestionLocation } from "../../src/tables/config";
 
 vi.mock("tabulator-tables", async () => {
   const tabulatorModule = await vi.importActual<any>("tabulator-tables");
@@ -788,4 +788,382 @@ test("tabulator redraws on container width change outside of ResizeObserver call
   tabulator.destroy();
   expect(containerObserver[0].disconnected).toBe(true);
   vi.unstubAllGlobals();
+});
+
+describe("Empty table placeholder", () => {
+  const noMatchingResponses = "No responses match your search or filters.";
+  const noDataToDisplay = "No data to display";
+  const placeholderJson = { elements: [{ type: "text", name: "q1" }, { type: "text", name: "q2" }] };
+  const responses = [{ q1: "alpha", q2: "one" }, { q1: "beta", q2: "two" }];
+  let table: Tabulator;
+
+  async function renderTable(data: any, options: any = {}): Promise<Tabulator> {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    table = new Tabulator(new SurveyModel(placeholderJson), data, options);
+    table.render(host);
+    await settle();
+    return table;
+  }
+  // Tabulator builds the table and applies loaded data asynchronously
+  const settle = () => new Promise(resolve => trueTimeout(resolve, 20));
+  const getText = () => table["tableContainer"].querySelector(".tabulator-placeholder")?.textContent;
+
+  // jsdom has no layout, and Tabulator does not render rows of an invisible table
+  beforeEach(() => { vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000); });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    const host = table["renderResult"];
+    table.destroy();
+    host.remove();
+    localization.currentLocale = "";
+  });
+
+  test("there are no responses", async () => {
+    await renderTable([]);
+    expect(getText()).toBe(noDataToDisplay);
+  });
+
+  test("search and column filters without matches", async () => {
+    await renderTable(responses);
+    expect(getText()).toBeUndefined();
+    table.applyFilter("missing");
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyFilter("");
+    expect(getText()).toBeUndefined();
+    table.applyColumnFilter("q1", "missing");
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyColumnFilter("q1", "alpha");
+    expect(getText()).toBeUndefined();
+  });
+
+  test("filters do not matter if there are no responses", async () => {
+    await renderTable([]);
+    table.applyFilter("missing");
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyFilter("");
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyColumnFilter("q1", "");
+    expect(getText()).toBe(noDataToDisplay);
+  });
+
+  test("the last response is removed", async () => {
+    await renderTable(responses);
+    table.applyFilter("alpha");
+    table.getCreatedRows().filter(row => (<any>row.getRowData()).q1 === "alpha")[0].remove();
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyFilter("");
+    expect(getText()).toBeUndefined();
+    table.tabulatorTables.getRows()[0].delete();
+    expect(getText()).toBe(noDataToDisplay);
+  });
+
+  test("remote data", async () => {
+    let finishLoading: () => void;
+    await renderTable(({ callback }: any) => {
+      finishLoading = () => callback({ data: [], totalCount: 0 });
+    });
+    // a redraw while the first page is loading
+    table.layout(true);
+    expect(getText()?.trim()).toBe("");
+    const load = async () => { await settle(); finishLoading(); await settle(); };
+    await load();
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyFilter("missing");
+    await load();
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyFilter("");
+    await load();
+    expect(getText()).toBe(noDataToDisplay);
+    table.applyColumnFilter("q1", "missing");
+    await load();
+    expect(getText()).toBe(noMatchingResponses);
+    table.applyColumnFilter("q1", "");
+    await load();
+    expect(getText()).toBe(noDataToDisplay);
+    table.tabulatorTables.setFilter([[{ field: "q1", type: "like", value: "a" }, { field: "q2", type: "like", value: "" }]] as any);
+    await load();
+    expect(getText()).toBe(noMatchingResponses);
+  });
+
+  test("text follows the locale", async () => {
+    localization.locales["de"].noDataToDisplay = "Keine Daten";
+    try {
+      await renderTable([]);
+      table.locale = "de";
+      await settle();
+      expect(getText()).toBe("Keine Daten");
+    } finally {
+      delete localization.locales["de"].noDataToDisplay;
+    }
+  });
+
+  test("tabulatorOptions.placeholder wins", async () => {
+    await renderTable([], { tabulatorOptions: { placeholder: "Custom" } });
+    expect(getText()).toBe("Custom");
+  });
+});
+
+describe("no visible columns banner (#905)", () => {
+  const twoColumnsJson = {
+    questions: [
+      { type: "text", name: "q1" },
+      { type: "text", name: "q2" },
+    ],
+  };
+  let tabulator: Tabulator;
+  let target: HTMLElement;
+
+  async function renderTable(columnsData: Array<any> = [], surveyJson: any = twoColumnsJson, data: Array<any> = [{ q1: "a", q2: "b" }]) {
+    tabulator = new Tabulator(new SurveyModel(surveyJson), data, undefined, columnsData);
+    target = document.createElement("div");
+    document.body.appendChild(target);
+    const rendered = new Promise((resolve) => {
+      tabulator.onAfterRender.add(() => resolve(undefined));
+    });
+    tabulator.render(target);
+    await rendered;
+  }
+  const getBannerTexts = () => Array.from(target.querySelectorAll(".sa-tabulator__no-visible-columns")).map(el => el.textContent);
+  const isGridShown = () => (<HTMLElement>target.querySelector(".sa-tabulator__table-container")).style.display !== "none";
+  const expectBanner = (text = "No columns to display.") => {
+    expect(getBannerTexts()).toEqual([text]);
+    expect(isGridShown()).toBe(false);
+  };
+  const expectGrid = () => {
+    expect(getBannerTexts()).toEqual([]);
+    expect(isGridShown()).toBe(true);
+  };
+  const hiddenColumnsData = () => [
+    { name: "q1", displayName: "q1", dataType: 0, isVisible: false, isPublic: true, location: QuestionLocation.Column },
+    { name: "q2", displayName: "q2", dataType: 0, isVisible: true, isPublic: true, location: QuestionLocation.Row },
+  ];
+
+  afterEach(() => {
+    tabulator.destroy();
+    target.remove();
+    localization.currentLocale = "";
+  });
+
+  test("replaces the grid and keeps the toolbar when columnsData has no displayed column", async () => {
+    await renderTable(hiddenColumnsData());
+    expectBanner();
+    expect(target.querySelector(".sa-tabulator__header .sa-table__show-column")).toBeTruthy();
+  });
+
+  test("is not rendered when there are visible columns", async () => {
+    await renderTable();
+    expectGrid();
+  });
+
+  test("follows setColumnVisibility", async () => {
+    await renderTable();
+    tabulator.setColumnVisibility("q1", false);
+    expectGrid();
+    tabulator.setColumnVisibility("q2", false);
+    expectBanner();
+    tabulator.setColumnVisibility("q2", true);
+    expectGrid();
+  });
+
+  test("follows hideAllColumns and showAllColumns", async () => {
+    await renderTable();
+    tabulator.hideAllColumns();
+    expectBanner();
+    tabulator.showAllColumns();
+    expectGrid();
+  });
+
+  test("follows setColumnLocation", async () => {
+    await renderTable();
+    tabulator.setColumnLocation("q1", QuestionLocation.Row);
+    expectGrid();
+    tabulator.setColumnLocation("q2", QuestionLocation.Row);
+    expectBanner();
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    expectGrid();
+  });
+
+  test("is not rendered over a hidden column that was moved from the detail row to the grid", async () => {
+    await renderTable([
+      { ...hiddenColumnsData()[0], location: QuestionLocation.Row },
+      { ...hiddenColumnsData()[1], location: QuestionLocation.Column },
+    ]);
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    tabulator.setColumnVisibility("q2", false);
+    expect(tabulator.tabulatorTables.getColumn("q1").isVisible()).toBe(true);
+    expectGrid();
+  });
+
+  test("follows state and resetState", async () => {
+    await renderTable();
+    tabulator.state = <any>{ elements: hiddenColumnsData() };
+    expectBanner();
+    tabulator.resetState();
+    expectGrid();
+  });
+
+  test("is localized", async () => {
+    const deutsch = localization.locales["de"];
+    localization.locales["de"] = { ...deutsch, noVisibleColumns: "Keine Spalten" };
+    try {
+      await renderTable(hiddenColumnsData());
+      tabulator.locale = "de";
+      expectBanner("Keine Spalten");
+    } finally {
+      localization.locales["de"] = deutsch;
+    }
+  });
+
+  test("is rendered for a survey without columns and rows", async () => {
+    await renderTable([], { questions: [] }, []);
+    expectBanner();
+  });
+});
+
+describe("full-text search looks only at what users can see", () => {
+  const searchData = [
+    { name: "Anna", city: "Paris", note: "blue" },
+    { name: "Bob", city: "Annaberg", note: "green" },
+    { name: "Carl", city: "Rome", note: "annex" },
+    { name: "Dora", city: "Oslo", note: "red" },
+    {},
+  ];
+  let tabulator: any;
+
+  async function renderTable(data: any = searchData, options: any = {}) {
+    const survey = new SurveyModel({
+      questions: ["name", "city", "note"].map(name => ({ type: "text", name }))
+    });
+    tabulator = new Tabulator(survey, data, options);
+    const rendered = new Promise<void>((resolve) => tabulator.onAfterRender.add(() => resolve()));
+    tabulator.render(document.createElement("div"));
+    await rendered;
+    return tabulator;
+  }
+  const foundNames = () => tabulator.tabulatorTables.getData("active").map((row: any) => row.name);
+
+  afterEach(() => {
+    tabulator.destroy();
+  });
+
+  test("hidden columns are skipped", async () => {
+    await renderTable();
+    tabulator.setColumnVisibility("city", false);
+    tabulator.applyFilter("ann");
+    expect(foundNames()).toStrictEqual(["Anna", "Carl"]);
+  });
+
+  test("columns located in the detail row are searched, even if they are hidden as grid columns", async () => {
+    await renderTable();
+    tabulator.setColumnLocation("city", QuestionLocation.Row);
+    tabulator.setColumnLocation("note", QuestionLocation.Row);
+    tabulator.setColumnVisibility("note", false);
+    tabulator.applyFilter("ann");
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+  });
+
+  test("an empty search shows all rows, including rows without visible text", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    tabulator.applyFilter("");
+    expect(foundNames().length).toBe(5);
+    tabulator.hideAllColumns();
+    expect(foundNames().length).toBe(5);
+  });
+
+  test("results are updated when column visibility changes", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames()).toStrictEqual(["Anna", "Carl"]);
+    tabulator.setColumnVisibility("city", true);
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+  });
+
+  test("results are updated when column location changes", async () => {
+    await renderTable();
+    tabulator.setColumnVisibility("city", false);
+    tabulator.applyFilter("ann");
+    tabulator.setColumnLocation("city", QuestionLocation.Row);
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+  });
+
+  test("results are updated once when all columns are hidden or shown", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    const refreshFilter = vi.spyOn(tabulator.tabulatorTables, "refreshFilter");
+    tabulator.hideAllColumns();
+    expect(foundNames()).toStrictEqual([]);
+    expect(refreshFilter).toHaveBeenCalledTimes(1);
+    tabulator.showAllColumns();
+    expect(foundNames()).toStrictEqual(["Anna", "Bob", "Carl"]);
+    expect(refreshFilter).toHaveBeenCalledTimes(2);
+  });
+
+  test("rows are not filtered again if there is no active search", async () => {
+    await renderTable();
+    const refreshFilter = vi.spyOn(tabulator.tabulatorTables, "refreshFilter");
+    const changeColumns = () => {
+      tabulator.setColumnVisibility("city", false);
+      tabulator.setColumnLocation("note", QuestionLocation.Row);
+      tabulator.hideAllColumns();
+      tabulator.showAllColumns();
+    };
+    changeColumns();
+    tabulator.applyFilter("ann");
+    tabulator.applyFilter("");
+    changeColumns();
+    expect(refreshFilter).toHaveBeenCalledTimes(0);
+  });
+
+  test("a column filter replaces the search", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    tabulator.applyColumnFilter("note", "red");
+    expect(foundNames()).toStrictEqual(["Dora"]);
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames()).toStrictEqual(["Dora"]);
+  });
+
+  test("the search doesn't come back after the table is re-rendered", async () => {
+    await renderTable();
+    tabulator.applyFilter("ann");
+    const rendered = new Promise<void>((resolve) => tabulator.onAfterRender.add(() => resolve()));
+    tabulator.refresh(true);
+    await rendered;
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames().length).toBe(5);
+  });
+
+  test("the current page is kept while it exists", async () => {
+    await renderTable(searchData, { pageSize: 1 });
+    tabulator.applyFilter("ann");
+    tabulator.setPageNumber(2);
+    tabulator.setColumnVisibility("city", false);
+    expect(foundNames()).toStrictEqual(["Anna", "Carl"]);
+    expect(tabulator.getPageNumber()).toBe(2);
+    tabulator.setColumnVisibility("note", false);
+    expect(foundNames()).toStrictEqual(["Anna"]);
+    expect(tabulator.getPageNumber()).toBe(1);
+  });
+
+  test("remote data: the search is passed to the data callback, column changes don't request data", async () => {
+    const requests: Array<any> = [];
+    await renderTable((params: any) => {
+      requests.push(params);
+      return Promise.resolve({ data: searchData, totalCount: searchData.length });
+    });
+    await vi.waitFor(() => expect(foundNames().length).toBe(5));
+    tabulator.applyFilter("ann");
+    await vi.waitFor(() => expect(requests.length).toBe(2));
+    expect(requests[1].filter).toStrictEqual([{ field: expect.any(Function), type: { value: "ann" }, value: undefined }]);
+    tabulator.setColumnVisibility("city", false);
+    tabulator.setColumnLocation("note", QuestionLocation.Row);
+    tabulator.hideAllColumns();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(requests.length).toBe(2);
+  });
 });

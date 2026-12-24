@@ -133,6 +133,14 @@ const decodeHtmlEntities = (text: string): string => {
   return decoded;
 };
 
+// Tabulator keeps a filter with an empty value active, although it does not narrow the results.
+// Filters can be nested arrays; applyFilter passes a function as "field" and its parameters as "type".
+const isFilterApplied = (filter: any): boolean => {
+  if(Array.isArray(filter)) return filter.some(isFilterApplied);
+  const value = typeof filter.field === "function" && filter.type ? filter.type.value : filter.value;
+  return value !== undefined && value !== null && value !== "";
+};
+
 type TabulatorParameters = ConstructorParameters<typeof TabulatorFull>;
 type TabulatorConstuctor = { new (...args: TabulatorParameters): TabulatorFull };
 export class Tabulator extends Table {
@@ -172,9 +180,11 @@ export class Tabulator extends Table {
   private readonly COLUMN_MIN_WIDTH = 155;
   public tabulatorTables: TabulatorFull = null;
   private tableContainer: HTMLElement = null;
+  private noVisibleColumnsBanner: HTMLElement = null;
   private resizeObserver: ResizeObserver = null;
   private resizeFrame: number = 0;
   private currentDownloadType: string = "";
+  private isRemoteDataLoaded: boolean = false;
 
   protected supportSoftRefresh() {
     return true;
@@ -224,8 +234,11 @@ export class Tabulator extends Table {
     container.appendChild(footer);
     wrapper.appendChild(container);
     targetNode.appendChild(wrapper);
+    this.noVisibleColumnsBanner = null;
     placeEmbeddedLicenseBannerLast(targetNode);
 
+    const isRemoteData = data === undefined && typeof this.data === "function";
+    this.isRemoteDataLoaded = false;
     var config: any = {};
     Object.assign(
       config,
@@ -246,6 +259,8 @@ export class Tabulator extends Table {
         columnMinWidth: (this.options as ITabulatorOptions).columnMinWidth,
         paginationButtonCount: 3,
         nestedFieldSeparator: false,
+        // Tabulator calls this function each time it shows an empty table
+        placeholder: () => this.getPlaceholder(isRemoteData),
         dependencies: {
           jspdf: this._options.jspdf,
           XLSX: this._options.xlsx
@@ -261,7 +276,7 @@ export class Tabulator extends Table {
       },
       this._options.tabulatorOptions
     );
-    if(data === undefined && typeof this.data === "function") {
+    if(isRemoteData) {
       delete config.data;
       config.pagination = true;
       config.paginationMode = "remote";
@@ -275,6 +290,7 @@ export class Tabulator extends Table {
         return new Promise<{ data: Array<Object>, last_page: number }>((resolve, reject) => {
           const dataLoadingCallback = (loadedData: { data: Array<Object>, totalCount: number, error?: any }) => {
             if(!loadedData.error && Array.isArray(loadedData.data)) {
+              this.isRemoteDataLoaded = true;
               resolve({ data: loadedData.data.map(item => this.processLoadedDataItem(item)), last_page: Math.ceil(loadedData.totalCount / params.size) });
             } else {
               reject();
@@ -303,6 +319,7 @@ export class Tabulator extends Table {
     this.tabulatorTables.on("columnMoved", this.columnMovedCallback);
     this.tabulatorTables.on("tableBuilt", () => {
       this.renderResult = targetNode;
+      this.updateNoVisibleColumnsBanner();
       this.afterRender(targetNode);
     });
 
@@ -313,6 +330,39 @@ export class Tabulator extends Table {
     this.extensions.render(footer, "footer");
     footer.appendChild(paginationElement);
     this.renderResult = targetNode;
+    this.updateNoVisibleColumnsBanner();
+  }
+
+  private hasDisplayedColumns(): boolean {
+    // Row action columns have no field. Tabulator has no columns at all until it is built.
+    const gridColumns = this.tabulatorTables.getColumns().filter(column => !!column.getField());
+    if(gridColumns.length > 0) return gridColumns.some(column => column.isVisible());
+    return this._columns.some(column => this.isColumnVisible(column));
+  }
+
+  private updateNoVisibleColumnsBanner(): void {
+    const showBanner = !this.hasDisplayedColumns();
+    if(showBanner === !!this.noVisibleColumnsBanner) return;
+    if(showBanner) {
+      this.noVisibleColumnsBanner = DocumentHelper.createElement("div", "sa-tabulator__no-visible-columns", {
+        textContent: localization.getString("noVisibleColumns"),
+      });
+      this.tableContainer.parentElement.insertBefore(this.noVisibleColumnsBanner, this.tableContainer);
+      this.tableContainer.style.display = "none";
+    } else {
+      this.noVisibleColumnsBanner.remove();
+      this.noVisibleColumnsBanner = null;
+      this.tableContainer.style.display = "";
+    }
+  }
+
+  private getPlaceholder(isRemoteData: boolean): string {
+    // Tabulator ignores later values if the first one is empty, so reserve the space while the first page is loading
+    if(isRemoteData && !this.isRemoteDataLoaded) return "&nbsp;";
+    const hasHiddenRows = isRemoteData
+      ? this.tabulatorTables.getFilters(false).some(isFilterApplied)
+      : this.tabulatorTables?.getDataCount() > 0;
+    return localization.getString(hasHiddenRows ? "noMatchingResponses" : "noDataToDisplay");
   }
 
   private createDownloadsBar(): HTMLElement {
@@ -793,6 +843,8 @@ export class Tabulator extends Table {
     super.setColumnVisibility(columnName, isVisible);
     this.applyColumnVisibility(columnName);
     if(this.isRendered) {
+      this.updateNoVisibleColumnsBanner();
+      this.updateSearchResults();
       this.layout();
     }
   }
@@ -811,6 +863,8 @@ export class Tabulator extends Table {
     }
     this.stateChanged();
     if(this.isRendered) {
+      this.updateNoVisibleColumnsBanner();
+      this.updateSearchResults();
       this.layout();
     }
   }
@@ -831,6 +885,8 @@ export class Tabulator extends Table {
       if(location == QuestionLocation.Row)
         this.tabulatorTables.hideColumn(columnName);
       else this.tabulatorTables.showColumn(columnName);
+      this.updateNoVisibleColumnsBanner();
+      this.updateSearchResults();
       this.layout();
     }
   }
@@ -849,6 +905,8 @@ export class Tabulator extends Table {
   }
 
   public sortByColumn(columnName: string, direction: SortDirection): void {
+    // Remote data is sorted by the server, which may support nested table columns
+    if(Array.isArray(this.data) && !this.isColumnSortable(columnName)) return;
     this.tabulatorTables.setSort(columnName, direction);
   }
 
@@ -865,27 +923,36 @@ export class Tabulator extends Table {
     this.setNestedRowsFilter(columnName, value);
   }
 
+  // Users see grid columns and, when they expand a row, columns located in the detail row (regardless of isVisible)
+  private isColumnSearchable(column: IColumn): boolean {
+    return column.location === QuestionLocation.Row || this.isColumnVisible(column);
+  }
+
+  private searchFilter = (data: any, filterParams: any): boolean => {
+    if(!filterParams.value) return true;
+    const text = filterParams.value.toLowerCase();
+    return this._columns.some(column => {
+      if(!this.isColumnSearchable(column)) return false;
+      const cellData = data[column.name];
+      if(typeof cellData === "string") return cellData.toLowerCase().includes(text);
+      return this.isNestedTableColumn(column.name) && this.nestedEntriesContainText(column.name, cellData, filterParams.value);
+    });
+  };
+
   public applyFilter(value: string): void {
-    var customFilter = (data: any, filterParams: any) => {
-      for(var key in data) {
-        if(
-          data[key] &&
-          typeof data[key] === "string" &&
-          data[key].toLowerCase().includes(filterParams.value.toLowerCase())
-        ) {
-          return true;
-        }
-        if(Array.isArray(data[key]) && this.isNestedTableColumn(key) &&
-          this.nestedEntriesContainText(key, data[key], filterParams.value)) {
-          return true;
-        }
-      }
-      return false;
-    };
-    this.tabulatorTables.setFilter(customFilter, {
+    this.tabulatorTables.setFilter(this.searchFilter, {
       value: value,
     });
     this.setNestedRowsFilter(undefined, value);
+  }
+
+  // Results of an active search depend on the set of searchable columns. Remote data is filtered by the server.
+  private updateSearchResults(): void {
+    if(!Array.isArray(this.data)) return;
+    const isSearchActive = this.tabulatorTables.getFilters(false).some((filter: any) => filter.field === this.searchFilter && !!filter.type.value);
+    if(isSearchActive) {
+      this.tabulatorTables.refreshFilter();
+    }
   }
 
   public getPageNumber(): number {
@@ -999,6 +1066,52 @@ export class TabulatorRow extends TableRow {
       cellAction.classList.add("sa-tabulator-cell__action");
       cellAction.classList.add("sa-tabulator-cell__action-" + rowExt.name.toLowerCase());
     });
+  }
+
+  // Nested tables in the detail row: callbacks to run once the detail row is attached, and created elements
+  private nestedTableCallbacks: Array<() => void> = [];
+  private nestedTableElements: Array<any> = [];
+
+  // Internal: reuses the grid cell formatter, so that the detail row shows the same content as the cell
+  public renderNestedTable(column: IColumn, container: HTMLElement): void {
+    const cell = { getValue: () => this.getRowData()[column.name] };
+    const formatter = (this.table as Tabulator)["createNestedTableFormatter"](column);
+    const content = formatter(cell, {}, (callback: () => void) => this.nestedTableCallbacks.push(callback));
+    container.classList.add("sa-table__detail-nested-table");
+    if(typeof content === "string") {
+      container.innerHTML = content;
+    } else {
+      container.innerHTML = "";
+      container.appendChild(content);
+      this.nestedTableElements.push(content);
+    }
+  }
+
+  private destroyNestedTables(): void {
+    this.nestedTableElements.forEach(element => {
+      if(element._nestedTabulator) {
+        element._nestedTabulator.destroy();
+        element._nestedTabulator = null;
+      }
+    });
+    this.nestedTableElements = [];
+    this.nestedTableCallbacks = [];
+  }
+
+  public openDetails(): void {
+    this.destroyNestedTables();
+    super.openDetails();
+    this.nestedTableCallbacks.splice(0).forEach(callback => callback());
+  }
+
+  public closeDetails(): void {
+    this.destroyNestedTables();
+    super.closeDetails();
+  }
+
+  public destroy(): void {
+    this.destroyNestedTables();
+    super.destroy();
   }
 
   public remove(): void {
