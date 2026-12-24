@@ -1,8 +1,12 @@
-import { QuestionCommentModel, QuestionDropdownModel, QuestionTextModel } from "survey-core";
+import { QuestionCommentModel, QuestionDropdownModel, QuestionTextModel, SurveyModel } from "survey-core";
 import { VisualizerBase } from "../src/visualizerBase";
 import { SelectBase } from "../src/selectBase";
 import { Text } from "../src/text";
 import { ChartJsAdapter } from "../src/chartjs/chart-adapter";
+import { BooleanModel } from "../src/boolean";
+import { Matrix } from "../src/matrix";
+import { PivotModel } from "../src/pivot";
+import { transformers } from "../src/mongo/result-transformers";
 
 const oldData: any = { data: [[1]], values: ["old"] };
 const newData: any = { data: [[2]], values: ["new"] };
@@ -95,5 +99,70 @@ describe("Loading errors", () => {
     await wait();
     expect(container.querySelector(errorSelector)).toBeNull();
     expect(visualizer["contentContainer"].children.length).toBe(1);
+  });
+});
+
+describe("labels of server-side data", () => {
+  const survey = new SurveyModel({
+    elements: [
+      { type: "radiogroup", name: "choice", choices: ["a", "b", "c"], showOtherItem: true },
+      { type: "dropdown", name: "region", choices: ["north", "south"] },
+      { type: "boolean", name: "bool" },
+      { type: "matrix", name: "matrix", columns: [1, 2, 3], rows: ["r1", "r2"] }
+    ]
+  });
+  const question = (name: string) => survey.getQuestionByName(name);
+  const serverData = (result: any): any => () => Promise.resolve(result);
+
+  async function expectSameAnswers(Visualizer: any, name: string, result: any, responses: Array<any>) {
+    const fromServer = await new Visualizer(question(name), serverData(result)).getAnswersData();
+    const inMemory = await new Visualizer(question(name), responses).getAnswersData();
+    expect(fromServer).toStrictEqual(inMemory);
+  }
+
+  test("counts are matched to choices by value", async () => {
+    await expectSameAnswers(SelectBase, "choice",
+      transformers.radiogroup([{ _id: "a", count: 1 }, { _id: "c", count: 2 }]),
+      [{ choice: "a" }, { choice: "c" }, { choice: "c" }]);
+  });
+
+  test("Yes and No aren't swapped", async () => {
+    await expectSameAnswers(BooleanModel, "bool",
+      transformers.boolean([{ _id: false, count: 1 }, { _id: true, count: 3 }]),
+      [{ bool: false }, { bool: true }, { bool: true }, { bool: true }]);
+  });
+
+  test("matrix counts are matched to rows and columns", async () => {
+    await expectSameAnswers(Matrix, "matrix",
+      transformers.matrix([{ _id: { series: "r2", value: 2 }, count: 2 }]),
+      [{ matrix: { r2: 2 } }, { matrix: { r2: 2 } }]);
+  });
+
+  test("an empty result gives zeros", async () => {
+    await expectSameAnswers(SelectBase, "choice", transformers.radiogroup([]), []);
+    await expectSameAnswers(Matrix, "matrix", transformers.matrix([]), []);
+  });
+
+  test("answers that aren't in the choices are skipped", async () => {
+    await expectSameAnswers(SelectBase, "choice",
+      transformers.radiogroup([{ _id: "a", count: 1 }, { _id: "removed", count: 5 }]), [{ choice: "a" }]);
+  });
+
+  test("a pivot chart matches categories and series", async () => {
+    const create = (data: any) => {
+      const pivot = new PivotModel([question("choice"), question("region")], data);
+      pivot.setAxisQuestions("choice", "region");
+      return pivot;
+    };
+    const result = transformers.pivot([{ _id: { series: "south", value: "c" }, count: 1 }]);
+    expect((await create(serverData(result)).getAnswersData()).datasets)
+      .toStrictEqual((await create([{ choice: "c", region: "south" }]).getAnswersData()).datasets);
+  });
+
+  test("data keeps its order if values are missing or unknown", async () => {
+    const getDatasets = async (Visualizer: any, name: string, result: any) =>
+      (await new Visualizer(question(name), serverData(result)).getAnswersData()).datasets;
+    expect(await getDatasets(SelectBase, "choice", { data: [[4, 3, 2, 1]] })).toStrictEqual([[4, 3, 2, 1]]);
+    expect(await getDatasets(SelectBase, "choice", { data: [[4, 3, 2, 1]], values: ["Text 1", "Text 2", "Text 3", "Text 4"] })).toStrictEqual([[4, 3, 2, 1]]);
   });
 });

@@ -8,6 +8,14 @@ import { ToggleWidget } from "./utils/toggle";
 import { FilterInfo } from "./filterInfo";
 import { createDropdown } from "./utils/dropdownWidget";
 
+// Returns undefined if none of the received items is expected, so they can't be matched
+function getPositions(expected: Array<any>, received: any): Array<number> | undefined {
+  if(!Array.isArray(received) || expected.length === 0) return undefined;
+  const keys = received.map(String);
+  const positions = expected.map(item => keys.indexOf(String(item)));
+  return keys.length === 0 || positions.some(position => position !== -1) ? positions : undefined;
+}
+
 export interface ISelectBaseVisualizerOptions {
   /**
    * Allows users to toggle between absolute values and percentages in bar charts. Adds a **Show Percentages** button to each bar chart.
@@ -800,6 +808,21 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     SelectBase,
     any
   >();
+
+  // A server can return only existing answers and in any order, while labels follow the order of getValues()
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    const values = this.getValues();
+    const valuePositions = getPositions(values, externalData.values);
+    if(!valuePositions) return externalData;
+    const series = this.getSeriesValues();
+    const seriesPositions = getPositions(series, externalData.series);
+    const rows = seriesPositions ? seriesPositions.map(position => externalData.data[position] || []) : externalData.data;
+    return {
+      data: rows.map(row => valuePositions.map(position => row[position] || 0)),
+      values,
+      series: seriesPositions ? series : externalData.series
+    };
+  }
 
   /**
    * Returns object with all infotmation for data visualization: datasets, labels, colors, additional texts (percentage).
