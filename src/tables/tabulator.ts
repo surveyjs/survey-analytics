@@ -845,6 +845,8 @@ export class Tabulator extends Table {
   }
 
   public sortByColumn(columnName: string, direction: SortDirection): void {
+    // Remote data is sorted by the server, which may support nested table columns
+    if(Array.isArray(this.data) && !this.isColumnSortable(columnName)) return;
     this.tabulatorTables.setSort(columnName, direction);
   }
 
