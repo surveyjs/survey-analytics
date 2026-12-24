@@ -180,6 +180,7 @@ export class Tabulator extends Table {
   private readonly COLUMN_MIN_WIDTH = 155;
   public tabulatorTables: TabulatorFull = null;
   private tableContainer: HTMLElement = null;
+  private noVisibleColumnsBanner: HTMLElement = null;
   private resizeObserver: ResizeObserver = null;
   private resizeFrame: number = 0;
   private currentDownloadType: string = "";
@@ -231,6 +232,7 @@ export class Tabulator extends Table {
     container.appendChild(footer);
     wrapper.appendChild(container);
     targetNode.appendChild(wrapper);
+    this.noVisibleColumnsBanner = null;
     placeEmbeddedLicenseBannerLast(targetNode);
 
     const isRemoteData = data === undefined && typeof this.data === "function";
@@ -315,6 +317,7 @@ export class Tabulator extends Table {
     this.tabulatorTables.on("columnMoved", this.columnMovedCallback);
     this.tabulatorTables.on("tableBuilt", () => {
       this.renderResult = targetNode;
+      this.updateNoVisibleColumnsBanner();
       this.afterRender(targetNode);
     });
 
@@ -325,6 +328,30 @@ export class Tabulator extends Table {
     this.extensions.render(footer, "footer");
     footer.appendChild(paginationElement);
     this.renderResult = targetNode;
+    this.updateNoVisibleColumnsBanner();
+  }
+
+  private hasDisplayedColumns(): boolean {
+    // Row action columns have no field. Tabulator has no columns at all until it is built.
+    const gridColumns = this.tabulatorTables.getColumns().filter(column => !!column.getField());
+    if(gridColumns.length > 0) return gridColumns.some(column => column.isVisible());
+    return this._columns.some(column => this.isColumnVisible(column));
+  }
+
+  private updateNoVisibleColumnsBanner(): void {
+    const showBanner = !this.hasDisplayedColumns();
+    if(showBanner === !!this.noVisibleColumnsBanner) return;
+    if(showBanner) {
+      this.noVisibleColumnsBanner = DocumentHelper.createElement("div", "sa-tabulator__no-visible-columns", {
+        textContent: localization.getString("noVisibleColumns"),
+      });
+      this.tableContainer.parentElement.insertBefore(this.noVisibleColumnsBanner, this.tableContainer);
+      this.tableContainer.style.display = "none";
+    } else {
+      this.noVisibleColumnsBanner.remove();
+      this.noVisibleColumnsBanner = null;
+      this.tableContainer.style.display = "";
+    }
   }
 
   private getPlaceholder(isRemoteData: boolean): string {
@@ -789,6 +816,7 @@ export class Tabulator extends Table {
     super.setColumnVisibility(columnName, isVisible);
     this.applyColumnVisibility(columnName);
     if(this.isRendered) {
+      this.updateNoVisibleColumnsBanner();
       this.updateSearchResults();
       this.layout();
     }
@@ -808,6 +836,7 @@ export class Tabulator extends Table {
     }
     this.stateChanged();
     if(this.isRendered) {
+      this.updateNoVisibleColumnsBanner();
       this.updateSearchResults();
       this.layout();
     }
@@ -829,6 +858,7 @@ export class Tabulator extends Table {
       if(location == QuestionLocation.Row)
         this.tabulatorTables.hideColumn(columnName);
       else this.tabulatorTables.showColumn(columnName);
+      this.updateNoVisibleColumnsBanner();
       this.updateSearchResults();
       this.layout();
     }
@@ -997,6 +1027,52 @@ export class TabulatorRow extends TableRow {
       cellAction.classList.add("sa-tabulator-cell__action");
       cellAction.classList.add("sa-tabulator-cell__action-" + rowExt.name.toLowerCase());
     });
+  }
+
+  // Nested tables in the detail row: callbacks to run once the detail row is attached, and created elements
+  private nestedTableCallbacks: Array<() => void> = [];
+  private nestedTableElements: Array<any> = [];
+
+  // Internal: reuses the grid cell formatter, so that the detail row shows the same content as the cell
+  public renderNestedTable(column: IColumn, container: HTMLElement): void {
+    const cell = { getValue: () => this.getRowData()[column.name] };
+    const formatter = (this.table as Tabulator)["createNestedTableFormatter"](column);
+    const content = formatter(cell, {}, (callback: () => void) => this.nestedTableCallbacks.push(callback));
+    container.classList.add("sa-table__detail-nested-table");
+    if(typeof content === "string") {
+      container.innerHTML = content;
+    } else {
+      container.innerHTML = "";
+      container.appendChild(content);
+      this.nestedTableElements.push(content);
+    }
+  }
+
+  private destroyNestedTables(): void {
+    this.nestedTableElements.forEach(element => {
+      if(element._nestedTabulator) {
+        element._nestedTabulator.destroy();
+        element._nestedTabulator = null;
+      }
+    });
+    this.nestedTableElements = [];
+    this.nestedTableCallbacks = [];
+  }
+
+  public openDetails(): void {
+    this.destroyNestedTables();
+    super.openDetails();
+    this.nestedTableCallbacks.splice(0).forEach(callback => callback());
+  }
+
+  public closeDetails(): void {
+    this.destroyNestedTables();
+    super.closeDetails();
+  }
+
+  public destroy(): void {
+    this.destroyNestedTables();
+    super.destroy();
   }
 
   public remove(): void {

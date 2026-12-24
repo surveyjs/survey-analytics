@@ -36,6 +36,16 @@
   width: 100%;
 }
 
+.sa-tabulator__no-visible-columns {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--sjs2-spacing-x800, 64px) var(--sjs2-spacing-x300, 24px);
+  color: var(--sjs2-color-fg-basic-secondary, rgba(28, 27, 32, 0.6));
+  text-align: center;
+
+  @include sjs2--typography--default;
+}
+
 .sa-tabulator__container {
   max-width: 100%;
   display: flex;

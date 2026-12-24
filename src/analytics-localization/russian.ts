@@ -195,6 +195,10 @@ export var russianStrings = {
   noVisualizerForQuestion: "Этот тип вопроса не поддерживается",
   // "There are no results yet"
   noResults: "Результаты отсутствуют",
+  // [Auto-translated] "No responses match your search or filters."
+  noMatchingResponses: "Ни один ответ не соответствует вашему поиску или фильтрам.",
+  // [Auto-translated] "No data to display"
+  noDataToDisplay: "Данных для отображения нет",
   // "Per Values"
   showPerValues: "По значениям",
   // "Per Columns"
