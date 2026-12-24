@@ -233,10 +233,10 @@ describe("MongoDbAdapter", () => {
     const aggregated = await db.collection("test").aggregate(createPipeline("survey_hist", "age", "histogram", "text")).toArray();
     const transformed = transformers["histogram"](aggregated);
     const expected = await model.getCalculatedValues();
-    expect(transformed.data[0].reduce((a, b) => a + b, 0)).toEqual(expected.data[0].reduce((a, b) => a + b, 0));
+    expect(model.convertFromExternalData(transformed)).toStrictEqual(expected);
     expect(transformed).toStrictEqual({
-      "data": [[5, 2, 2, 2, 4, 2, 2, 2, 3,]],
-      "values": ["15 - 17", "25 - 25", "26 - 27", "28 - 29", "30 - 30", "40 - 40", "41 - 42", "43 - 44", "45 - 45"],
+      "data": [[1, 4, 2, 1, 1, 1, 1, 4, 2, 1, 1, 1, 1, 3]],
+      "values": ["15", "17", "25", "26", "27", "28", "29", "30", "40", "41", "42", "43", "44", "45"],
     });
   });
 

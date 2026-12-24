@@ -7,6 +7,7 @@ import { BooleanModel } from "../src/boolean";
 import { Matrix } from "../src/matrix";
 import { PivotModel } from "../src/pivot";
 import { HistogramModel } from "../src/histogram";
+import { NpsVisualizer } from "../src/nps";
 import { transformers } from "../src/mongo/result-transformers";
 
 const oldData: any = { data: [[1]], values: ["old"] };
@@ -214,5 +215,43 @@ describe("errors that aren't loading errors", () => {
     expect(() => visualizer["handleLoadingError"](undefined, new Error("Late"))).not.toThrow();
     expect(log).toHaveBeenCalledTimes(1);
     log.mockRestore();
+  });
+});
+
+describe("histogram and NPS with data from a custom server", () => {
+  const load = (result: any): any => () => Promise.resolve(result);
+  const amount: any = new QuestionTextModel("amount");
+  amount.inputType = "number";
+
+  test("custom interval labels keep their order", async () => {
+    const intervals = [{ start: 0, end: 18, label: "1" }, { start: 18, end: 99, label: "2" }];
+    const histogram = new HistogramModel(amount, load({ data: [[3, 4]], values: ["1", "2"] }), { intervals });
+    expect((await histogram.getCalculatedValues()).data).toStrictEqual([[3, 4]]);
+  });
+
+  test("values that aren't numbers keep their order", async () => {
+    const histogram = new HistogramModel(new QuestionRatingModel("score"), load({ data: [[1, 2, 3, 4, 5]], values: ["a", "b", "c", "d", "e"] }));
+    expect((await histogram.getCalculatedValues()).data).toStrictEqual([[1, 2, 3, 4, 5]]);
+  });
+
+  test("answers outside custom intervals aren't counted", async () => {
+    const intervals = [{ start: 18, end: 30, label: "18-30" }, { start: 30, end: 99, label: "30+" }];
+    const histogram = new HistogramModel(amount, load({ data: [[7]], values: ["10"] }), { intervals });
+    expect((await histogram.getCalculatedValues()).data).toStrictEqual([[0, 0]]);
+  });
+
+  test("a histogram without answers is empty", async () => {
+    const histogram = new HistogramModel(amount, load({ data: [[]], values: [] }));
+    expect((await histogram.getAnswersData()).datasets).toStrictEqual([[]]);
+  });
+
+  test("labels are available before data is loaded", () => {
+    const histogram = new HistogramModel(amount, load({ data: [[1]], values: ["1"] }));
+    expect(histogram.getLabels()).toStrictEqual([]);
+  });
+
+  test("ready NPS groups are displayed as is", async () => {
+    const groups = { data: [[1, 2, 3, 6]], values: ["detractors", "passive", "promoters", "total"] };
+    expect(await new NpsVisualizer(new QuestionRatingModel("score"), load(groups)).getCalculatedValues()).toStrictEqual(groups);
   });
 });

@@ -104,6 +104,17 @@ export class NpsVisualizer extends VisualizerBase {
   }
 
   protected getCalculatedValuesCore(): ICalculationResult {
+    return this.calculateGroups(this.data.map(row => ({ value: row[this.dataNames[0]], count: 1 })));
+  }
+
+  // A server returns either the count of each answer or ready groups
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    const values: Array<any> = externalData.values || [];
+    if(values.indexOf("total") !== -1) return externalData;
+    return this.calculateGroups(values.map((value, index) => ({ value, count: externalData.data[0][index] })));
+  }
+
+  private calculateGroups(answers: Array<{ value: any, count: number }>): ICalculationResult {
     let result = {
       detractors: 0,
       passive: 0,
@@ -111,18 +122,17 @@ export class NpsVisualizer extends VisualizerBase {
       total: 0,
     };
 
-    this.data.forEach((row) => {
-      const rowValue: any = row[this.dataNames[0]];
-      const scoreValue = parseInt(rowValue);
+    answers.forEach(({ value, count }) => {
+      const scoreValue = parseInt(value);
       if(!Number.isNaN(scoreValue)) {
         if(scoreValue <= NpsVisualizer.DetractorScore) {
-          result.detractors++;
+          result.detractors += count;
         } else if(scoreValue >= NpsVisualizer.PromoterScore) {
-          result.promoters++;
+          result.promoters += count;
         } else {
-          result.passive++;
+          result.passive += count;
         }
-        result.total++;
+        result.total += count;
       }
     });
 

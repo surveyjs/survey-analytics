@@ -6,6 +6,10 @@ export function createMatchStage(surveyId: string, conditions: Array<Document>):
 }
 
 export function createPipeline(surveyId: string, questionId: string, visualizerType: string, questionType: string, conditions: Array<Document> = []): any[] {
+  if((questionId || "").indexOf(".") !== -1) {
+    // MongoDB would look for a nested value and find nothing
+    throw new Error("A question name can't contain a dot: \"" + questionId + "\"");
+  }
   const matchStage = createMatchStage(surveyId, conditions);
   const [pivotValueName, pivotSeriesName] = (questionId || "").split("|");
   const singleChoicePipeline = [
@@ -43,42 +47,9 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
         count: { $sum: 1 },
         average: { $avg: "$value" },
         min: { $min: "$value" },
-        max: { $max: "$value" },
-        values: { $push: "$value" }
+        max: { $max: "$value" }
       }
     }
-  ];
-  const histogramPipeline = [
-    matchStage,
-    { $project: { value: "$json." + questionId } },
-    { $match: { value: { $exists: true } } },
-    {
-      $bucketAuto: {
-        groupBy: "$value",
-        buckets: 10,
-        output: {
-          count: { $sum: 1 },
-          minValue: { $min: "$value" },
-          maxValue: { $max: "$value" }
-        }
-      }
-    },
-    {
-      $project: {
-        _id: 0,
-        start: "$minValue",
-        end: "$maxValue",
-        label: {
-          $concat: [
-            { $toString: { $round: ["$minValue", 2] } },
-            " - ",
-            { $toString: { $round: ["$maxValue", 2] } }
-          ]
-        },
-        count: 1
-      }
-    },
-    { $sort: { start: 1, end: 1 } }
   ];
   const matrixPipeline = [
     matchStage,
@@ -129,7 +100,12 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     "tagbox": multipleChoicePipeline,
     "number": numberPipeline,
     "rating": numberPipeline,
-    "histogram": histogramPipeline,
+    "average": numberPipeline,
+    // $unwind keeps single answers as is, so this pipeline suits all choice questions and ratings
+    "selectBase": multipleChoicePipeline,
+    // The browser groups answers into intervals and NPS groups
+    "histogram": singleChoicePipeline,
+    "nps": singleChoicePipeline,
     "matrix": matrixPipeline,
     "pivot": pivotPipeline,
     "wordcloud": wordcloudPipeline
