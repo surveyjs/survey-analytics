@@ -1167,3 +1167,59 @@ describe("full-text search looks only at what users can see", () => {
     expect(requests.length).toBe(2);
   });
 });
+
+describe("move a hidden column from the detail row to the grid", () => {
+  let tabulator: Tabulator;
+  let target: HTMLElement;
+
+  async function renderTable(q1: any) {
+    const survey = new SurveyModel({ elements: [{ type: "text", name: "q1" }, { type: "text", name: "q2" }] });
+    tabulator = new Tabulator(survey, [{ q1: "a", q2: "b" }]);
+    Object.assign(tabulator.getColumnByName("q1"), q1);
+    target = document.createElement("div");
+    const rendered = new Promise<void>(resolve => tabulator.onAfterRender.add(() => resolve()));
+    tabulator.render(target);
+    await rendered;
+  }
+  const isInGrid = () => tabulator.tabulatorTables.getColumn("q1").isVisible();
+
+  afterEach(() => {
+    tabulator.destroy();
+  });
+
+  test("the column becomes visible and stays in the grid after refresh", async () => {
+    await renderTable({ isVisible: false, location: QuestionLocation.Row });
+    const states: Array<any> = [];
+    const visibilityChanges: Array<any> = [];
+    tabulator.onStateChanged.add((_, state) => { states.push(state); });
+    tabulator.onColumnsVisibilityChanged.add((_, options) => { visibilityChanges.push(options); });
+
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    expect(isInGrid()).toBe(true);
+    expect(tabulator.getColumnByName("q1").isVisible).toBe(true);
+    expect(visibilityChanges).toEqual([{ columnName: "q1", columnVisibility: true }]);
+    expect(states.length).toBe(1);
+    expect(states[0].elements[0]).toMatchObject({ name: "q1", isVisible: true, location: QuestionLocation.Column });
+
+    const rendered = new Promise<void>(resolve => tabulator.onAfterRender.add(() => resolve()));
+    tabulator.refresh(true);
+    await rendered;
+    expect(isInGrid()).toBe(true);
+  });
+
+  test("a hidden grid column stays hidden if its location doesn't change", async () => {
+    await renderTable({ isVisible: false });
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    expect(isInGrid()).toBe(false);
+    expect(tabulator.getColumnByName("q1").isVisible).toBe(false);
+  });
+
+  test("a visible column doesn't raise a visibility change", async () => {
+    await renderTable({ location: QuestionLocation.Row });
+    let counter = 0;
+    tabulator.onColumnsVisibilityChanged.add(() => { counter++; });
+    tabulator.setColumnLocation("q1", QuestionLocation.Column);
+    expect(isInGrid()).toBe(true);
+    expect(counter).toBe(0);
+  });
+});
