@@ -766,6 +766,7 @@ export class Tabulator extends Table {
     super.setColumnVisibility(columnName, isVisible);
     this.applyColumnVisibility(columnName);
     if(this.isRendered) {
+      this.updateSearchResults();
       this.layout();
     }
   }
@@ -784,6 +785,7 @@ export class Tabulator extends Table {
     }
     this.stateChanged();
     if(this.isRendered) {
+      this.updateSearchResults();
       this.layout();
     }
   }
@@ -804,6 +806,7 @@ export class Tabulator extends Table {
       if(location == QuestionLocation.Row)
         this.tabulatorTables.hideColumn(columnName);
       else this.tabulatorTables.showColumn(columnName);
+      this.updateSearchResults();
       this.layout();
     }
   }
@@ -829,22 +832,33 @@ export class Tabulator extends Table {
     this.tabulatorTables.setFilter(columnName, "like", value);
   }
 
+  // Users see grid columns and, when they expand a row, columns located in the detail row (regardless of isVisible)
+  private isColumnSearchable(column: IColumn): boolean {
+    return column.location === QuestionLocation.Row || this.isColumnVisible(column);
+  }
+
+  private searchFilter = (data: any, filterParams: any): boolean => {
+    if(!filterParams.value) return true;
+    const text = filterParams.value.toLowerCase();
+    return this._columns.some(column => {
+      const cellData = data[column.name];
+      return typeof cellData === "string" && this.isColumnSearchable(column) && cellData.toLowerCase().includes(text);
+    });
+  };
+
   public applyFilter(value: string): void {
-    var customFilter = (data: any, filterParams: any) => {
-      for(var key in data) {
-        if(
-          data[key] &&
-          typeof data[key] === "string" &&
-          data[key].toLowerCase().includes(filterParams.value.toLowerCase())
-        ) {
-          return true;
-        }
-      }
-      return false;
-    };
-    this.tabulatorTables.setFilter(customFilter, {
+    this.tabulatorTables.setFilter(this.searchFilter, {
       value: value,
     });
+  }
+
+  // Results of an active search depend on the set of searchable columns. Remote data is filtered by the server.
+  private updateSearchResults(): void {
+    if(!Array.isArray(this.data)) return;
+    const isSearchActive = this.tabulatorTables.getFilters(false).some((filter: any) => filter.field === this.searchFilter && !!filter.type.value);
+    if(isSearchActive) {
+      this.tabulatorTables.refreshFilter();
+    }
   }
 
   public getPageNumber(): number {
