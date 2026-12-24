@@ -195,6 +195,10 @@ export var portugueseStrings = {
   noVisualizerForQuestion: "Este tipo de pergunta ainda não foi visualizada",
   // "There are no results yet"
   noResults: "Ainda não possui resultados",
+  // [Auto-translated] "No responses match your search or filters."
+  noMatchingResponses: "Nenhuma resposta corresponde à sua busca ou filtros.",
+  // [Auto-translated] "No data to display"
+  noDataToDisplay: "Sem dados para exibir",
   // "Per Values"
   showPerValues: "Por valores",
   // "Per Columns"

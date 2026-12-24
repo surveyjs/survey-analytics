@@ -102,6 +102,7 @@
     border-left: none;
     border-right: none;
     white-space: initial;
+    vertical-align: top;
 
     padding: var(--sjs2-spacing-x200, 16px) var(--sjs2-spacing-x300, 24px);
 
@@ -114,6 +115,21 @@
     padding: var(--sjs2-spacing-x100, 8px);
     align-items: flex-start;
     align-self: stretch;
+  }
+
+  .sa-table__detail-nested-table {
+    // The percentage width with zero max-width keeps a wide nested table inside the row: it scrolls instead
+    width: 75%;
+    max-width: 0;
+    font-weight: var(--sjs2-typography-font-weight-basic);
+
+    td {
+      display: table-cell;
+      vertical-align: middle;
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+    }
   }
 
   // td:nth-child(2) {
