@@ -99,6 +99,8 @@ export var englishStrings = {
   missingAnswersLabel: "Missing answers",
   noVisualizerForQuestion: "This question type is not visualized yet",
   noResults: "There are no results yet",
+  noMatchingResponses: "No responses match your search or filters.",
+  noDataToDisplay: "No data to display",
   showPerValues: "Per Values",
   showPerColumns: "Per Columns",
   answer: "Answer",
