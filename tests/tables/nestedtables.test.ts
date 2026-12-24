@@ -3,6 +3,7 @@ import { vi } from "vitest";
 // eslint-disable-next-line surveyjs/no-imports-from-entries
 import { Tabulator } from "../../src/entries/tabulator-umd";
 import { ColumnDataType, QuestionLocation } from "../../src/tables/config";
+import { localization } from "../../src/localizationManager";
 import { TabulatorRow } from "../../src/tables/tabulator";
 
 vi.mock("tabulator-tables", async () => {
@@ -400,6 +401,85 @@ test("should format complex nested values as stringified JSON for export", () =>
   expect(result).toContain(JSON.stringify([{ hobbyName: "Reading" }, { hobbyName: "Swimming" }]));
 
   restoreTimeout();
+});
+
+const sortingJson = {
+  questions: [
+    { type: "text", name: "name" },
+    { type: "paneldynamic", name: "relatives", templateElements: [{ type: "text", name: "firstName" }] },
+    { type: "matrixdynamic", name: "pets", columns: [{ name: "kind", cellType: "text" }] },
+  ],
+};
+const sortingData = [
+  { name: "Bob", relatives: [{ firstName: "Eva" }], pets: [{ kind: "cat" }] },
+  { name: "Anna" },
+  { name: "Carl", relatives: [{ firstName: "John" }, { firstName: "Ian" }], pets: [{ kind: "dog" }] },
+];
+
+async function renderSortingTable(options: any = {}): Promise<{ tabulator: any, container: HTMLElement }> {
+  const tabulator: any = new Tabulator(new SurveyModel(sortingJson), sortingData, options);
+  const container = document.createElement("div");
+  tabulator.render(container);
+  await new Promise<void>(resolve => tabulator.tabulatorTables.on("tableBuilt", () => resolve()));
+  return { tabulator, container };
+}
+function getActiveNames(tabulator: any): Array<string> {
+  return tabulator.tabulatorTables.getData("active").map((row: any) => row.name);
+}
+function getHeaderButtonsCount(container: HTMLElement, columnName: string, tooltip: string): number {
+  const header = container.querySelector(`.tabulator-col[tabulator-field='${columnName}']`);
+  return header.querySelectorAll(`[data-sv-tooltip='${localization.getString(tooltip)}']`).length;
+}
+
+test.each([true, "tabulator"])("should hide only the sort button for nested table columns, useNestedTables: %s", async (useNestedTables) => {
+  const { container } = await renderSortingTable({ useNestedTables });
+
+  expect(getHeaderButtonsCount(container, "name", "defaultOrder")).toBe(1);
+  ["relatives", "pets"].forEach(columnName => {
+    expect(getHeaderButtonsCount(container, columnName, "defaultOrder")).toBe(0);
+    expect(getHeaderButtonsCount(container, columnName, "moveToDetail")).toBe(1);
+    expect(getHeaderButtonsCount(container, columnName, "hideColumn")).toBe(1);
+  });
+});
+
+test("should show the sort button for dynamic matrices and panels when nested tables are disabled", async () => {
+  const { tabulator, container } = await renderSortingTable({ useNestedTables: false });
+
+  expect(getHeaderButtonsCount(container, "relatives", "defaultOrder")).toBe(1);
+  expect(getHeaderButtonsCount(container, "pets", "defaultOrder")).toBe(1);
+  tabulator.sortByColumn("relatives", "asc");
+  expect(tabulator.tabulatorTables.getSorters().map((s: any) => s.field)).toEqual(["relatives"]);
+});
+
+test.each(["relatives", "pets"])("sortByColumn should ignore nested table column '%s' and keep filtering and sorting working", async (columnName) => {
+  const { tabulator } = await renderSortingTable();
+
+  tabulator.sortByColumn("name", "desc");
+  expect(getActiveNames(tabulator)).toEqual(["Carl", "Bob", "Anna"]);
+
+  expect(() => tabulator.sortByColumn(columnName, "asc")).not.toThrow();
+  expect(getActiveNames(tabulator)).toEqual(["Carl", "Bob", "Anna"]);
+
+  tabulator.applyFilter("b");
+  expect(getActiveNames(tabulator)).toEqual(["Bob"]);
+  tabulator.applyFilter("");
+  expect(getActiveNames(tabulator)).toEqual(["Carl", "Bob", "Anna"]);
+  tabulator.sortByColumn("name", "asc");
+  expect(getActiveNames(tabulator)).toEqual(["Anna", "Bob", "Carl"]);
+});
+
+test("sortByColumn should pass a nested table column to the server for remote data", async () => {
+  const requests: Array<any> = [];
+  const getData = (params: any) => {
+    requests.push(params.sort);
+    return Promise.resolve({ data: sortingData, totalCount: sortingData.length });
+  };
+  const tabulator: any = new Tabulator(new SurveyModel(sortingJson), getData as any);
+  tabulator.render(document.createElement("div"));
+  await new Promise<void>(resolve => tabulator.tabulatorTables.on("tableBuilt", () => resolve()));
+
+  tabulator.sortByColumn("relatives", "desc");
+  await vi.waitFor(() => expect(requests[requests.length - 1]).toEqual([{ field: "relatives", direction: "desc" }]));
 });
 
 // Nested tables in the detail row (https://github.com/surveyjs/survey-analytics/issues/904)
