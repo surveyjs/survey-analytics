@@ -511,10 +511,10 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     return !this._hideEmptyAnswers;
   }
 
-  protected softUpdateContent(): void {
+  protected softUpdateContent(): void | Promise<any> {
     const chartNode: HTMLElement = <HTMLElement>this.contentContainer?.children[0];
     if(chartNode) {
-      this._chartAdapter.update(chartNode);
+      return this._chartAdapter.update(chartNode);
     }
   }
 

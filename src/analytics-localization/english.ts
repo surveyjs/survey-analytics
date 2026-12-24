@@ -100,6 +100,7 @@ export var englishStrings = {
   missingAnswersLabel: "Missing answers",
   noVisualizerForQuestion: "This question type is not visualized yet",
   noResults: "There are no results yet",
+  dataLoadingError: "Couldn't load the data. Please try again.",
   noMatchingResponses: "No responses match your search or filters.",
   noDataToDisplay: "No data to display",
   showPerValues: "Per Values",
