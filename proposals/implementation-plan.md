@@ -9,7 +9,8 @@ We go through the steps in order. Each step can be released on its own. Before a
 | Step | Features | Result | Status |
 |---|---|---|---|
 | **A. Foundation** | | | |
-| 1 | [22] | Server summaries respect filters | [Detailed plan ready](plans/2026-12-24-mongo-summary-filters.md) |
+| 1 | [22] | Server summaries respect filters | In review: [#917](https://github.com/surveyjs/survey-analytics/pull/917) ([plan](plans/2026-12-24-mongo-summary-filters.md), [approved drafts](drafts/01-mongo-summary-filters/)) |
+| 1a | [22] | Rating bars, histograms and NPS show server data correctly: today a rating of 4 appears under 1, rating bars show the average instead of counts, and number and date histograms fail. Decide how summaries treat question names with a dot (today: zeros). Also: an empty gap between chart rows after filtering server data | Not started |
 | 2 | [24], part 1 | One common query format, with a browser implementation | Not started |
 | **B. Quick wins** | | | |
 | 3 | [2] | More summaries: average, median, percentile and others | Not started |

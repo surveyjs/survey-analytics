@@ -55,6 +55,7 @@ These rules apply to every proposal, plan and step. A step isn't finished until 
 | 4 | `getCount()` can return `undefined` when the count is unknown; today it fails | Possibly breaking for TypeScript code | Return `undefined` | Keep failing, and handle it in the dashboard only |
 | 5 | A chart shows a message when its data can't be loaded; today it shows none | Behavior | Show the message | Only report an event to the application |
 | 6 | A cached result no longer sends another request | Behavior | Send one request | Leave as is |
+| 7 | Charts match server counts to answers by value, not by position. Found during Task 7 and approved separately on 2026-12-24 for choice, Yes/No and matrix charts | Behavior, possibly breaking for custom servers | Match by value, and keep the position if no value is recognized | Leave as is: Yes and No can be swapped |
 
 New names, which add to the API without breaking it: `getResponseCount`, `retrieveCount`, `allowedFilterFields`, `requiredFilter`.
 
