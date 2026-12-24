@@ -1,7 +1,15 @@
-export function createPipeline(surveyId: string, questionId: string, visualizerType: string, questionType: string): any[] {
+import { Document } from "mongodb";
+
+export function createMatchStage(surveyId: string, conditions: Array<Document>): Document {
+  const surveyCondition = { postid: surveyId };
+  return { $match: conditions.length > 0 ? { $and: [surveyCondition, ...conditions] } : surveyCondition };
+}
+
+export function createPipeline(surveyId: string, questionId: string, visualizerType: string, questionType: string, conditions: Array<Document> = []): any[] {
+  const matchStage = createMatchStage(surveyId, conditions);
   const [pivotValueName, pivotSeriesName] = (questionId || "").split("|");
   const singleChoicePipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + questionId } },
     { $match: { value: { $exists: true } } },
     {
@@ -13,7 +21,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     { $sort: { _id: 1 } }
   ];
   const multipleChoicePipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + questionId } },
     { $match: { value: { $exists: true } } },
     { $unwind: "$value" },
@@ -26,7 +34,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     { $sort: { _id: 1 } }
   ];
   const numberPipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + questionId } },
     { $match: { value: { $exists: true } } },
     {
@@ -41,7 +49,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     }
   ];
   const histogramPipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + questionId } },
     { $match: { value: { $exists: true } } },
     {
@@ -73,7 +81,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     { $sort: { start: 1, end: 1 } }
   ];
   const matrixPipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + questionId } },
     { $match: { value: { $exists: true } } },
     { $project: { pairs: { $objectToArray: "$value" } } },
@@ -87,7 +95,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     { $sort: { "_id.series": 1, "_id.value": 1 } }
   ];
   const pivotPipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + pivotValueName, series: "$json." + pivotSeriesName } },
     { $match: { value: { $exists: true }, series: { $exists: true } } },
     {
@@ -99,7 +107,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     { $sort: { "_id.series": 1, "_id.value": 1 } }
   ];
   const wordcloudPipeline = [
-    { $match: { postid: surveyId } },
+    matchStage,
     { $project: { value: "$json." + questionId } },
     { $match: { value: { $exists: true } } },
     { $project: { words: { $split: [{ $toLower: "$value" }, " "] } } },
@@ -126,6 +134,10 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     "pivot": pivotPipeline,
     "wordcloud": wordcloudPipeline
   };
-  const pipeline = mongoPipelines[visualizerType] || mongoPipelines[questionType] || [];
+  const pipeline = mongoPipelines[visualizerType] || mongoPipelines[questionType];
+  if(!pipeline) {
+    // An empty pipeline would return all documents of the collection
+    throw new Error("No summary is available for the \"" + visualizerType + "\" visualizer and the \"" + questionType + "\" question type");
+  }
   return pipeline;
 }

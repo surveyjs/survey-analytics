@@ -1,9 +1,15 @@
-import { Db } from "mongodb";
+import { Db, Document } from "mongodb";
 import { transformers } from "./result-transformers";
 import { createPipeline } from "./pipelines";
-import { IFilterItem } from "./filters";
+import { createFilterConditions, IFilterItem } from "./filters";
 
 export type { IFilterItem };
+
+export interface ISummaryRequestOptions {
+  allowedFilterFields?: Array<string>;
+  // A MongoDB condition that always applies. It is trusted: never build it from browser input.
+  requiredFilter?: Document;
+}
 
 export class MongoDbAdapter {
   constructor(private db: Db, private getId: () => string) {
@@ -88,9 +94,9 @@ export class MongoDbAdapter {
     });
   }
 
-  retrieveSummary(collectionName: string, surveyId: string, questionId: string, questionType: string, visualizerType: string, filter: Array<IFilterItem>) {
-    const pipeline = createPipeline(surveyId, questionId, visualizerType, questionType);
+  retrieveSummary(collectionName: string, surveyId: string, questionId: string, questionType: string, visualizerType: string, filter: Array<IFilterItem>, options?: ISummaryRequestOptions) {
     return new Promise((resolve, reject) => {
+      const pipeline = createPipeline(surveyId, questionId, visualizerType, questionType, this.createConditions(filter, options));
       this.db.collection(collectionName).aggregate(pipeline).toArray()
         .then((results) => {
           const transformer = transformers[visualizerType] || transformers[questionType] || (r => r);
@@ -102,5 +108,9 @@ export class MongoDbAdapter {
         });
     });
   }
-}
 
+  private createConditions(filter: Array<IFilterItem>, options: ISummaryRequestOptions = {}): Array<Document> {
+    const conditions = createFilterConditions(filter, options.allowedFilterFields);
+    return options.requiredFilter ? [options.requiredFilter, ...conditions] : conditions;
+  }
+}

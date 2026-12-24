@@ -330,4 +330,36 @@ describe("MongoDbAdapter", () => {
       "values": ["großmutter", "one1", "string", "two2"],
     });
   });
+
+  describe("retrieveSummary: filters", () => {
+    const rows = [
+      { postid: "s1", customerId: "c1", json: { q1: "yes", country: "DE" } },
+      { postid: "s1", customerId: "c1", json: { q1: "no", country: "AT" } },
+      { postid: "s1", customerId: "c2", json: { q1: "yes", country: "DE" } },
+      { postid: "s2", customerId: "c1", json: { q1: "yes", country: "DE" } }
+    ];
+    const retrieveSummary = (filter: any[], options?: any) =>
+      adapter.retrieveSummary("test", "s1", "q1", "radiogroup", "radiogroup", filter, options);
+
+    beforeEach(async () => {
+      await db.collection("test").insertMany(rows.map(row => ({ ...row })));
+    });
+
+    test("applies the filter", async () => {
+      expect(await retrieveSummary([{ field: "country", type: "=", value: "DE" }])).toStrictEqual({ data: [[2]], values: ["yes"] });
+      expect(await retrieveSummary([])).toStrictEqual({ data: [[1, 2]], values: ["no", "yes"] });
+    });
+
+    test("the required filter always applies", async () => {
+      expect(await retrieveSummary([], { requiredFilter: { customerId: "c2" } })).toStrictEqual({ data: [[1]], values: ["yes"] });
+    });
+
+    test("rejects a filter by a field that is not allowed", async () => {
+      await expect(retrieveSummary([{ field: "country", value: "DE" }], { allowedFilterFields: ["q1"] })).rejects.toThrow("is not allowed");
+    });
+
+    test("rejects types without a pipeline instead of returning raw documents", async () => {
+      await expect(adapter.retrieveSummary("test", "s1", "q1", "comment", "text", [])).rejects.toThrow("No summary is available");
+    });
+  });
 });
