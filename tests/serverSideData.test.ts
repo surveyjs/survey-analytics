@@ -255,3 +255,33 @@ describe("histogram and NPS with data from a custom server", () => {
     expect(await new NpsVisualizer(new QuestionRatingModel("score"), load(groups)).getCalculatedValues()).toStrictEqual(groups);
   });
 });
+
+describe("the layout is updated after server data is displayed", () => {
+  const create = (softUpdate: boolean, dataFn: any) => {
+    const visualizer = new VisualizerBase(new QuestionTextModel("q"), dataFn);
+    const log: Array<string> = [];
+    visualizer["contentContainer"] = document.createElement("div");
+    visualizer["isSupportSoftUpdateContent"] = () => softUpdate;
+    const draw = () => visualizer.getCalculatedValues().then(() => { log.push("drawn"); });
+    visualizer["softUpdateContent"] = draw;
+    visualizer["renderContentAsync"] = (container: any) => draw().then(() => container);
+    visualizer.onUpdate = () => log.push("layout");
+    return { visualizer, log };
+  };
+
+  test.each([["updated in place", true], ["redrawn", false]])("chart %s", async (_name, softUpdate) => {
+    const { visualizer, log } = create(softUpdate, () => Promise.resolve(newData));
+    visualizer.updateContent();
+    await wait();
+    expect(log).toStrictEqual(["drawn", "layout"]);
+  });
+
+  test.each([["updated in place", true], ["redrawn", false]])("loading error in a chart %s", async (_name, softUpdate) => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => { });
+    const { visualizer, log } = create(softUpdate, () => Promise.reject(new Error("Failed")));
+    visualizer.updateContent();
+    await wait();
+    expect(log).toStrictEqual(["layout"]);
+    consoleError.mockRestore();
+  });
+});
