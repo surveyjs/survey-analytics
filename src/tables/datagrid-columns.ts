@@ -54,7 +54,7 @@ export function isDetailByDefault(column: IColumn): boolean {
 }
 
 // The question that holds the value of the column: the cell question for a multi-select matrix
-function getColumnQuestion(column: IColumn): Question {
+export function getColumnQuestion(column: IColumn): Question {
   return column instanceof MatrixDropdownColumn ? column["col"].templateQuestion : column["question"];
 }
 
