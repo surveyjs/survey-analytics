@@ -197,6 +197,8 @@ export var farsiStrings = {
   noVisualizerForQuestion: "این نوع سوال هنوز تجسم نشده است",
   // "There are no results yet"
   noResults: "هنوز نتیجه ای حاصل نشده است",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "داده ها بارگذاری نشدند. لطفا دوباره تلاش کنید.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "هیچ پاسخی با جستجوی شما یا فیلترهای شما مطابقت ندارد.",
   // [Auto-translated] "No data to display"

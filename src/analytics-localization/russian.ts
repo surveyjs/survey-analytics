@@ -197,6 +197,8 @@ export var russianStrings = {
   noVisualizerForQuestion: "Этот тип вопроса не поддерживается",
   // "There are no results yet"
   noResults: "Результаты отсутствуют",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Не удалось загрузить данные. Пожалуйста, попробуйте снова.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Ни один ответ не соответствует вашему поиску или фильтрам.",
   // [Auto-translated] "No data to display"

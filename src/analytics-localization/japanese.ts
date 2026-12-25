@@ -197,6 +197,8 @@ export var japaneseStrings = {
   noVisualizerForQuestion: "この質問タイプはまだ視覚化されていません",
   // "There are no results yet"
   noResults: "まだ結果がありません",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "データを読み込めませんでした。もう一度お試しください。",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "検索やフィルターに一致する回答はありません。",
   // [Auto-translated] "No data to display"

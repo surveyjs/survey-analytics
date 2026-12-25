@@ -197,6 +197,8 @@ export var dutchStrings = {
   noVisualizerForQuestion: "Dit vraagtype is nog niet gevisualiseerd",
   // "There are no results yet"
   noResults: "Er zijn nog geen resultaten",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Kon de data niet laden. Probeer het opnieuw.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Geen enkele reactie komt overeen met je zoekopdracht of filters.",
   // [Auto-translated] "No data to display"

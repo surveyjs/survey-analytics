@@ -197,6 +197,8 @@ export var swedishStrings = {
   noVisualizerForQuestion: "Detta frågetyp är inte visualiserad ännu",
   // "There are no results yet"
   noResults: "Det finns inga resultat ännu",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Kunde inte ladda datan. Försök igen, tack.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Inga svar stämmer överens med din sökning eller dina filter.",
   // [Auto-translated] "No data to display"

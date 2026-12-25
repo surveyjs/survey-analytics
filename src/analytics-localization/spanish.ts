@@ -197,6 +197,8 @@ export var spanishStrings = {
   noVisualizerForQuestion: "Este tipo de pregunta aún no se visualiza",
   // "There are no results yet"
   noResults: "Aún no hay resultados",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "No se pudieron cargar los datos. Por favor, inténtalo de nuevo.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Ninguna respuesta coincide con tu búsqueda ni con tus filtros.",
   // [Auto-translated] "No data to display"
