@@ -43,6 +43,7 @@ export class VisualizationMatrixDropdown extends VisualizerBase {
     this._childOptions.allowDynamicLayout = false;
     this._childOptions.transposeData = true;
     this._childOptions.dataProvider = this.dataProvider;
+    if(this.dataPath) delete this._childOptions.showSampleSize; // Answers two levels deep can't be found by dataPath
     this._childOptions.dataPath = this.dataNames[0];
     this._childOptions.seriesValues = question.rows.map((row: ItemValue) => row.value);
     this._childOptions.seriesLabels = question.rows.map((row: ItemValue) => row.text);

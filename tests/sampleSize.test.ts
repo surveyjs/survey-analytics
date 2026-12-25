@@ -2,6 +2,7 @@ import { ComponentCollection, SurveyModel } from "survey-core";
 import { ChartJsAdapter } from "../src/chartjs/chart-adapter";
 import { Dashboard } from "../src/dashboard";
 import { localization } from "../src/localizationManager";
+import { PivotModel } from "../src/pivot";
 import { countAnswered } from "../src/sampleSize";
 import { VisualizationPanel } from "../src/visualizationPanel";
 import { PostponeHelper, VisualizerBase } from "../src/visualizerBase";
@@ -14,6 +15,7 @@ export * from "../src/selectBase";
 export * from "../src/text";
 export * from "../src/visualizationComposite";
 export * from "../src/visualizationMatrixDropdown";
+export * from "../src/visualizationMatrixDynamic";
 export * from "../src/visualizationPanelDynamic";
 
 describe("countAnswered", () => {
@@ -33,6 +35,11 @@ describe("countAnswered", () => {
       {}
     ];
     expect(countAnswered(responses, ["q"], "p")).toBe(3);
+  });
+
+  test("skips empty responses, panels, and rows", () => {
+    expect(countAnswered([null, { p: null }, { p: [null, { q: 1 }] }], ["q"], "p")).toBe(1);
+    expect(countAnswered([null, { q: 1 }], ["q"])).toBe(1);
   });
 
   test("counts a person who answered any of several columns", () => {
@@ -163,6 +170,31 @@ describe("Sample size line", () => {
     expect(getLines()).toStrictEqual(["2 of 3 people answered" + note]);
     (dashboard.items[0].visualizer as any).categoryField = "q2";
     expect(getLines()).toStrictEqual(["1 of 3 people answered" + note]);
+  });
+
+  test("a pivot chart without a valid category has no line", () => {
+    const questions = new SurveyModel({ elements: [q1, q2] }).getAllQuestions();
+    const pivot = new PivotModel(questions, createData(3, 2), { showSampleSize: true, categoryField: "unknown", renderContent: () => false } as any);
+    pivot.showToolbar = false;
+    expect(() => pivot.render(container)).not.toThrow();
+    expect(getLines()).toStrictEqual([""]);
+  });
+
+  test("the line disappears if data is removed", () => {
+    const visualizer = new VisualizerBase(new SurveyModel({ elements: [q1] }).getAllQuestions()[0], createData(3, 2), { showSampleSize: true });
+    visualizer.render(container);
+    expect(getLines()).toStrictEqual(["2 of 3 people answered" + note]);
+    visualizer.updateData(undefined);
+    expect(getLines()).toStrictEqual([""]);
+  });
+
+  test.each([
+    [{ type: "paneldynamic", name: "inner", templateElements: [q1] }, [{ q1: "a" }]],
+    [{ type: "matrixdynamic", name: "inner", columns: [{ name: "c", cellType: "dropdown", choices: [1] }], rowCount: 1 }, [{ c: 1 }]],
+    [{ type: "matrixdropdown", name: "inner", columns: [{ name: "c", cellType: "dropdown", choices: [1] }], rows: ["r1", "r2"] }, { r1: { c: 1 } }]
+  ])("charts two levels deep have no line, because their answers can't be found: %j", (inner, answer) => {
+    render([{ type: "paneldynamic", name: "outer", templateElements: [q2, inner] }], [{ outer: [{ q2: "x", inner: answer }] }]);
+    expect(getLines()).toStrictEqual(["1 of 1 people answered" + note]);
   });
 
   test("the total responses card and comments have no line", () => {

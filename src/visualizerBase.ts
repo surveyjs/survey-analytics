@@ -822,9 +822,10 @@ export class VisualizerBase implements IDataInfo {
     if(!container) return;
     container.innerHTML = "";
     if(this.dataProvider.dataFn) return; // A server doesn't return the number of people who answered
-    const total = this.surveyData.length;
-    if(total === 0) return;
+    // A pivot chart has no question until its category is found
+    if(!this.question || !this.surveyData?.length) return;
 
+    const total = this.surveyData.length;
     const answered = countAnswered(this.surveyData, this.dataNames, this.dataPath);
     const text = localization.getString("sampleSize").replace("{0}", String(answered)).replace("{1}", String(total));
     container.appendChild(DocumentHelper.createElement("span", "", { textContent: text }));

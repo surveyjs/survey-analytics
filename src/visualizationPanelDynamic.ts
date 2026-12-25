@@ -17,6 +17,7 @@ export class VisualizationPanelDynamic extends VisualizerBase {
     options.allowHideQuestions = false;
     options.allowDynamicLayout = false;
     options.dataProvider = this.dataProvider;
+    if(this.dataPath) delete options.showSampleSize; // Answers two levels deep can't be found by dataPath
     options.dataPath = this.dataNames[0];
     this._contentVisualizer = new VisualizationPanel(this.getQuestions(), [], options, undefined, false);
     this._contentVisualizer.onAfterRender.add(this.onAfterRenderPanelCallback);
