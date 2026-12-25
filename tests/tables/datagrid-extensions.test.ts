@@ -1,6 +1,6 @@
 import { Action, IAction, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { QuestionLocation } from "../../src/tables/config";
-import { DataGrid, IDataGridOptions } from "../../src/tables/datagrid";
+import { DataGrid, detailsExtension, IDataGridOptions, searchExtension } from "../../src/tables/datagrid";
 import { DataGridRow, getExtensionActions, htmlElementComponent } from "../../src/tables/datagrid-adapters";
 import { ITableExtension, TableExtensions } from "../../src/tables/extensions/tableextensions";
 import { Table } from "../../src/tables/table";
@@ -48,6 +48,8 @@ const createButton = (text: string, onClick: (e: any) => void = () => { }) => Do
 beforeEach(() => {
   registry = (<any>TableExtensions).extensions;
   (<any>TableExtensions).extensions = {};
+  // the grid always has its own extensions
+  [searchExtension, detailsExtension].forEach(extension => TableExtensions.registerExtension(extension));
   DataGrid.renderSurvey = vi.fn((_, element) => { element.innerHTML = "<table></table>"; });
   DataGrid.unmountSurvey = vi.fn(element => { element.innerHTML = ""; });
 });

@@ -5,6 +5,7 @@ import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
 import { DataGridRow, getExtensionActions, getVisibleExtensions, warnAboutColumnExtensions } from "./datagrid-adapters";
 import { getGridColumns, IGridColumn, isDetailByDefault } from "./datagrid-columns";
 import { createRecord, gridTextsKey, rowIdKey } from "./datagrid-data";
+import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
 import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
 
@@ -17,6 +18,13 @@ export interface IDataGridState extends ITableState {
   filter?: any;
   view?: "datagrid";
 }
+
+// The search box and the details button are parts of the grid itself. These extensions have no actions,
+// they are registered so that the parts can be removed by name, as in Tabulator
+export const searchExtension: ITableExtension = { location: "header", name: "filter", visibleIndex: 1, getAction: () => null };
+export const detailsExtension: ITableExtension = { location: "row", name: "details", visibleIndex: 0, getAction: () => null };
+TableExtensions.registerExtension(searchExtension);
+TableExtensions.registerExtension(detailsExtension);
 
 // Table's constructor calls initialize(), so the fields must not have initializers: they would overwrite its results
 export class DataGrid extends Table {
@@ -39,6 +47,7 @@ export class DataGrid extends Table {
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
     super(survey, <Array<any> | GetDataFn>data, { ...options, pageSize: options?.pageSize || 10 }, columnsData);
+    this.paginationSizeSelector = [5, 10, 25, 50];
   }
 
   public get gridSurvey(): SurveyModel {
@@ -111,6 +120,7 @@ export class DataGrid extends Table {
     const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
     const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
     const detailElements = details.map(({ detail }) => detail);
+    const hasDetails = getVisibleExtensions("row").some(({ name }) => name === "details");
     if(!detailElements.length && getVisibleExtensions("details").length > 0) {
       // survey-core shows the actions of a detail panel only if there is a question in it
       detailElements.push({ type: "html", name: "surveyEmptyDetails" });
@@ -120,7 +130,13 @@ export class DataGrid extends Table {
       showCompletedPage: false,
       width: "100%",
       elements: [
-        { type: "filter", name: "filter", targetQuestion: "grid" },
+        {
+          type: "filter",
+          name: "filter",
+          targetQuestion: "grid",
+          // not by name: the developer can replace the built-in search with an own "filter" extension
+          showSearchBar: getVisibleExtensions("header").indexOf(searchExtension) > -1,
+        },
         {
           type: "matrixdynamic",
           name: "grid",
@@ -135,7 +151,7 @@ export class DataGrid extends Table {
           pageSize: this.isPagingEnabled ? this.currentPageSize : 0,
           columns: columns.map(({ column, cell }) => ({ ...cell, width: getCssWidth(column.width) })),
           detailElements,
-          detailPanelMode: detailElements.length > 0 ? "underRow" : "none",
+          detailPanelMode: detailElements.length > 0 && hasDetails ? "underRow" : "none",
         },
       ],
     });
@@ -299,6 +315,20 @@ export class DataGrid extends Table {
     if(!theme && !baseTheme) return;
     this.appliedTheme = baseTheme ? mergeObjects({}, baseTheme, theme) : theme;
     this.gridSurveyValue?.applyTheme(this.appliedTheme);
+  }
+
+  // For the column menu: several changes, one redraw and one onStateChanged
+  public changeColumns(change: () => void): void {
+    this.isRebuildLocked = true;
+    this.lockStateChanged();
+    try {
+      change();
+    } finally {
+      this.unlockStateChanged();
+      this.isRebuildLocked = false;
+    }
+    this.rebuild();
+    this.stateChanged();
   }
 
   public moveColumn(from: number, to: number): void {
