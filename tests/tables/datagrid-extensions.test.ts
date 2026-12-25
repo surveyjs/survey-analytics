@@ -91,15 +91,67 @@ test("buttons under the details, one removes the row", () => {
   expect(onRowRemoved).toHaveBeenCalledTimes(1);
 });
 
-test("a removed row stays removed on column changes and returns on refresh, as in Tabulator", () => {
+test("a removed row and the selection are kept on column changes and refresh(), as in Tabulator", () => {
+  const grid = createGrid();
+  grid.render(document.createElement("div"));
+  const [ann, bob] = getRows(grid);
+  ann.remove();
+  bob.toggleSelect();
+  [() => grid.setColumnVisibility("car", false), () => grid.refresh()].forEach(change => {
+    change();
+    expect(getNames(grid)).toEqual(["Bob", "Cid"]);
+    expect(getRows(grid)[0]).toBe(bob);
+    expect(bob.getIsSelected()).toBe(true);
+  });
+});
+
+test("refresh(true) reads the data again", () => {
   const grid = createGrid();
   grid.render(document.createElement("div"));
   getRows(grid)[0].remove();
-  grid.setColumnVisibility("car", false);
-  expect(getNames(grid)).toEqual(["Bob", "Cid"]);
+  grid.refresh(true);
 
-  grid.refresh();
   expect(getNames(grid)).toEqual(["Ann", "Bob", "Cid"]);
+});
+
+test("refresh() draws a rendered grid once and works before the first render", () => {
+  const grid = createGrid();
+  grid.refresh();
+  expect(DataGrid.renderSurvey).not.toHaveBeenCalled();
+  expect(getNames(grid)).toHaveLength(3);
+
+  grid.render(document.createElement("div"));
+  grid.refresh();
+  expect(DataGrid.renderSurvey).toHaveBeenCalledTimes(2);
+});
+
+test("a bulk action gets the rows selected on all pages", () => {
+  // as the removerows extension
+  register({
+    location: "header", name: "removeselected",
+    render: (table: Table) => createButton("Remove", () => {
+      table.getCreatedRows().forEach(row => { if(row.getIsSelected()) row.remove(); });
+    }),
+  });
+  const grid = createGrid({ pageSize: 2 });
+  getRows(grid)[0].toggleSelect();
+  grid.setPageNumber(2);
+  getRows(grid)[2].toggleSelect();
+  click(getHeaderActions(grid)[0]);
+
+  expect(getNames(grid)).toEqual(["Bob"]);
+});
+
+test("destroyed rows leave no listeners", () => {
+  const grid = createGrid();
+  getRows(grid);
+  const count = grid.onColumnsLocationChanged.length;
+  for(let i = 0; i < 3; i++) {
+    grid.refresh(true);
+    getRows(grid);
+  }
+
+  expect(grid.onColumnsLocationChanged.length).toBe(count);
 });
 
 test("remove the only row of the last page", () => {
@@ -178,6 +230,22 @@ test("getAction wins over render with the same name", () => {
   expect(getHeaderActions(grid)).toHaveLength(1);
 });
 
+test("a hidden getAction doesn't bring the old render back", () => {
+  register({ location: "header", name: "b", visibleIndex: -1, getAction: () => ({ title: "New" }) });
+  register({ location: "header", name: "b", render: () => createButton("Old") });
+
+  expect(getHeaderActions(createGrid())).toHaveLength(0);
+});
+
+test("allowExtension always gets the row of row and details extensions", () => {
+  registerDetailButtons();
+  const grid = createGrid({}, getData(), flatJson);
+  grid.allowExtension = ({ name }, options) => name !== "delete" || options.row.getRowData().name === "Bob";
+
+  expect(getDetailActions(grid, 0).map(a => a.id)).toEqual(["sa-ext-showinsurvey"]);
+  expect(getDetailActions(grid, 1).map(a => a.id)).toEqual(["sa-ext-showinsurvey", "sa-ext-delete"]);
+});
+
 test("allowExtension can forbid an extension", () => {
   register({ location: "header", name: "b", render: () => createButton("B") });
   const grid = createGrid();
@@ -251,6 +319,19 @@ test("row data and position", () => {
   expect(row.getDataPosition()).toBeNull();
 });
 
+test("row data doesn't change the developer's survey and doesn't call onGetQuestionValue", () => {
+  const onGetQuestionValue = vi.fn();
+  const survey = new SurveyModel(json);
+  const grid = new DataGrid(survey, getData(), { onGetQuestionValue });
+  const [row] = getRows(grid);
+  survey.data = { name: "Own" };
+  onGetQuestionValue.mockClear();
+
+  expect(row.getRowData().name).toBe("Ann");
+  expect(survey.data).toEqual({ name: "Own" });
+  expect(onGetQuestionValue).not.toHaveBeenCalled();
+});
+
 test("row data is the same as in Tabulator", () => {
   const survey = new SurveyModel(json);
   const data = getData();
@@ -288,7 +369,7 @@ test("selection survives a page change and a column change", () => {
   expect(rows).toHaveLength(2);
   rows[1].toggleSelect();
   grid.setPageNumber(2);
-  expect(getRows(grid).map(row => row.getIsSelected())).toEqual([undefined]);
+  expect(getRows(grid).map(row => row.getIsSelected())).toEqual([undefined, true, undefined]);
 
   grid.setPageNumber(1);
   expect(getRows(grid)[1]).toBe(rows[1]);

@@ -10,18 +10,19 @@ export const htmlElementComponent = "sa-html-element";
 
 const warnedNames = new Set<string>();
 
-export function getVisibleExtensions(table: Table, location: string, options?: any): Array<ITableExtension> {
-  const extensions: Array<ITableExtension> = new TableExtensions(table).sortExtensions(TableExtensions.getExtensions(location));
+export function getVisibleExtensions(location: string): Array<ITableExtension> {
+  const extensions = TableExtensions.getExtensions(location);
   // in ES modules Tabulator and DataGrid share the registry
   const isReplaced = (extension: ITableExtension) => !extension.getAction &&
     extensions.some(({ name, getAction }) => name === extension.name && !!getAction);
-  return extensions.filter(extension => !isReplaced(extension) && table.allowExtension(extension, options));
+  return new TableExtensions(null).sortExtensions(extensions.filter(extension => !isReplaced(extension)));
 }
 
 export function getExtensionActions(table: Table, location: string, options?: any): Array<IAction> {
-  return getVisibleExtensions(table, location, options)
+  return getVisibleExtensions(location)
     // the matrix has its own details button
     .filter(({ name }) => location !== "row" || name !== "details")
+    .filter(extension => table.allowExtension(extension, options))
     .map(extension => extension.getAction ? extension.getAction(table, options) : createAction(extension, table, options))
     .filter(action => !!action);
 }
@@ -45,8 +46,8 @@ function createAction(extension: ITableExtension, table: Table, options: any): I
   return action;
 }
 
-export function warnAboutColumnExtensions(table: Table): void {
-  [...getVisibleExtensions(table, "column"), ...getVisibleExtensions(table, "columnfilter")].forEach(({ name }) => {
+export function warnAboutColumnExtensions(): void {
+  [...getVisibleExtensions("column"), ...getVisibleExtensions("columnfilter")].forEach(({ name }) => {
     if(warnedNames.has(name)) return;
     warnedNames.add(name);
     // eslint-disable-next-line no-console
@@ -56,11 +57,13 @@ export function warnAboutColumnExtensions(table: Table): void {
 
 export class DataGridRow extends TableRow {
   public readonly record: any;
+  private rowData: any;
 
   constructor(private grid: DataGrid, matrixRow: MatrixDropdownRowModelBase) {
     super(grid, undefined, undefined);
     const id = matrixRow.getValue(rowIdKey);
     this.record = grid.getTableData().find(record => record[rowIdKey] === id);
+    this.rowData = { ...grid.getDisplayTexts(id), [responseKey]: this.record[responseKey] };
   }
 
   private get matrix(): QuestionMatrixDynamicModel {
@@ -81,8 +84,7 @@ export class DataGridRow extends TableRow {
   }
 
   public getRowData(): any {
-    const response = this.record[responseKey];
-    return { ...this.grid.getDisplayTexts(response), [responseKey]: response };
+    return this.rowData;
   }
 
   public getDataPosition(): number {

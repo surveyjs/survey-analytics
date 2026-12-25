@@ -618,6 +618,7 @@ export abstract class TableRow {
     this.table.onColumnsLocationChanged.remove(
       this.onColumnLocationChangedCallback
     );
+    this.details.destroy();
     this.extensions.destroy();
   }
 }

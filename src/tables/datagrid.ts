@@ -33,6 +33,8 @@ export class DataGrid extends Table {
   private isRebuildLocked: boolean;
   // Rows by ids. They are kept while the records exist, so that a row stays selected when another page is shown
   private rowsById: Map<number, DataGridRow>;
+  // Display texts by row ids and column names, as in the rows of Tabulator
+  private textsById: Map<number, any>;
   private lastRowId: number;
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
@@ -67,6 +69,7 @@ export class DataGrid extends Table {
       this.updateColumnsFromData(this._columnsData);
     }
     this.gridColumns = getGridColumns(this._columns, this._survey, this.options);
+    this.textsById = new Map();
     super.initTableData(data);
     this.rowsById?.forEach(row => row.destroy());
     this.rowsById = new Map();
@@ -74,19 +77,19 @@ export class DataGrid extends Table {
   }
 
   protected processLoadedDataItem(item: any): any {
-    const texts = this.getDisplayTexts(item);
+    const texts = super.processLoadedDataItem(item);
     const record = createRecord(item, texts, this.gridColumns);
     this.lastRowId = (this.lastRowId || 0) + 1;
     record[rowIdKey] = this.lastRowId;
+    this.textsById.set(this.lastRowId, texts);
     if(this.options.onGetQuestionValue) {
       record[gridTextsKey] = this.getChangedTexts(item, texts);
     }
     return record;
   }
 
-  // Texts by column names, as in the rows of Tabulator
-  public getDisplayTexts(response: any): any {
-    return super.processLoadedDataItem(response);
+  public getDisplayTexts(rowId: number): any {
+    return this.textsById.get(rowId);
   }
 
   // Texts changed by onGetQuestionValue, by names of matrix columns
@@ -108,7 +111,7 @@ export class DataGrid extends Table {
     const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
     const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
     const detailElements = details.map(({ detail }) => detail);
-    if(!detailElements.length && getVisibleExtensions(this, "details").length > 0) {
+    if(!detailElements.length && getVisibleExtensions("details").length > 0) {
       // survey-core shows the actions of a detail panel only if there is a question in it
       detailElements.push({ type: "html", name: "surveyEmptyDetails" });
     }
@@ -178,7 +181,7 @@ export class DataGrid extends Table {
         tableRow.onToggleDetails.fire(tableRow, { isExpanded: visible });
       }
     });
-    warnAboutColumnExtensions(this);
+    warnAboutColumnExtensions();
   }
 
   private getRow(matrixRow: MatrixDropdownRowModelBase): DataGridRow {
@@ -189,9 +192,10 @@ export class DataGrid extends Table {
     return this.rowsById.get(id);
   }
 
-  // The rows of the current page
+  // The rows shown since the data was loaded, on all pages
   public getCreatedRows(): Array<TableRow> {
-    return this.matrix.visibleRows.map(row => this.getRow(row));
+    this.matrix.visibleRows.forEach(row => this.getRow(row));
+    return Array.from(this.rowsById.values());
   }
 
   public removeRow(row: DataGridRow): void {
@@ -235,6 +239,15 @@ export class DataGrid extends Table {
       }
     });
     this.matrix.registerFunctionOnPropertyValueChanged("sortCriteria", () => this.stateChanged());
+  }
+
+  protected supportSoftRefresh(): boolean {
+    return true;
+  }
+
+  // Keeps the records and the rows
+  protected softRefresh(): void {
+    this.rebuild();
   }
 
   private rebuild(): void {
