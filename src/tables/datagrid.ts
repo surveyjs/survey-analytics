@@ -1,10 +1,11 @@
-import { IDataSource, ITheme, MatrixDropdownRowModelBase, mergeObjects, Question, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { IDataSource, IDataSourceReadResult, ITheme, MatrixDropdownRowModelBase, mergeObjects, Question, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { placeEmbeddedLicenseBannerLast } from "../utils";
 import { DocumentHelper } from "../utils/documentHelper";
 import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
 import { DataGridRow, getExtensionActions, getVisibleExtensions, releaseActions, warnAboutColumnExtensions } from "./datagrid-adapters";
+import { getCsvCell, saveCsvFile, toCsv } from "./datagrid-csv";
 import { getGridColumns, IGridColumn, isDetailByDefault, isTextColumn } from "./datagrid-columns";
-import { createRecord, gridTextsKey, rowIdKey, wrapDataSource } from "./datagrid-data";
+import { createRecord, gridTextsKey, responseKey, rowIdKey, wrapDataSource } from "./datagrid-data";
 import { createLegacyDataSource, getLegacyOperators } from "./datagrid-legacy-data";
 import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
 import { GetDataFn, Table, TableRow } from "./table";
@@ -524,6 +525,47 @@ export class DataGrid extends Table {
 
   private getColumnName(field: string): string {
     return this.gridColumns.find(({ cell }) => cell.name === field)?.column.name || field;
+  }
+
+  // Table columns of all responses that pass the filters, in the shown order
+  public async getCsv(): Promise<string> {
+    const columns = this._columns.filter(column => this.isColumnVisible(column));
+    const records = await this.getFilteredRecords();
+    const rows = records.map(record => {
+      const response = record[responseKey];
+      // The texts of loaded records are kept: making them takes seconds for thousands of responses.
+      // Not this.processLoadedDataItem: it keeps records for the shown rows
+      const texts = this.loadedById.get(record[rowIdKey])?.texts || super.processLoadedDataItem(response);
+      return columns.map(column => getCsvCell(column, response, texts[column.name], this._survey));
+    });
+    return toCsv(columns.map(column => column.displayName || column.name), rows);
+  }
+
+  public async download(type: "csv"): Promise<void> {
+    saveCsvFile(await this.getCsv(), "results." + type);
+  }
+
+  private async getFilteredRecords(): Promise<Array<any>> {
+    const matrix = this.matrix;
+    const view = matrix.getDataView();
+    const server = this.server;
+    const { paging, filtering, sorting } = server?.capabilities || {};
+    // if the source can't do it, survey-core reads all records and filters and sorts them itself
+    if(!paging || !!view.filter && !filtering || view.sort.length > 0 && !sorting) {
+      await matrix.waitForQuestionIsReady();
+      return matrix.getFilteredData();
+    }
+    // a data loading function needs a limit, this read tells the number of responses
+    if(this.isDataFunction) {
+      await server.read({ skip: 0, take: 1, ...view });
+    }
+    const answer = await server.read({ skip: 0, take: 0, ...view });
+    const { records, total, hasMore }: IDataSourceReadResult = Array.isArray(answer) ? { records: answer } : answer;
+    // otherwise the file is incomplete and nobody notices it
+    if(total > records.length || total === undefined && hasMore) {
+      throw new Error(`DataGrid can't export all responses: read() with take: 0 returned only ${records.length} of them.`);
+    }
+    return records.map(response => ({ [responseKey]: response }));
   }
 
   public render(targetNode: HTMLElement | string): void {

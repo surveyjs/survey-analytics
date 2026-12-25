@@ -41,9 +41,15 @@ export function createLegacyDataSource(getData: GetDataFn, getColumnName: (field
   return {
     capabilities: { paging: true, filtering: true, sorting: true },
     read: ({ skip, take, filter, sort }) => new Promise<any>((resolve, reject) => {
+      if(!take && totals[filter] === 0) {
+        resolve({ data: [], totalCount: 0 });
+        return;
+      }
       const limit = take || totals[filter];
-      if(limit === undefined) {
-        throw new Error("All responses can't be requested: the number of responses is not known yet.");
+      if(typeof limit !== "number") {
+        throw new Error(filter in totals ?
+          "All responses can't be requested: the data loading function has to return totalCount." :
+          "All responses can't be requested: the number of responses is not known yet.");
       }
       const callback = (answer: any) => {
         if(answer?.error) {

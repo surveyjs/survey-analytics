@@ -49,9 +49,9 @@ afterEach(() => {
 });
 
 test("menus for one and two languages", () => {
-  expect(getActions(createGrid()).map(a => a.id)).toEqual(["sa-ext-showcolumn", "sa-ext-showentries"]);
-  expect(getActions(createGrid({}, localizedJson)).map(a => a.id)).toEqual(["sa-ext-showcolumn", "sa-ext-changelocale", "sa-ext-showentries"]);
-  expect(getActions(createGrid({ disableLocaleSwitch: true }, localizedJson)).map(a => a.id)).toEqual(["sa-ext-showcolumn", "sa-ext-showentries"]);
+  expect(getActions(createGrid()).map(a => a.id)).toEqual(["sa-ext-export", "sa-ext-showcolumn", "sa-ext-showentries"]);
+  expect(getActions(createGrid({}, localizedJson)).map(a => a.id)).toEqual(["sa-ext-export", "sa-ext-showcolumn", "sa-ext-changelocale", "sa-ext-showentries"]);
+  expect(getActions(createGrid({ disableLocaleSwitch: true }, localizedJson)).map(a => a.id)).toEqual(["sa-ext-export", "sa-ext-showcolumn", "sa-ext-showentries"]);
 });
 
 test("a menu can be removed", () => {

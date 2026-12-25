@@ -2,6 +2,7 @@ import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
 import { SurveyModel, Event, Question, ITheme, mergeObjects, surveyLocalization } from "survey-core";
 import { ColumnDataType, IColumn, IColumnData, QuestionLocation } from "./config";
+import { escapeCellFormula } from "./datagrid-csv";
 import { formatNestedRows, getNestedCellDisplayValue, getNestedCellText, getNestedColumns, INestedColumn } from "./nested-text";
 import { DocumentHelper } from "../utils/documentHelper";
 import { placeEmbeddedLicenseBannerLast, stripHtml } from "../utils";
@@ -93,15 +94,6 @@ const isRtlLocale = (locale: string): boolean => {
   const directions = surveyLocalization.localeDirections;
   if(directions[normalized] === "rtl" || directions[language] === "rtl") return true;
   return rtlLanguages.indexOf(language) !== -1;
-};
-
-const escapeCellFormula = (field: string) => {
-  const formulaPrefix = ["=", "+", "-", "@", String.fromCharCode(0x09), String.fromCharCode(0x0d)];
-  if(formulaPrefix.some(prefix => field.startsWith(prefix))) {
-    return "'" + field;
-  } else {
-    return field;
-  }
 };
 
 const decodeHtmlEntities = (text: string): string => {

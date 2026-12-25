@@ -29,6 +29,28 @@ function createMenu(table: DataGrid, name: string, getTitle: () => string, items
   return menu;
 }
 
+TableExtensions.registerExtension({
+  location: "header",
+  name: "export",
+  visibleIndex: 10,
+  getAction: (table: DataGrid) => {
+    const buttons = table.options.downloadButtons;
+    if(buttons && buttons.indexOf("csv") < 0) return null;
+    return {
+      id: "sa-ext-export",
+      title: localization.getString("csvDownloadHint"),
+      action: () => {
+        table.download("csv").catch(error => {
+          const survey = table.gridSurvey;
+          // the same event as for a failed read of a page
+          survey.dataSourceError(survey.getQuestionByName("grid"), "read", error);
+          survey.notify(localization.getString("exportError"), "error");
+        });
+      },
+    };
+  },
+});
+
 const columnPlaces = ["columnInTable", "columnInDetails", "columnHidden"];
 
 function getColumnPlace(table: DataGrid, column: IColumn): string {

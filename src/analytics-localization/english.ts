@@ -70,6 +70,7 @@ export var englishStrings = {
   pdfDownloadHint: "Export as PDF",
   xlsxDownloadHint: "Export as Excel",
   csvDownloadHint: "Export as CSV",
+  exportError: "The export failed.",
   saveDiagramAsPNG: "Download plot as a PNG file",
   responsesText: "response(s)",
   noData: "No data",

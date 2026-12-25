@@ -28,6 +28,11 @@ function contains(value, text) {
   return String(value).toLowerCase().includes(String(text).toLowerCase());
 }
 
+// The answer to a checkbox question is an array, the answers to other questions are single values
+function includesAny(value, list) {
+  return [].concat(value).some((item) => list.includes(item));
+}
+
 var operators = {
   equal: (a, b) => a === b,
   notequal: (a, b) => a !== b,
@@ -37,8 +42,9 @@ var operators = {
   lessorequal: (a, b) => a <= b,
   contains: contains,
   notcontains: (a, b) => !contains(a, b),
-  anyof: (a, list) => list.includes(a),
-  noneof: (a, list) => !list.includes(a),
+  anyof: includesAny,
+  noneof: (a, list) => !includesAny(a, list),
+  allof: (a, list) => list.every((item) => [].concat(a).includes(item)),
   empty: (a) => a === undefined,
   notempty: (a) => a !== undefined,
 };
@@ -54,8 +60,12 @@ function matches(response, node) {
 
 function compare(a, b, sort) {
   for (const { field, direction } of sort) {
-    if (a[field] !== b[field]) {
-      return (a[field] > b[field] ? 1 : -1) * (direction === "desc" ? -1 : 1);
+    const x = a[field];
+    const y = b[field];
+    if (x !== y) {
+      // a missing answer is less than any answer
+      const result = x === undefined || (y !== undefined && x < y) ? -1 : 1;
+      return result * (direction === "desc" ? -1 : 1);
     }
   }
   return 0;
@@ -73,9 +83,8 @@ function handleRequest({ skip, take, filter, sort }) {
 // Replace it with fetch()
 function sendRequest(request) {
   console.log("Request: " + JSON.stringify(request));
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(handleRequest(request)), 300);
-  });
+  // an error in handleRequest rejects the promise
+  return new Promise((resolve) => setTimeout(resolve, 300)).then(() => handleRequest(request));
 }
 
 var dataSource = {
