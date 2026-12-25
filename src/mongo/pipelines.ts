@@ -102,6 +102,7 @@ export function createPipeline(surveyId: string, questionId: string, visualizerT
     "number": numberPipeline,
     "rating": numberPipeline,
     "average": numberPipeline,
+    "card": numberPipeline,
     // $unwind keeps single answers as is, so this pipeline suits all choice questions and ratings
     "selectBase": multipleChoicePipeline,
     // The browser groups answers into intervals and NPS groups

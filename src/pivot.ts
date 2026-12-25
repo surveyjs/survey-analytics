@@ -696,11 +696,24 @@ export class PivotModel extends HistogramModel {
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
-    const axis = this.yAxes.filter(axis => this.isQueryAggregation(axis.aggregation))[0];
-    if(axis) {
-      throw new Error("The \"" + axis.aggregation + "\" aggregation isn't available for server-side data");
-    }
-    return super.convertFromExternalData(externalData);
+    const { data, values, series, seriesIndexes, aggregations } = externalData;
+    this.yAxes.forEach(({ aggregation = "count" }, index) => {
+      // Servers that support only count and sum don't return "aggregations"
+      if(aggregations ? aggregations[index] !== aggregation : this.isQueryAggregation(aggregation)) {
+        throw new Error("The server didn't return the \"" + aggregation + "\" values");
+      }
+    });
+    if(!seriesIndexes || this.questionsY.length === 0) return super.convertFromExternalData(externalData);
+    // Different series can have the same names, for example, the average and median of one question
+    const positions = this.getSeriesValueIndexes();
+    const rows = this.getSeriesValues().map(() => []);
+    data.forEach((row: Array<number>, i: number) => {
+      const axisIndex = seriesIndexes[i];
+      const isEnum = this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
+      const position = positions[this.getSeriesKey(axisIndex) + (isEnum ? "_" + series[i] : "")];
+      if(position !== undefined) rows[position] = row;
+    });
+    return { ...super.convertFromExternalData({ data: rows, values }), series: this.getSeriesValues() };
   }
 
   protected getCalculatedValuesCore(): ICalculationResult {

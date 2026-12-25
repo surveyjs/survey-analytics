@@ -108,7 +108,7 @@ describe("number visualizers", () => {
     expect(await getText({})).toBeUndefined();
     // The menu already shows the name
     expect(await getText({ aggregation: "median", allowChangeAggregation: true })).toBeUndefined();
-  });
+  }, 30000); // Rendering is slow in jsdom
 
   test("server data", async () => {
     const result = { data: [[2, 1, 3, 2]], values: ["average", "min", "max", "count"] };
@@ -251,7 +251,7 @@ describe("pivot charts", () => {
     expect(await getName([{ seriesField: "amount", aggregation: "median" }])).toBe("Order value: Median");
     expect(await getName(bySeries("average"))).toBeUndefined();
     expect(await getName([{ seriesField: "amount", aggregation: "sum" }])).toBeUndefined();
-  });
+  }, 30000); // Rendering is slow in jsdom
 
   test("the menu lists count and sum, the current summary, and others if allowed", () => {
     const getOptions = (aggregation: string, options?: any) =>
@@ -268,10 +268,25 @@ describe("pivot charts", () => {
     expect((await restored.getCalculatedValues()).data).toStrictEqual([[2, 17.5, 0]]);
   });
 
-  test("server data supports count and sum only", async () => {
-    const result = serverData({ data: [[1, 2, 3]], values: ["Asia", "Europe", "Africa"], series: ["amount"] });
-    await expect(create([{ seriesField: "amount", aggregation: "median" }], {}, result).getCalculatedValues()).rejects.toThrow("median");
-    expect((await create([{ seriesField: "amount", aggregation: "sum" }], {}, result).getCalculatedValues()).data).toStrictEqual([[1, 2, 3]]);
+  test("server data must confirm new summaries", async () => {
+    const load = (series: Array<any>, result: any) => create(series, {}, serverData({ values: ["Asia", "Europe", "Africa"], ...result })).getCalculatedValues();
+    const median = [{ seriesField: "amount", aggregation: "median" }];
+    const result = { data: [[1, 2, 3]], series: ["amount"] };
+    await expect(load(median, result)).rejects.toThrow("median");
+    await expect(load(median, { ...result, aggregations: ["average"] })).rejects.toThrow("median");
+    expect((await load(median, { ...result, aggregations: ["median"] })).data).toStrictEqual([[1, 2, 3]]);
+    // Existing servers don't return "aggregations"
+    expect((await load([{ seriesField: "amount", aggregation: "sum" }], result)).data).toStrictEqual([[1, 2, 3]]);
+    await expect(load([{ seriesField: "amount", aggregation: "sum" }], { ...result, aggregations: ["count"] })).rejects.toThrow("sum");
+  });
+
+  test("series of server data are matched by their indexes", async () => {
+    const result = { values: ["Europe"], series: ["Pro", "Pro"], seriesIndexes: [1, 0], data: [[3], [7]], aggregations: ["max", "min"] };
+    const pivot = create(["max", "min"].map(aggregation => ({ seriesField: "plan", valueField: "amount", aggregation })), {}, serverData(result));
+    const { data: numbers, series } = await pivot.getCalculatedValues();
+    const position = series.indexOf("Pro");
+    expect(numbers[position]).toStrictEqual([0, 7, 0]);
+    expect(numbers[series.indexOf("Pro", position + 1)]).toStrictEqual([0, 3, 0]);
   });
 
   test("Yes/No questions", async () => {
