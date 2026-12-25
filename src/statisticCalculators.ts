@@ -107,7 +107,7 @@ export function histogramStatisticsCalculator(data: any, intervals: Array<{start
               }
             });
           } else {
-            statistics[i][j]++;
+            statistics[i][j] += dataValue.count ?? 1;
           }
           break;
         }

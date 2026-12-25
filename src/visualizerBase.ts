@@ -779,7 +779,10 @@ export class VisualizerBase implements IDataInfo {
       }
       this.ensureQuestionIsReady()
         .then(() => this.renderContentAsync(container))
-        .then(el => this.afterRender(el), error => this.handleLoadingError(container, error));
+        .then(el => {
+          this.afterRender(el);
+          this.updateLayoutAfterLoading();
+        }, error => this.handleLoadingError(container, error));
     }
   }
 
@@ -795,6 +798,14 @@ export class VisualizerBase implements IDataInfo {
     message.setAttribute("role", "alert");
     container.appendChild(message);
     this._isLoadingErrorShown = true;
+    this.updateLayoutAfterLoading();
+  }
+
+  // The layout has been calculated for the previous content or the loading indicator
+  private updateLayoutAfterLoading(): void {
+    if(this.dataProvider.dataFn) {
+      this.invokeOnUpdate();
+    }
   }
 
   protected destroyFooter(container: HTMLElement) {
@@ -944,7 +955,7 @@ export class VisualizerBase implements IDataInfo {
     } else {
       const updating = this.softUpdateContent();
       if(updating) {
-        updating.catch(error => this.handleLoadingError(this.contentContainer, error));
+        updating.then(() => this.updateLayoutAfterLoading(), error => this.handleLoadingError(this.contentContainer, error));
       }
     }
   }

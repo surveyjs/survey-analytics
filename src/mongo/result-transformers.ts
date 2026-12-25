@@ -18,23 +18,10 @@ function numberTransformationPipeline(result: Array<{ average: number, min: numb
     };
   }
   return {
-    data: [[result[0].average, result[0].min, result[0].max, result[0].count]],
+    data: [[Math.round(result[0].average * 100) / 100, result[0].min, result[0].max, result[0].count]],
     values: ["average", "min", "max", "count"]
   };
 }
-function histogramTransformationPipeline(result: Array<{ count: number, label: string }>) {
-  const res: number[] = [];
-  const values: string[] = [];
-  result.forEach(item => {
-    res.push(item.count);
-    values.push(item.label);
-  });
-  return {
-    data: [res],
-    values: values
-  };
-}
-
 function groupedTransformationPipeline(result: Array<{ _id: { series: any, value: any }, count: number }>) {
   const series: string[] = [];
   const values: string[] = [];
@@ -69,7 +56,10 @@ export const transformers = {
   "tagbox": choiceTransformationPipeline,
   "number": numberTransformationPipeline,
   "rating": numberTransformationPipeline,
-  "histogram": histogramTransformationPipeline,
+  "average": numberTransformationPipeline,
+  "selectBase": choiceTransformationPipeline,
+  "histogram": choiceTransformationPipeline,
+  "nps": choiceTransformationPipeline,
   "matrix": groupedTransformationPipeline,
   "pivot": groupedTransformationPipeline,
   "wordcloud": choiceTransformationPipeline

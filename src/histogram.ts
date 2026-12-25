@@ -150,8 +150,8 @@ export const intervalCalculators = {
 
 export class HistogramModel extends SelectBase {
   protected valueType: "date" | "number" | "enum" = "number";
-  protected _cachedValues: Array<{ original: any, continuous: number, row: any }> = undefined;
-  private _continuousData: { [series: string]: Array<{continuous: number, row: any}> } = undefined;
+  protected _cachedValues: Array<{ original: any, continuous: number, row?: any }> = undefined;
+  private _continuousData: { [series: string]: Array<{ continuous: number, row?: any, count?: number }> } = undefined;
   protected _cachedIntervals: Array<{ start: number, end: number, label: string }> = undefined;
   protected _intervalPrecision: number = 2;
   private showRunningTotalsBtn: HTMLElement = undefined;
@@ -320,6 +320,7 @@ export class HistogramModel extends SelectBase {
 
   protected getContinuousValues() {
     if(this._cachedValues === undefined) {
+      if(this.dataProvider.dataFn) return []; // Answers aren't loaded yet
       const series = this.getSeriesValues();
       if(series.length === 0) {
         series.push("");
@@ -526,6 +527,24 @@ export class HistogramModel extends SelectBase {
   protected getCalculatedValuesCore(): ICalculationResult {
     const continuousValues = this.getContinuousValues();
     return histogramStatisticsCalculator(this._continuousData, this.intervals, this, [this.aggregateDataName].filter(name => !!name));
+  }
+
+  // A server returns the count of each answer, and answers are grouped into intervals here
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    const values: Array<any> = externalData.values || [];
+    const isReadable = value => !isNaN(this.valueType === "date" ? Date.parse(value) : Number(value));
+    const isIntervalLabels = values.length === this.customIntervals?.length
+      && this.customIntervals.every(interval => values.indexOf(interval.label) !== -1);
+    if(this.valueType === "enum" || this.getSeriesValues().length > 0 || !values.some(isReadable) || isIntervalLabels) {
+      return super.convertFromExternalData(externalData);
+    }
+    const answers = values
+      .map((value, index) => ({ original: value, continuous: this.getContinuousValue(value), count: Number(externalData.data[0][index]) || 0 }))
+      .filter(answer => !isNaN(answer.continuous))
+      .sort((a, b) => a.continuous - b.continuous);
+    this._cachedValues = answers;
+    this._cachedIntervals = undefined;
+    return histogramStatisticsCalculator({ "": answers }, this.intervals, this);
   }
 
   public async getCalculatedValues(): Promise<ICalculationResult> {
