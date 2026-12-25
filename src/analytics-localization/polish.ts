@@ -197,6 +197,8 @@ export var plStrings = {
   noVisualizerForQuestion: "Ten typ pytania nie został jeszcze zwizualizowany",
   // "There are no results yet"
   noResults: "Nie ma jeszcze wyników",
+  // [Auto-translated] "Couldn't load the data. Please try again."
+  dataLoadingError: "Nie udało się załadować danych. Proszę spróbować ponownie.",
   // [Auto-translated] "No responses match your search or filters."
   noMatchingResponses: "Żadna odpowiedź nie odpowiada Twoim wyszukiwaniom ani filtrom.",
   // [Auto-translated] "No data to display"
