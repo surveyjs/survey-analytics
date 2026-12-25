@@ -172,6 +172,21 @@ test.each(changeNames.filter(name => name !== "destroy() and render()" && name !
   grid.locale = "";
 });
 
+test.each(sources)("%s data: replaced questions are disposed", async (_, createSource) => {
+  const grid = createGrid(createSource());
+  grid.render(document.createElement("div"));
+  await settle();
+  for(const name of changeNames.filter(name => name !== "destroy() and render()")) {
+    const questions = grid.gridSurvey.getAllQuestions();
+    getMatrix(grid.gridSurvey).visibleRows[0].showDetailPanel();
+    changes[name](grid);
+    expect([name, ...questions.map(question => question.isDisposed)]).toEqual([name, true, true]);
+    expect(grid.gridSurvey.getAllQuestions().map(question => question.isDisposed)).toEqual([false, false]);
+    await settle();
+  }
+  grid.locale = "";
+});
+
 test("a stored survey shows the change before the next access to gridSurvey", () => {
   const grid = createGrid();
   const survey = grid.gridSurvey;

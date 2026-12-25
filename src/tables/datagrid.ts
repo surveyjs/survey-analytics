@@ -196,7 +196,10 @@ export class DataGrid extends Table {
     }
     this.gridSurvey.locale = this._survey.locale;
     const page = this.gridSurvey.pages[0];
+    const oldQuestions = [...page.questions];
     page.fromJSON({ elements: this.getGridElements() });
+    // otherwise their handlers on the survey keep them in memory
+    oldQuestions.forEach(question => question.dispose());
     // survey-core does this for the pages of a new survey, but the page was empty then
     page.onFirstRendering();
     const matrix = this.matrix;
