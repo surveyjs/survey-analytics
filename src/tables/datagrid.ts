@@ -55,6 +55,8 @@ export class DataGrid extends Table {
   private lastRowId: number;
   // Made from the data loading function
   private functionSource: IDataSource;
+  // The latest read of all records: survey-core keeps the old records if it fails
+  private wholeRead: { error?: any };
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource | GetDataFn, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
     super(survey, <Array<any> | GetDataFn>data, { ...options, pageSize: options?.pageSize || 10 }, columnsData);
@@ -124,13 +126,35 @@ export class DataGrid extends Table {
   private connectServer(): void {
     const matrix = this.matrix;
     const source = wrapDataSource(this.server, response => this.processLoadedDataItem(response));
+    this.wholeRead = undefined;
     matrix.dataSource = {
       ...source,
       read: request => {
         this.forgetHiddenRecords(matrix);
-        return source.read(request);
+        // not 0 for a page, and for the count of the filter dialog
+        return request.take ? source.read(request) : this.readAll(() => source.read(request));
       },
     };
+  }
+
+  // Remembers why the answer can't be exported. A replaced read writes to its own object, which is not used
+  private readAll(read: () => any): any {
+    const outcome: { error?: any } = this.wholeRead = {};
+    const succeed = (answer: any) => {
+      outcome.error = getIncompleteError(answer);
+      return answer;
+    };
+    const fail = (error: any): never => {
+      // a promise can be rejected without a reason
+      outcome.error = error || new Error("DataGrid: the data source failed to read.");
+      throw error;
+    };
+    try {
+      const answer = read();
+      return typeof answer?.then === "function" ? answer.then(succeed, fail) : succeed(answer);
+    } catch(e) {
+      return fail(e);
+    }
   }
 
   // Created rows have their records, so only the records of the shown page are needed
@@ -552,7 +576,11 @@ export class DataGrid extends Table {
     const { paging, filtering, sorting } = server?.capabilities || {};
     // if the source can't do it, survey-core reads all records and filters and sorts them itself
     if(!paging || !!view.filter && !filtering || view.sort.length > 0 && !sorting) {
+      if(this.wholeRead?.error) {
+        matrix.refreshDataSource();
+      }
       await matrix.waitForQuestionIsReady();
+      if(this.wholeRead?.error) throw this.wholeRead.error;
       return matrix.getFilteredData();
     }
     // a data loading function needs a limit, this read tells the number of responses
@@ -560,11 +588,9 @@ export class DataGrid extends Table {
       await server.read({ skip: 0, take: 1, ...view });
     }
     const answer = await server.read({ skip: 0, take: 0, ...view });
-    const { records, total, hasMore }: IDataSourceReadResult = Array.isArray(answer) ? { records: answer } : answer;
-    // otherwise the file is incomplete and nobody notices it
-    if(total > records.length || total === undefined && hasMore) {
-      throw new Error(`DataGrid can't export all responses: read() with take: 0 returned only ${records.length} of them.`);
-    }
+    const error = getIncompleteError(answer);
+    if(error) throw error;
+    const records = Array.isArray(answer) ? answer : answer.records;
     return records.map(response => ({ [responseKey]: response }));
   }
 
@@ -588,6 +614,15 @@ export class DataGrid extends Table {
   public destroy(): void {
     DataGrid.unmountSurvey(this.gridContainer);
     super.destroy();
+  }
+}
+
+// For an answer to take: 0. Without this check the file is incomplete and nobody notices it
+function getIncompleteError(answer: Array<any> | IDataSourceReadResult): Error {
+  if(Array.isArray(answer)) return undefined;
+  const { records, total, hasMore } = answer;
+  if(total > records.length || total === undefined && hasMore) {
+    return new Error(`DataGrid can't export all responses: read() with take: 0 returned only ${records.length} of them.`);
   }
 }
 

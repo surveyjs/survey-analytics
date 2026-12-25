@@ -156,6 +156,55 @@ describe("server", () => {
     await expect(grid.getCsv()).rejects.toThrow("take: 0");
   });
 
+  // survey-core reads all records of these sources and keeps what it has if a read fails
+  describe("a source that is read whole", () => {
+    const page = () => ({ records: getData().slice(0, 2), total: 7 });
+    const createUnsorted = (whole: () => any) => {
+      const grid = createGrid(createSource(({ take }) => take ? page() : whole(), { paging: true }), { pageSize: 2 });
+      grid.sortByColumn("name", "asc");
+      return grid;
+    };
+
+    test.each<[string, () => DataGrid]>([
+      ["doesn't page", () => createGrid(createSource(() => Promise.reject("Failed"), {}), { pageSize: 2 })],
+      ["can't sort", () => createUnsorted(() => Promise.reject("Failed"))],
+    ])("a failed read rejects: the source %s", async (_, create) => {
+      const grid = create();
+      await expect(grid.getCsv()).rejects.toBe("Failed");
+      await expect(grid.getCsv()).rejects.toBe("Failed");
+    });
+
+    test.each<[string, () => DataGrid]>([
+      ["doesn't page", () => createGrid(createSource(() => Promise.resolve(page()), {}))],
+      ["can't sort", () => createUnsorted(() => Promise.resolve(page()))],
+      ["answers with hasMore", () => createGrid(createSource(() => ({ records: getData(), hasMore: true }), {}))],
+    ])("an incomplete read rejects: the source %s", async (_, create) => {
+      await expect(create().getCsv()).rejects.toThrow("take: 0");
+    });
+
+    test("the data is read again after a failed read", async () => {
+      let isBroken = true;
+      const grid = createUnsorted(() => isBroken ? Promise.reject("Failed") : Promise.resolve(getData()));
+      await expect(grid.getCsv()).rejects.toBe("Failed");
+      isBroken = false;
+      expect(await firstCells(grid)).toEqual([...names].sort());
+    });
+
+    test("a late failure of a replaced read is ignored", async () => {
+      let fail: (error: any) => void;
+      const source = createSource(() => new Promise((_, reject) => { fail = reject; }), {});
+      const grid = createGrid(source);
+      grid.gridSurvey;
+      const failFirst = fail;
+      source.read.mockImplementation(() => Promise.resolve(getData()));
+      grid.refresh(true);
+      failFirst("Late");
+      await settle();
+      expect(await firstCells(grid)).toEqual(names);
+      expect(source.read).toHaveBeenCalledTimes(2);
+    });
+  });
+
   test("an array answer is exported", async () => {
     const grid = createGrid(createSource(() => getData()));
     expect(await firstCells(grid)).toEqual(names);
