@@ -9,12 +9,12 @@ This is **SurveyJS Dashboard** (`survey-analytics`) — the result-visualization
 Unlike survey-library/survey-creator, this is a **single package** (not a monorepo). Source is under `src/`, build output goes to `build/`.
 
 - `src/` — all TypeScript and SCSS.
-- `src/entries/` — the bundle entry points (public API surfaces): `summary.ts`, `summary.core.ts` (visualizers without the heavy chart deps), `tabulator.ts` / `tabulator-es.ts` / `tabulator-umd.ts` (the data-table add-on), `mongo.ts` (server-side aggregation).
+- `src/entries/` — the bundle entry points (public API surfaces): `summary.ts`, `summary.core.ts` (visualizers without the heavy chart deps), `tabulator.ts` / `tabulator-es.ts` / `tabulator-umd.ts` (the data-table add-on), `datagrid.ts` / `datagrid.fontless.ts` (the data table built on survey-core), `mongo.ts` (server-side aggregation).
 - `tests/` — Vitest unit tests; `e2e/` — Playwright specs with screenshot snapshots; `examples/` — runnable demo pages.
 
-### Dependency on survey-core
+### Dependency on survey-core and survey-js-ui
 
-`package.json` declares `"survey-core": "../survey-library/packages/survey-core/build"`, so `npm install` copies survey-core from that **local build folder**. **survey-core must be built in the survey-library repo before installing/building here**, and after changing survey-core you must rebuild it there and re-install (or refresh) the copy. Key third-party runtime deps: **chart.js** (the default chart engine, plus **chartjs-plugin-datalabels**), **plotly.js-dist-min** and **apexcharts** (alternative engines), **tabulator-tables** (data tables), **muuri** (drag/resize dashboard grid layout), **mongodb** (server-side aggregation).
+`package.json` declares `"survey-core": "../survey-library/packages/survey-core/build"`, so `npm install` copies survey-core from that **local build folder**. **survey-core must be built in the survey-library repo before installing/building here**, and after changing survey-core you must rebuild it there and re-install (or refresh) the copy. The `datagrid` bundle also needs **survey-js-ui**, wired the same way (`../survey-library/packages/survey-js-ui/build`), so build it in survey-library too. Key third-party runtime deps: **chart.js** (the default chart engine, plus **chartjs-plugin-datalabels**), **plotly.js-dist-min** and **apexcharts** (alternative engines), **tabulator-tables** (data tables), **muuri** (drag/resize dashboard grid layout), **mongodb** (server-side aggregation).
 
 ## Build
 
@@ -26,7 +26,7 @@ npm run build:prod     # UMD prod bundle
 npm run watch:dev      # rollup -w for development
 ```
 
-`build:types` runs several `tsc` passes (`tsconfig.summary*.json`, `tsconfig.tabulator.json`, `tsconfig.types.mongo.json`) and appends the matching entry re-export to each `.d.ts`. Styles are SCSS (`src/*.scss`, e.g. `visualizerBase.scss`, `nps.scss`, `statistics-table.scss`).
+`build:types` runs several `tsc` passes (`tsconfig.summary*.json`, `tsconfig.tabulator.json`, `tsconfig.types.datagrid.json`, `tsconfig.types.mongo.json`) and appends the matching entry re-export to each `.d.ts`. Styles are SCSS (`src/*.scss`, e.g. `visualizerBase.scss`, `nps.scss`, `statistics-table.scss`).
 
 ## Lint
 
@@ -86,6 +86,7 @@ The pipeline is: **a question type → a visualizer that knows how to aggregate 
 ### Rendering back-ends
 - `src/plotly/` — wrappers over plotly.js; this is the default chart renderer. `alternativeVizualizersWrapper.ts` lets a single question expose multiple chart choices.
 - `src/tables/` — the data-table view: `table.ts` is the base, `tabulator.ts` integrates **tabulator-tables**, `columnbuilder.ts`/`columns.ts` build the columns, `extensions/` adds features. Shipped as a separate `tabulator` bundle.
+- `src/tables/datagrid*.ts` — `DataGrid`, a data-table view on a survey-core dynamic matrix, rendered by **survey-js-ui**. `datagrid.ts` is the `Table` subclass that builds the grid survey, `datagrid-columns.ts` maps table columns to matrix columns, `datagrid-data.ts` makes records from responses, `datagrid-legacy-data.ts` adapts Tabulator-style data loading functions, `datagrid-csv.ts` is the CSV export, `datagrid-adapters.ts` and `datagrid-extensions.ts` connect table extensions and menus. Shipped as a separate `datagrid` bundle.
 
 ### Server-side aggregation (`src/mongo/`)
 `mongo/` builds MongoDB aggregation **pipelines** (`pipelines.ts`) so large datasets can be summarized in the database instead of the browser; `result-transformers.ts` maps the DB output back into the shape visualizers expect. This bundle (`entries/mongo.ts`) runs in Node, not the browser.
