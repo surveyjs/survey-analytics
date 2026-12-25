@@ -3,8 +3,8 @@ import { placeEmbeddedLicenseBannerLast } from "../utils";
 import { DocumentHelper } from "../utils/documentHelper";
 import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
 import { DataGridRow, getExtensionActions, getVisibleExtensions, warnAboutColumnExtensions } from "./datagrid-adapters";
-import { getGridColumns, IGridColumn, isDetailByDefault } from "./datagrid-columns";
-import { createRecord, gridTextsKey, rowIdKey } from "./datagrid-data";
+import { getGridColumns, IGridColumn, isDetailByDefault, isTextColumn } from "./datagrid-columns";
+import { createRecord, gridTextsKey, rowIdKey, wrapDataSource } from "./datagrid-data";
 import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
 import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
@@ -41,8 +41,8 @@ export class DataGrid extends Table {
   private isRebuildLocked: boolean;
   // Rows by ids. They are kept while the records exist, so that a row stays selected when another page is shown
   private rowsById: Map<number, DataGridRow>;
-  // Display texts by row ids and column names, as in the rows of Tabulator
-  private textsById: Map<number, any>;
+  // Records by row ids. Texts are display texts by column names, as in the rows of Tabulator
+  private loadedById: Map<number, { record: any, texts: any }>;
   private lastRowId: number;
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
@@ -54,6 +54,9 @@ export class DataGrid extends Table {
     if(!this.gridSurveyValue) {
       this.gridSurveyValue = this.createGridSurvey();
       this.restoreViewState();
+      if(this.server) {
+        this.connectServer();
+      }
       // attached after the restore, so that it is not reported as a change
       this.watchViewState();
     }
@@ -78,10 +81,9 @@ export class DataGrid extends Table {
       this.updateColumnsFromData(this._columnsData);
     }
     this.gridColumns = getGridColumns(this._columns, this._survey, this.options);
-    this.textsById = new Map();
+    this.loadedById = new Map();
     super.initTableData(data);
-    this.rowsById?.forEach(row => row.destroy());
-    this.rowsById = new Map();
+    this.clearRows();
     this.resetGridSurvey();
   }
 
@@ -90,15 +92,47 @@ export class DataGrid extends Table {
     const record = createRecord(item, texts, this.gridColumns);
     this.lastRowId = (this.lastRowId || 0) + 1;
     record[rowIdKey] = this.lastRowId;
-    this.textsById.set(this.lastRowId, texts);
+    this.loadedById.set(this.lastRowId, { record, texts });
     if(this.options.onGetQuestionValue) {
       record[gridTextsKey] = this.getChangedTexts(item, texts);
     }
     return record;
   }
 
-  public getDisplayTexts(rowId: number): any {
-    return this.textsById.get(rowId);
+  public getLoadedRecord(rowId: number): { record: any, texts: any } {
+    return this.loadedById.get(rowId);
+  }
+
+  private get server(): IDataSource {
+    const data: any = this.data;
+    return typeof data === "object" && !Array.isArray(data) && typeof data?.read === "function" ? data : undefined;
+  }
+
+  private connectServer(): void {
+    const matrix = this.matrix;
+    const source = wrapDataSource(this.server, response => this.processLoadedDataItem(response));
+    matrix.dataSource = {
+      ...source,
+      read: request => {
+        this.forgetHiddenRecords(matrix);
+        return source.read(request);
+      },
+    };
+  }
+
+  // Created rows have their records, so only the records of the shown page are needed
+  private forgetHiddenRecords(matrix: QuestionMatrixDynamicModel): void {
+    const shownIds = new Set((matrix.value || []).map((record: any) => record[rowIdKey]));
+    this.loadedById.forEach((_, id) => {
+      if(!shownIds.has(id)) {
+        this.loadedById.delete(id);
+      }
+    });
+  }
+
+  // The server doesn't know the texts, so it can't sort or filter by them
+  private canQuery(field: string): boolean {
+    return !this.server || this.gridColumns.some(gridColumn => gridColumn.field === field && !isTextColumn(gridColumn));
   }
 
   // Texts changed by onGetQuestionValue, by names of matrix columns
@@ -119,7 +153,9 @@ export class DataGrid extends Table {
     const gridColumns = [...this.gridColumns].sort((a, b) => this._columns.indexOf(a.column) - this._columns.indexOf(b.column));
     const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
     const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
-    const detailElements = details.map(({ detail }) => detail);
+    // survey-core doesn't sort or filter by an expression question. Without an expression it shows the value as it is
+    const detailElements = details.map(({ path, cell, detail }) =>
+      path || this.canQuery(cell.name) ? detail : { ...detail, type: "expression" });
     const hasDetails = getVisibleExtensions("row").some(({ name }) => name === "details");
     if(!detailElements.length && getVisibleExtensions("details").length > 0) {
       // survey-core shows the actions of a detail panel only if there is a question in it
@@ -138,6 +174,7 @@ export class DataGrid extends Table {
           targetQuestion: "grid",
           // not by name: the developer can replace the built-in search with an own "filter" extension
           showSearchBar: getVisibleExtensions("header").indexOf(searchExtension) > -1,
+          ...(this.server && { fields: [...columns, ...details].map(({ cell }) => ({ name: cell.name })).filter(({ name }) => this.canQuery(name)) }),
         },
         {
           type: "matrixdynamic",
@@ -150,7 +187,7 @@ export class DataGrid extends Table {
           maxSortLevel: 3,
           alternateRows: true,
           pageSize: this.isPagingEnabled ? this.currentPageSize : 0,
-          columns: columns.map(({ column, cell }) => ({ ...cell, width: getCssWidth(column.width) })),
+          columns: columns.map(({ column, cell }) => ({ ...cell, width: getCssWidth(column.width), allowSort: this.canQuery(cell.name) })),
           detailElements,
           detailPanelMode: detailElements.length > 0 && hasDetails ? "underRow" : "none",
         },
@@ -177,7 +214,10 @@ export class DataGrid extends Table {
       }
     });
     this.addExtensions(survey, matrix);
-    matrix.dataSource = { read: () => this.tableData };
+    matrix.dataSource = this.server ?
+      // never answers: sort, filters and page are restored first, and then the server gets one request
+      { capabilities: this.server.capabilities, read: () => new Promise(() => {}) } :
+      { read: () => this.tableData };
     return survey;
   }
 
@@ -215,18 +255,29 @@ export class DataGrid extends Table {
     return this.rowsById.get(id);
   }
 
-  // The rows shown since the data was loaded, on all pages
+  private clearRows(): void {
+    this.rowsById?.forEach(row => row.destroy());
+    this.rowsById = new Map();
+  }
+
+  // The rows shown since the data was loaded, on all pages. A server page has new rows each time it is read
   public getCreatedRows(): Array<TableRow> {
     this.matrix.visibleRows.forEach(row => this.getRow(row));
     return Array.from(this.rowsById.values());
   }
 
   public removeRow(row: DataGridRow): void {
-    const index = this.tableData.indexOf(row.record);
-    if(index < 0) return;
-    this.tableData.splice(index, 1);
-    this.rowsById.delete(row.record[rowIdKey]);
-    this.matrix.refreshDataSource();
+    const id = row.record[rowIdKey];
+    if(this.rowsById.get(id) !== row) return;
+    this.rowsById.delete(id);
+    if(this.server) {
+      // only hidden, until the server sends the response again
+      const condition = `{row.${rowIdKey}} <> ${id}`;
+      this.matrix.rowsVisibleIf = [this.matrix.rowsVisibleIf, condition].filter(item => !!item).join(" and ");
+    } else {
+      this.tableData.splice(this.tableData.indexOf(row.record), 1);
+      this.matrix.refreshDataSource();
+    }
     super.removeRow(row);
   }
 
@@ -243,6 +294,11 @@ export class DataGrid extends Table {
       columnFilter: this.matrix.filterExpression,
       pageIndex: this.matrix.pageIndex,
     };
+    if(this.server) {
+      // the page is read again, a late answer to the old request is ignored
+      this.matrix.dataSource = undefined;
+      this.clearRows();
+    }
     this.gridSurveyValue = undefined;
   }
 
@@ -251,7 +307,7 @@ export class DataGrid extends Table {
     const { sort = [], filter = {}, columnFilter = "", pageIndex = 0 } = this.viewState;
     this.filter.uiState = filter;
     this.matrix.filterExpression = columnFilter;
-    this.matrix.sortCriteria = sort;
+    this.matrix.sortCriteria = sort.filter(({ field }) => this.canQuery(field));
     this.matrix.pageIndex = pageIndex;
   }
 
@@ -313,7 +369,7 @@ export class DataGrid extends Table {
   }
 
   public resetState(): void {
-    this.gridSurveyValue = undefined;
+    this.resetGridSurvey();
     this.viewState = undefined;
     super.resetState();
   }
@@ -392,13 +448,17 @@ export class DataGrid extends Table {
   }
 
   public applyColumnFilter(columnName: string, value: string): void {
+    const field = this.getField(columnName);
+    if(!this.canQuery(field)) return;
     // as survey-core does it: only quotes have an escape, and a string can't end with a backslash
     const escaped = (value || "").replace(/\\+$/, "").replace(/(['"])/g, "\\$1");
-    this.matrix.filterExpression = escaped ? `{${this.getField(columnName)}} contains '${escaped}'` : "";
+    this.matrix.filterExpression = escaped ? `{${field}} contains '${escaped}'` : "";
   }
 
   public sortByColumn(columnName: string, direction: string): void {
-    this.matrix.sortCriteria = [{ field: this.getField(columnName), direction: <"asc" | "desc">direction }];
+    const field = this.getField(columnName);
+    if(!this.canQuery(field)) return;
+    this.matrix.sortCriteria = [{ field, direction: <"asc" | "desc">direction }];
   }
 
   // The record field to filter and sort by: the text of a column that is not shown with its value

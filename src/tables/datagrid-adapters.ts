@@ -62,8 +62,9 @@ export class DataGridRow extends TableRow {
   constructor(private grid: DataGrid, matrixRow: MatrixDropdownRowModelBase) {
     super(grid, undefined, undefined);
     const id = matrixRow.getValue(rowIdKey);
-    this.record = grid.getTableData().find(record => record[rowIdKey] === id);
-    this.rowData = { ...grid.getDisplayTexts(id), [responseKey]: this.record[responseKey] };
+    const { record, texts } = grid.getLoadedRecord(id);
+    this.record = record;
+    this.rowData = { ...texts, [responseKey]: record[responseKey] };
   }
 
   private get matrix(): QuestionMatrixDynamicModel {

@@ -49,6 +49,11 @@ export function getValueByPath(response: any, path: Array<string>): any {
   return path.reduce((value, key) => !!value && typeof value === "object" ? value[key] : undefined, response);
 }
 
+// The table shows a text made in the browser, not the value from the response
+export function isTextColumn({ path, field, cell }: IGridColumn): boolean {
+  return !path || cell.name !== field;
+}
+
 export function isDetailByDefault(column: IColumn): boolean {
   return !(column instanceof CommentColumn) && detailTypes.indexOf(getColumnQuestion(column)?.getType()) > -1;
 }
