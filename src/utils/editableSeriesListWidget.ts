@@ -3,6 +3,7 @@ import { IDropdownItemOption } from "./dropdownBase";
 import { localization } from "../localizationManager";
 import { IAxisDescription, SeriesAggregation } from "../axisDescription";
 import { createDropdown } from "./dropdownWidget";
+import { getAggregationItems } from "../aggregation";
 
 import "./editableSeriesListWidget.scss";
 
@@ -15,6 +16,7 @@ export interface IEditableSeriesListOptions {
   title: string;
   items: Array<IAxisDescription>;
   getOptions: () => Array<IDropdownItemOption>;
+  getAggregationOptions?: (current: SeriesAggregation) => Array<IDropdownItemOption>;
   onChange: (items: IAxisDescription[]) => void;
   maxSeriesCount?: number;
   getItemExtraButtons?: () => (item: IAxisDescription, index: number) => IEditableSeriesListItemAction[];
@@ -26,11 +28,7 @@ const removeText = localization.getString("seriesListRemove");
 const addText = localization.getString("seriesListAdd");
 
 function getDefaultAggregationOptions(): Array<IDropdownItemOption> {
-  return [
-    { value: "count", text: localization.getString("aggregationCount") },
-    { value: "sum", text: localization.getString("aggregationSum") },
-    // { value: "average", text: localization.getString("aggregationAverage") },
-  ];
+  return getAggregationItems(["count", "sum"], {});
 }
 
 function getDefaultItem(): IAxisDescription {
@@ -42,7 +40,6 @@ export class EditableSeriesListWidget {
   private root: HTMLDivElement;
   private listContainer: HTMLDivElement;
   private items: IAxisDescription[];
-  private aggregationOptions = getDefaultAggregationOptions();
 
   constructor(private options: IEditableSeriesListOptions) {
     let list = options.items && options.items.length > 0
@@ -174,7 +171,7 @@ export class EditableSeriesListWidget {
     valueDropdownWrapper.appendChild(valueNameDropdown);
 
     const aggregationDropdown = createDropdown({
-      options: this.aggregationOptions,
+      options: this.options.getAggregationOptions?.(item.aggregation) || getDefaultAggregationOptions(),
       isSelected: (opt) => item.aggregation === opt.value,
       handler: (value) => this.setItemAt(index, { aggregation: (value || "count") as SeriesAggregation }),
     });

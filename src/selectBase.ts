@@ -1,4 +1,4 @@
-import { Question, QuestionSelectBase, ItemValue, Event, QuestionRatingModel, SurveyModel } from "survey-core";
+import { Question, QuestionBooleanModel, QuestionSelectBase, ItemValue, Event, QuestionRatingModel, SurveyModel } from "survey-core";
 import { IAnswersData, ICalculationResult, VisualizerBase } from "./visualizerBase";
 import { localization } from "./localizationManager";
 import { DataHelper } from "./utils/index";
@@ -720,6 +720,10 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
   }
 
   valuesSource(): Array<ItemValue> {
+    if(this.question?.getType?.() === "boolean") {
+      const { valueTrue, valueFalse, locLabelTrue, locLabelFalse } = <QuestionBooleanModel>this.question;
+      return [new ItemValue(valueTrue ?? true, locLabelTrue.textOrHtml), new ItemValue(valueFalse ?? false, locLabelFalse.textOrHtml)];
+    }
     let question = <QuestionSelectBase>this.question;
     if(!!question.choicesFromQuestion && !!question.survey) {
       question = <QuestionSelectBase>question.survey.getQuestionByName(question.choicesFromQuestion);

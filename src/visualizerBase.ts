@@ -780,9 +780,24 @@ export class VisualizerBase implements IDataInfo {
       this.ensureQuestionIsReady()
         .then(() => this.renderContentAsync(container))
         .then(el => {
+          this.renderSummaryName(container);
           this.afterRender(el);
           this.updateLayoutAfterLoading();
         }, error => this.handleLoadingError(container, error));
+    }
+  }
+
+  // The name to display under a chart if nothing else tells users what its numbers mean
+  protected getSummaryName(): string {
+    return "";
+  }
+
+  private renderSummaryName(container: HTMLElement): void {
+    const className = "sa-visualizer__summary-name";
+    container?.querySelector("." + className)?.remove();
+    const name = this.getSummaryName();
+    if(name && container) {
+      container.appendChild(DocumentHelper.createElement("div", className, { textContent: name }));
     }
   }
 

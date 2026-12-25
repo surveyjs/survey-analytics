@@ -6,6 +6,7 @@ import { DataHelper } from "../utils";
 import { NumberModel } from "../number";
 import { DashboardTheme } from "../theme";
 import { isAllZeros, reverseAll, formatLargeNumber, getFormattedValueTicks } from "../utils/utils";
+import { getGaugeScale } from "../aggregation";
 
 export interface PlotlyOptions {
   traces: Array<any>;
@@ -765,6 +766,7 @@ export class PlotlySetup {
       maxValue = rateValues[rateValues.length - 1].value;
       minValue = rateValues[0].value;
     }
+    [minValue, maxValue] = getGaugeScale(model.displayValueName, value, minValue, maxValue);
 
     const colors = model.generateColors(
       maxValue,

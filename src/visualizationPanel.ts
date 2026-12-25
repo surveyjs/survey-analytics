@@ -8,6 +8,7 @@ import { IVisualizerPanelElement, IState, IPermission } from "./config";
 import { FilterInfo } from "./filterInfo";
 import { LayoutEngine } from "./layout-engine";
 import { DataProvider, GetResponseCountFn } from "./dataProvider";
+import { AggregationType } from "./query/query";
 import { svgTemplate } from "./svgbundle";
 import { VisualizationManager } from "./visualizationManager";
 import { ElementVisibilityAction } from "./utils/elementVisibilityAction";
@@ -111,6 +112,9 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
   dataProvider?: DataProvider;
   // Returns the number of filtered responses if data is a function that loads summaries from a server
   getResponseCount?: GetResponseCountFn;
+  // Users can select summaries, such as the median, in gauges, bullet charts, cards, and pivot charts
+  allowChangeAggregation?: boolean;
+  availableAggregations?: Array<AggregationType>;
   /**
    * Enables users to hide individual dashboard items. Adds a **Hide** button to each item.
    *

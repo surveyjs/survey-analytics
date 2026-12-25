@@ -97,6 +97,11 @@ export class ResponseCountVisualizer extends CardVisualizer {
   ) {
     super(question, data, options, type || "responsecount");
     this.displayValueName = "count";
+    this.unregisterToolbarItem("changeAggregation");
+  }
+
+  protected getSummaryName(): string {
+    return "";
   }
 
   protected getTitle(question: Question): string {

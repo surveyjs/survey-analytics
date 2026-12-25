@@ -6,6 +6,7 @@ import { NumberModel } from "../number";
 import { DashboardTheme } from "../theme";
 import { isAllZeros, reverseAll, formatLargeNumber } from "../utils/utils";
 import { localization } from "../localizationManager";
+import { getGaugeScale } from "../aggregation";
 
 import "./styles.scss";
 
@@ -1053,6 +1054,7 @@ export class ApexChartsSetup {
       maxValue = rateValues[rateValues.length - 1].value;
       minValue = rateValues[0].value;
     }
+    [minValue, maxValue] = getGaugeScale(model.displayValueName, value, minValue, maxValue);
 
     if(NumberModel.showAsPercentage) {
       value = DataHelper.toPercentage(value, maxValue);
@@ -1142,6 +1144,7 @@ export class ApexChartsSetup {
       maxValue = rateValues[rateValues.length - 1].value;
       minValue = rateValues[0].value;
     }
+    [minValue, maxValue] = getGaugeScale(model.displayValueName, value, minValue, maxValue);
 
     if(NumberModel.showAsPercentage) {
       value = DataHelper.toPercentage(value, maxValue);
