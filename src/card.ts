@@ -100,6 +100,10 @@ export class ResponseCountVisualizer extends CardVisualizer {
     this.unregisterToolbarItem("changeAggregation");
   }
 
+  protected get supportsSampleSize(): boolean {
+    return false;
+  }
+
   protected getSummaryName(): string {
     return "";
   }

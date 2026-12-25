@@ -14,6 +14,22 @@
 .sa-visualizer__toolbar {
 }
 
+.sa-visualizer__sample-size {
+  @include sjs2--typography--default;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sjs2-spacing-x200, 16px);
+  color: var(--sjs2-color-fg-basic-secondary);
+
+  &:not(:empty) {
+    margin-bottom: var(--sjs2-spacing-x200, 16px);
+  }
+}
+
+.sa-visualizer__sample-size-note {
+  @include sjs2--typography--default-strong;
+}
+
 .sa-visualizer__header {
   @include sjs2--typography--default;
 }
