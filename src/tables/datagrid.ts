@@ -19,6 +19,13 @@ export interface IDataGridState extends ITableState {
   view?: "datagrid";
 }
 
+interface IViewState {
+  sort?: Array<any>;
+  filter?: any;
+  columnFilter?: string;
+  pageIndex?: number;
+}
+
 // The search box and the details button are parts of the grid itself. These extensions have no actions,
 // they are registered so that the parts can be removed by name, as in Tabulator
 export const searchExtension: ITableExtension = { location: "header", name: "filter", visibleIndex: 1, getAction: () => null };
@@ -34,8 +41,8 @@ export class DataGrid extends Table {
 
   private gridColumns: Array<IGridColumn>;
   private gridSurveyValue: SurveyModel;
-  // Sort, filters and page to restore in the next grid survey
-  private viewState: { sort?: Array<any>, filter?: any, columnFilter?: string, pageIndex?: number };
+  // Sort, filters and page that the matrix and the filter don't have yet
+  private viewState: IViewState;
   private appliedTheme: ITheme;
   private gridContainer: HTMLElement;
   private isRebuildLocked: boolean;
@@ -53,12 +60,7 @@ export class DataGrid extends Table {
   public get gridSurvey(): SurveyModel {
     if(!this.gridSurveyValue) {
       this.gridSurveyValue = this.createGridSurvey();
-      this.restoreViewState();
-      if(this.server) {
-        this.connectServer();
-      }
-      // attached after the restore, so that it is not reported as a change
-      this.watchViewState();
+      this.fillGridSurvey();
     }
     return this.gridSurveyValue;
   }
@@ -84,7 +86,6 @@ export class DataGrid extends Table {
     this.loadedById = new Map();
     super.initTableData(data);
     this.clearRows();
-    this.resetGridSurvey();
   }
 
   protected processLoadedDataItem(item: any): any {
@@ -148,52 +149,15 @@ export class DataGrid extends Table {
     return res;
   }
 
+  // Created once, so that the developer's event handlers and properties stay. See fillGridSurvey
   private createGridSurvey(): SurveyModel {
-    // columns can be moved after the records are created
-    const gridColumns = [...this.gridColumns].sort((a, b) => this._columns.indexOf(a.column) - this._columns.indexOf(b.column));
-    const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
-    const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
-    // survey-core doesn't sort or filter by an expression question. Without an expression it shows the value as it is
-    const detailElements = details.map(({ path, cell, detail }) =>
-      path || this.canQuery(cell.name) ? detail : { ...detail, type: "expression" });
-    const hasDetails = getVisibleExtensions("row").some(({ name }) => name === "details");
-    if(!detailElements.length && getVisibleExtensions("details").length > 0) {
-      // survey-core shows the actions of a detail panel only if there is a question in it
-      detailElements.push({ type: "html", name: "surveyEmptyDetails" });
-    }
     const survey = new SurveyModel({
       showNavigationButtons: false,
       showCompletedPage: false,
       width: "100%",
       readOnlyMode: "view",
-      elements: [
-        {
-          type: "filter",
-          name: "filter",
-          titleLocation: "hidden",
-          targetQuestion: "grid",
-          // not by name: the developer can replace the built-in search with an own "filter" extension
-          showSearchBar: getVisibleExtensions("header").indexOf(searchExtension) > -1,
-          ...(this.server && { fields: [...columns, ...details].map(({ cell }) => ({ name: cell.name })).filter(({ name }) => this.canQuery(name)) }),
-        },
-        {
-          type: "matrixdynamic",
-          name: "grid",
-          titleLocation: "top",
-          rowCount: 0,
-          allowAddRows: false,
-          allowRemoveRows: false,
-          allowSort: true,
-          maxSortLevel: 3,
-          alternateRows: true,
-          pageSize: this.isPagingEnabled ? this.currentPageSize : 0,
-          columns: columns.map(({ column, cell }) => ({ ...cell, width: getCssWidth(column.width), allowSort: this.canQuery(cell.name) })),
-          detailElements,
-          detailPanelMode: detailElements.length > 0 && hasDetails ? "underRow" : "none",
-        },
-      ],
+      pages: [{ name: "page1" }],
     });
-    survey.locale = this._survey.locale;
     if(this.options.onGetQuestionValue) {
       survey.onGetQuestionDisplayValue.add((_, options) => {
         // the data of a cell question is its matrix row
@@ -206,45 +170,118 @@ export class DataGrid extends Table {
     if(this.appliedTheme) {
       survey.applyTheme(this.appliedTheme);
     }
-    const matrix = <QuestionMatrixDynamicModel>survey.getQuestionByName("grid");
     survey.onUpdateQuestionCssClasses.add((_, { question, cssClasses }) => {
-      if(question === matrix) {
+      if(question === this.matrix) {
         // the title has the menus, its text is only for screen readers
         cssClasses.title += " sa-datagrid__title";
       }
     });
-    this.addExtensions(survey, matrix);
+    survey.onUIStateChanged.add((_, options) => {
+      if(options.changedProperty === "filter") {
+        this.stateChanged();
+      }
+    });
+    this.addExtensions(survey);
+    return survey;
+  }
+
+  // Creates the filter and the matrix again. The survey itself is not loaded again, this would reset its regionalFormat
+  private fillGridSurvey(): void {
+    const { sort = [], filter = {}, columnFilter = "", pageIndex = 0 } = this.getViewState();
+    this.viewState = undefined;
+    if(this.server && this.matrix) {
+      // the page is read again, a late answer to the old request is ignored
+      this.matrix.dataSource = undefined;
+      this.clearRows();
+    }
+    this.gridSurvey.locale = this._survey.locale;
+    const page = this.gridSurvey.pages[0];
+    page.fromJSON({ elements: this.getGridElements() });
+    // survey-core does this for the pages of a new survey, but the page was empty then
+    page.onFirstRendering();
+    const matrix = this.matrix;
     matrix.dataSource = this.server ?
       // never answers: sort, filters and page are restored first, and then the server gets one request
       { capabilities: this.server.capabilities, read: () => new Promise(() => {}) } :
       { read: () => this.tableData };
-    return survey;
+    this.filter.uiState = filter;
+    matrix.filterExpression = columnFilter;
+    // a field without a column can be known to the server, a text can't
+    const textFields = this.server ? this.gridColumns.filter(isTextColumn).map(({ cell }) => cell.name) : [];
+    matrix.sortCriteria = sort.filter(({ field }) => textFields.indexOf(field) < 0);
+    matrix.pageIndex = pageIndex;
+    if(this.server) {
+      this.connectServer();
+    }
+    // attached after the restore, so that it is not reported as a change
+    matrix.registerFunctionOnPropertyValueChanged("sortCriteria", () => this.stateChanged());
+    warnAboutColumnExtensions();
   }
 
-  private addExtensions(survey: SurveyModel, matrix: QuestionMatrixDynamicModel): void {
+  private getGridElements(): Array<any> {
+    // columns can be moved after the records are created
+    const gridColumns = [...this.gridColumns].sort((a, b) => this._columns.indexOf(a.column) - this._columns.indexOf(b.column));
+    const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
+    const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
+    // survey-core doesn't sort or filter by an expression question. Without an expression it shows the value as it is
+    const detailElements = details.map(({ path, cell, detail }) =>
+      path || this.canQuery(cell.name) ? detail : { ...detail, type: "expression" });
+    const hasDetails = getVisibleExtensions("row").some(({ name }) => name === "details");
+    if(!detailElements.length && getVisibleExtensions("details").length > 0) {
+      // survey-core shows the actions of a detail panel only if there is a question in it
+      detailElements.push({ type: "html", name: "surveyEmptyDetails" });
+    }
+    return [
+      {
+        type: "filter",
+        name: "filter",
+        titleLocation: "hidden",
+        targetQuestion: "grid",
+        // not by name: the developer can replace the built-in search with an own "filter" extension
+        showSearchBar: getVisibleExtensions("header").indexOf(searchExtension) > -1,
+        ...(this.server && { fields: [...columns, ...details].map(({ cell }) => ({ name: cell.name })).filter(({ name }) => this.canQuery(name)) }),
+      },
+      {
+        type: "matrixdynamic",
+        name: "grid",
+        titleLocation: "top",
+        rowCount: 0,
+        allowAddRows: false,
+        allowRemoveRows: false,
+        allowSort: true,
+        maxSortLevel: 3,
+        alternateRows: true,
+        pageSize: this.isPagingEnabled ? this.currentPageSize : 0,
+        columns: columns.map(({ column, cell }) => ({ ...cell, width: getCssWidth(column.width), allowSort: this.canQuery(cell.name) })),
+        detailElements,
+        detailPanelMode: detailElements.length > 0 && hasDetails ? "underRow" : "none",
+      },
+    ];
+  }
+
+  private addExtensions(survey: SurveyModel): void {
     survey.onGetQuestionTitleActions.add((_, { question, actions }) => {
-      if(question === matrix) {
+      if(question === this.matrix) {
         actions.push(...getExtensionActions(this, "header"), ...getExtensionActions(this, "footer"));
       }
     });
     survey.onGetMatrixRowActions.add((_, { question, row, actions }) => {
-      if(question === matrix) {
+      if(question === this.matrix) {
         actions.push(...getExtensionActions(this, "row", { row: this.getRow(row) }));
       }
     });
     survey.onGetPanelFooterActions.add((_, { panel, actions }) => {
-      const row = matrix.visibleRows.find(row => row.detailPanel === panel);
+      const row = this.matrix.visibleRows.find(row => row.detailPanel === panel);
       if(row) {
         actions.push(...getExtensionActions(this, "details", { row: this.getRow(row) }));
       }
     });
     survey.onMatrixDetailPanelVisibleChanged.add((_, { question, row, visible }) => {
-      if(question === matrix) {
+      if(question === this.matrix) {
         const tableRow = this.getRow(row);
         tableRow.onToggleDetails.fire(tableRow, { isExpanded: visible });
       }
     });
-    warnAboutColumnExtensions();
   }
 
   private getRow(matrixRow: MatrixDropdownRowModelBase): DataGridRow {
@@ -285,39 +322,15 @@ export class DataGrid extends Table {
     return this.options.paginationEnabled !== false;
   }
 
-  // The next access to gridSurvey creates it again
-  private resetGridSurvey(): void {
-    if(!this.gridSurveyValue) return;
-    this.viewState = {
-      sort: this.matrix.sortCriteria.map(({ field, direction }) => ({ field, direction })),
+  private getViewState(): IViewState {
+    const matrix = this.gridSurveyValue && this.matrix;
+    if(this.viewState || !matrix) return this.viewState || {};
+    return {
+      sort: matrix.sortCriteria.map(({ field, direction }) => ({ field, direction })),
       filter: this.filter.uiState,
-      columnFilter: this.matrix.filterExpression,
-      pageIndex: this.matrix.pageIndex,
+      columnFilter: matrix.filterExpression,
+      pageIndex: matrix.pageIndex,
     };
-    if(this.server) {
-      // the page is read again, a late answer to the old request is ignored
-      this.matrix.dataSource = undefined;
-      this.clearRows();
-    }
-    this.gridSurveyValue = undefined;
-  }
-
-  private restoreViewState(): void {
-    if(!this.viewState) return;
-    const { sort = [], filter = {}, columnFilter = "", pageIndex = 0 } = this.viewState;
-    this.filter.uiState = filter;
-    this.matrix.filterExpression = columnFilter;
-    this.matrix.sortCriteria = sort.filter(({ field }) => this.canQuery(field));
-    this.matrix.pageIndex = pageIndex;
-  }
-
-  private watchViewState(): void {
-    this.gridSurveyValue.onUIStateChanged.add((_, options) => {
-      if(options.changedProperty === "filter") {
-        this.stateChanged();
-      }
-    });
-    this.matrix.registerFunctionOnPropertyValueChanged("sortCriteria", () => this.stateChanged());
   }
 
   protected supportSoftRefresh(): boolean {
@@ -329,9 +342,16 @@ export class DataGrid extends Table {
     this.rebuild();
   }
 
+  protected hardRefresh(): void {
+    this.initTableData(this.data);
+    this.rebuild();
+  }
+
   private rebuild(): void {
     if(this.isRebuildLocked) return;
-    this.resetGridSurvey();
+    if(this.gridSurveyValue) {
+      this.fillGridSurvey();
+    }
     if(this.isRendered) {
       this.render(this.renderResult);
     }
@@ -341,9 +361,11 @@ export class DataGrid extends Table {
     const state = super.state as IDataGridState;
     state.elements.forEach((element, index) => { element.width = this._columns[index].width; });
     state.view = "datagrid";
-    state.sort = this.matrix.sortCriteria.map(({ field, direction }) => ({ field, direction }));
+    // doesn't create the grid survey, because this would read the server
+    const { sort, filter } = this.getViewState();
+    state.sort = sort || [];
     // saved even if empty, so that loading the state clears the current filter
-    state.filter = this.filter.uiState || {};
+    state.filter = filter || {};
     return state;
   }
 
@@ -357,9 +379,8 @@ export class DataGrid extends Table {
         return !!column && isDetailByDefault(column) ? { ...element, location: QuestionLocation.Row } : element;
       });
     }
-    this.resetGridSurvey();
     const { sort, filter } = newState;
-    this.viewState = { ...this.viewState, columnFilter: "", pageIndex: 0, ...(sort && { sort }), ...(filter && { filter }) };
+    this.viewState = { ...this.getViewState(), columnFilter: "", pageIndex: 0, ...(sort && { sort }), ...(filter && { filter }) };
     this.lockStateChanged();
     try {
       super.state = { ...newState, elements };
@@ -369,8 +390,7 @@ export class DataGrid extends Table {
   }
 
   public resetState(): void {
-    this.resetGridSurvey();
-    this.viewState = undefined;
+    this.viewState = {};
     super.resetState();
   }
 

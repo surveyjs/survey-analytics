@@ -5,7 +5,14 @@ import { IColumn, QuestionLocation } from "./config";
 import type { DataGrid } from "./datagrid";
 import { TableExtensions } from "./extensions/tableextensions";
 
-function createMenu(name: string, getTitle: () => string, items: Array<IAction>,
+// A column or language change draws the menus again, and the focus is lost with the old button
+function focusMenu(table: DataGrid, id: string): void {
+  const toolbar = table.gridSurvey.getQuestionByName("grid").getTitleToolbar();
+  const button: HTMLElement = table.gridSurvey.rootElement?.querySelector(`#${toolbar.getActionById(id)?.renderedId} button`);
+  button?.focus({ preventScroll: true });
+}
+
+function createMenu(table: DataGrid, name: string, getTitle: () => string, items: Array<IAction>,
   isSelected: (id: string) => boolean, onSelect: (id: string) => void): Action {
   const menu = createDropdownActionModel({ id: "sa-ext-" + name, title: getTitle() }, {
     items,
@@ -14,6 +21,7 @@ function createMenu(name: string, getTitle: () => string, items: Array<IAction>,
       onSelect(item.id);
       // survey-core puts the title of the chosen item into the title of the menu
       menu.title = getTitle();
+      focusMenu(table, menu.id);
     },
   });
   // several items can be selected, and the table can be changed by code
@@ -59,7 +67,7 @@ TableExtensions.registerExtension({
         items.push({ id, title: `${column.displayName || column.name}: ${localization.getString(place)}` });
       });
     });
-    return createMenu("showcolumn", () => localization.getString("columns"), items,
+    return createMenu(table, "showcolumn", () => localization.getString("columns"), items,
       id => getColumnPlace(table, choices[id].column) === choices[id].place,
       id => setColumnPlace(table, choices[id].column, choices[id].place));
   },
@@ -75,7 +83,7 @@ TableExtensions.registerExtension({
     const getItems = () => Array.from(new Set([...table.paginationSizeSelector, table.getPageSize()]))
       .sort((a, b) => a - b)
       .map(size => ({ id: String(size), title: String(size) }));
-    const menu = createMenu("showentries", getTitle, getItems(),
+    const menu = createMenu(table, "showentries", getTitle, getItems(),
       id => Number(id) === table.getPageSize(),
       id => table.setPageSize(Number(id)));
     table.gridSurvey.getQuestionByName("grid").registerFunctionOnPropertyValueChanged("pageSize", () => {
@@ -93,7 +101,7 @@ TableExtensions.registerExtension({
   getAction: (table: DataGrid) => {
     const locales = table.getLocales();
     if(table.options.disableLocaleSwitch || locales.length < 2) return null;
-    return createMenu("changelocale", () => localization.getString("changeLocale"),
+    return createMenu(table, "changelocale", () => localization.getString("changeLocale"),
       locales.map(locale => ({ id: locale, title: localization.getLocaleName(locale) || locale })),
       id => id === (table.survey.locale || surveyLocalization.defaultLocale),
       id => { table.locale = id; });
