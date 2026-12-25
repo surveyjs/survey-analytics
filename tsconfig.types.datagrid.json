@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.types.json",
+  "compilerOptions": {
+    "outDir": "build/survey-analytics-datagrid.types/"
+  },
+  "include": [
+    "src/entries/datagrid.ts"
+  ]
+}

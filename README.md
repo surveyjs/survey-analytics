@@ -103,12 +103,13 @@ SurveyJS Dashboard supports three interchangeable charting engines. **[Chart.js]
 | Plotly.js | `survey-analytics/survey.analytics.plotly` | `survey-analytics/survey.analytics.plotly.css` | `SurveyAnalyticsPlotly` |
 | ApexCharts | `survey-analytics/survey.analytics.apexcharts` | `survey-analytics/survey.analytics.apexcharts.css` | `SurveyAnalyticsApexcharts` |
 
-Three further entry points cover the remaining parts of the library:
+Four further entry points cover the remaining parts of the library:
 
 | Entry point | Purpose |
 | --- | --- |
 | `survey-analytics/survey.analytics.core` | Visualizers, tables, and the dashboard UI without a bundled charting engine, for applications that supply their own chart adapter (style sheet: `survey-analytics/survey.analytics.core.css`) |
 | `survey-analytics/survey.analytics.tabulator` | Data table view built on [Tabulator](https://tabulator.info/), with filtering, sorting, and CSV/XLSX export |
+| `survey-analytics/survey.analytics.datagrid` | Data table view built on the SurveyJS Dynamic Matrix, with filtering, sorting, server-side paging, and CSV export (style sheet: `survey-analytics/survey.analytics.datagrid.css`). Requires the [`survey-js-ui`](https://www.npmjs.com/package/survey-js-ui) package, which is declared as an optional peer dependency&mdash;install it explicitly (`npm install survey-js-ui`) when using this entry point |
 | `survey-analytics/survey.analytics.mongo` | Server-side aggregation: builds MongoDB pipelines so large data sets are summarized in the database instead of the browser. Requires the [`mongodb`](https://www.npmjs.com/package/mongodb) package, which is declared as an optional peer dependency&mdash;install it explicitly (`npm install mongodb`) when using this entry point |
 
 Import exactly one charting engine per application&mdash;each engine registers itself as the active chart adapter, so importing a second one overrides the first.

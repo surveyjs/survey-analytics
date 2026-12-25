@@ -76,7 +76,7 @@ export abstract class Table implements ITable {
     this.isInitialized = false;
     this.currentPageSize = this.options.pageSize || 5;
     this.currentPageNumber = 1;
-    this.setColumns(this.buildColumns(this._survey));
+    this.setColumns(this.createColumns());
     this.initTableData(this.data);
     localization.currentLocale = this._survey.locale;
 
@@ -194,6 +194,9 @@ export abstract class Table implements ITable {
     });
     return columns;
   };
+  protected createColumns(): Array<IColumn> {
+    return this.buildColumns(this._survey);
+  }
   private isNonValueQuestion(question: Question): boolean {
     return Serializer.isDescendantOf(question.getType(), "nonvalue");
   }
@@ -454,21 +457,21 @@ export abstract class Table implements ITable {
     this.stateChanged();
   }
 
-  private updateColumnsFromData(columnsData: Array<IColumnData>) {
+  protected updateColumnsFromData(data: Array<IColumnData>): void {
     const columns = this._columns;
     columns.forEach(column => {
-      const el = columnsData.filter(el => column.name === el.name)[0];
+      const el = data.filter(el => column.name === el.name)[0];
       if(!!el) {
         column.fromJSON(el);
-        column.visibleIndex = columnsData.indexOf(el);
+        column.visibleIndex = data.indexOf(el);
       }
     });
-    columnsData.forEach(el => {
+    data.forEach(el => {
       let column = columns.filter(column => column.name === el.name)[0];
       if(!column) {
         column = new DefaultColumn(undefined, this);
         column.fromJSON(el);
-        column.visibleIndex = columnsData.indexOf(el);
+        column.visibleIndex = data.indexOf(el);
         columns.push(column);
       }
     });
@@ -615,6 +618,7 @@ export abstract class TableRow {
     this.table.onColumnsLocationChanged.remove(
       this.onColumnLocationChangedCallback
     );
+    this.details.destroy();
     this.extensions.destroy();
   }
 }
