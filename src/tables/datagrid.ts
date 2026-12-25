@@ -129,10 +129,12 @@ export class DataGrid extends Table {
       showNavigationButtons: false,
       showCompletedPage: false,
       width: "100%",
+      readOnlyMode: "view",
       elements: [
         {
           type: "filter",
           name: "filter",
+          titleLocation: "hidden",
           targetQuestion: "grid",
           // not by name: the developer can replace the built-in search with an own "filter" extension
           showSearchBar: getVisibleExtensions("header").indexOf(searchExtension) > -1,
@@ -142,7 +144,6 @@ export class DataGrid extends Table {
           name: "grid",
           titleLocation: "top",
           rowCount: 0,
-          readOnlyMode: "view",
           allowAddRows: false,
           allowRemoveRows: false,
           allowSort: true,
@@ -169,6 +170,12 @@ export class DataGrid extends Table {
       survey.applyTheme(this.appliedTheme);
     }
     const matrix = <QuestionMatrixDynamicModel>survey.getQuestionByName("grid");
+    survey.onUpdateQuestionCssClasses.add((_, { question, cssClasses }) => {
+      if(question === matrix) {
+        // the title has the menus, its text is only for screen readers
+        cssClasses.title += " sa-datagrid__title";
+      }
+    });
     this.addExtensions(survey, matrix);
     matrix.dataSource = { read: () => this.tableData };
     return survey;
@@ -407,6 +414,8 @@ export class DataGrid extends Table {
       this.destroy();
     }
     super.render(targetNode);
+    // the license banner is outside of the survey, but uses the fonts and colors of the theme
+    targetNode.classList.add("sd-theme-root", "sjs-theme-overrides");
     this.gridContainer = DocumentHelper.createElement("div", "sa-datagrid");
     targetNode.appendChild(this.gridContainer);
     DataGrid.renderSurvey(this.gridSurvey, this.gridContainer);

@@ -106,7 +106,7 @@ function getColumnSource(column: IColumn, survey: SurveyModel): IColumnSource {
 
   const type = question.getType();
   if(detailTypes.indexOf(type) > -1) {
-    return { path, type, props: getDetailProperties(question) };
+    return { path, type, props: getDetailProperties(question, survey) };
   }
   if(!copiedProperties[type]) return undefined;
   if(choiceTypes.indexOf(type) > -1 && hasForeignChoices(<QuestionSelectBase>question, column, survey)) return undefined;
@@ -156,12 +156,12 @@ function getCopiedProperties(question: Question, matrixChoices: Array<ItemValue>
   return res;
 }
 
-function getDetailProperties(question: Question): any {
+function getDetailProperties(question: Question, survey: SurveyModel): any {
   const res = question.toJSON();
   // only the question itself loses valueName, nested values are stored under it
   delete res.valueName;
   delete res.startWithNewLine;
-  removeConditions(res);
+  prepareNested(res, survey);
   if(question.getType() === "matrixdynamic") {
     res.rowCount = res.minRowCount = 0;
   } else if(question.getType() === "paneldynamic") {
@@ -171,12 +171,18 @@ function getDetailProperties(question: Question): any {
 }
 
 // Takes the JSON of a question, column, panel or choice; values are not touched
-function removeConditions(json: any): void {
+function prepareNested(json: any, survey: SurveyModel): void {
   if(!json || typeof json !== "object") return;
   removedProperties.forEach(name => delete json[name]);
+  // the grid survey has no question to take the choices from
+  const choicesOwner = json.choicesFromQuestion && survey.getQuestionByName(json.choicesFromQuestion);
+  if(choicesOwner instanceof QuestionSelectBase) {
+    delete json.choicesFromQuestion;
+    json.choices = toChoices(choicesOwner.choices);
+  }
   nestedCollections.forEach(name => {
     if(Array.isArray(json[name])) {
-      json[name].forEach(removeConditions);
+      json[name].forEach((item: any) => prepareNested(item, survey));
     }
   });
 }

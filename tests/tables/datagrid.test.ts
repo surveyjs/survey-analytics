@@ -1,4 +1,4 @@
-import { QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { QuestionFilterModel, QuestionMatrixDynamicModel, QuestionPanelDynamicModel, SurveyModel } from "survey-core";
 import { QuestionLocation } from "../../src/tables/config";
 import { responseKey } from "../../src/tables/datagrid-data";
 import { DataGrid, IDataGridOptions } from "../../src/tables/datagrid";
@@ -274,4 +274,49 @@ test("developer's responses are not changed", () => {
   getMatrix(grid).visibleRows.forEach(row => row.showDetailPanel());
 
   expect(data).toEqual(getData());
+});
+
+test("hides the names of the filter and the matrix, but keeps the menus and accessible names", () => {
+  const grid = createGrid();
+  const matrix = getMatrix(grid);
+
+  expect(getFilter(grid).hasTitle).toBe(false);
+  expect(getFilter(grid).ariaLabel).toBe("filter");
+  expect(matrix.hasTitle).toBe(true);
+  expect(matrix.cssTitle).toContain("sa-datagrid__title");
+  expect(getFilter(grid).cssClasses.title).not.toContain("sa-datagrid__title");
+});
+
+test("the license banner gets the variables of the SurveyJS theme", () => {
+  const element = document.createElement("div");
+  createGrid().render(element);
+
+  expect(element.classList.contains("sd-theme-root")).toBe(true);
+});
+
+test("answers in details are shown as text, not as disabled inputs", () => {
+  const grid = createGrid(undefined, [{ age: 25, car: 1 }]);
+  grid.setColumnLocation("car", QuestionLocation.Row);
+  const row = getMatrix(grid).visibleRows[0];
+  row.showDetailPanel();
+  const car = row.detailPanel.getQuestionByName("car");
+
+  expect(car.isReadOnly).toBe(true);
+  expect(car.getReadOnlyMode()).toBe("view");
+  expect(car.displayValue).toBe("BMW");
+  expect(getCell(grid, 0, "age").getReadOnlyMode()).toBe("view");
+});
+
+test("nested questions in details get the choices of another question", () => {
+  const grid = createGrid(undefined, [{ people: [{ color: "r" }] }], {
+    elements: [
+      { type: "checkbox", name: "colors", choices: [{ value: "r", text: "Red" }] },
+      { type: "paneldynamic", name: "people", templateElements: [{ type: "dropdown", name: "color", choicesFromQuestion: "colors" }] },
+    ]
+  });
+  const row = getMatrix(grid).visibleRows[0];
+  row.showDetailPanel();
+  const people = <QuestionPanelDynamicModel>row.detailPanel.getQuestionByName("people");
+
+  expect(people.panels[0].getQuestionByName("color").displayValue).toBe("Red");
 });
