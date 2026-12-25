@@ -31,6 +31,10 @@ export class VisualizationPanelDynamic extends VisualizerBase {
     this._contentVisualizer.locale = newLocale;
   }
 
+  protected get supportsSampleSize(): boolean {
+    return false;
+  }
+
   private onAfterRenderPanelCallback = () => {
     this.afterRender(this.contentContainer);
   };

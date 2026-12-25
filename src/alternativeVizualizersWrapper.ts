@@ -143,6 +143,10 @@ export class AlternativeVisualizersWrapper
     return this.options.allowChangeType ?? this.options.allowChangeVisualizerType ?? true;
   }
 
+  protected get supportsSampleSize(): boolean {
+    return false;
+  }
+
   public get hasFooter(): boolean {
     return false;
   }

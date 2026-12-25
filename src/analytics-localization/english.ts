@@ -111,6 +111,8 @@ export var englishStrings = {
   statistics_chart: "Chart",
   responses: "Responses",
   totalResponses: "Total responses",
+  sampleSize: "{0} of {1} people answered",
+  smallSample: "Small sample: treat with caution",
   visualizer_nps: "NPS",
   visualizer_boolean: "Chart",
   visualizer_options: "Table",

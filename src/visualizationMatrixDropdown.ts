@@ -75,6 +75,10 @@ export class VisualizationMatrixDropdown extends VisualizerBase {
     return this._contentVisualizer;
   }
 
+  protected get supportsSampleSize(): boolean {
+    return false;
+  }
+
   private onPanelAfterRenderCallback = () => {
     this.afterRender(this.contentContainer);
   };
