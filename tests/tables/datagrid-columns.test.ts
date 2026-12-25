@@ -283,6 +283,48 @@ test("nested expressions of details questions show the stored value", () => {
   expect(matrix.detail.columns[0]).toMatchObject({ totalType: "sum", totalExpression: "sumInArray({m}, 'a')" });
 });
 
+describe("elements without a value are not shown in details", () => {
+  const html = { type: "html", name: "h", html: "<b>{panel.a}</b>" };
+  const image = { type: "image", name: "i", imageLink: "{panel.a}" };
+  const getNames = (questions: Array<any>) => questions.map(question => question.name);
+
+  test("in a dynamic panel", () => {
+    const [column] = map([{ type: "paneldynamic", name: "q", templateElements: [{ type: "text", name: "a" }, html, image, { type: "comment", name: "b" }] }]);
+
+    expect(getNames(createDetails(column, [{ a: "1" }]).visiblePanels[0].questions)).toEqual(["a", "b"]);
+  });
+
+  test("in the detail panel of a dynamic matrix", () => {
+    const [column] = map([{
+      type: "matrixdynamic", name: "q", columns: [{ name: "a", cellType: "text" }],
+      detailPanelMode: "underRow", detailElements: [html, { type: "text", name: "b" }, image],
+    }]);
+    const row = createDetails(column, [{ a: "1", b: "2" }]).visibleRows[0];
+    row.showDetailPanel();
+
+    expect(getNames(row.detailPanel.questions)).toEqual(["b"]);
+  });
+
+  test("in nested panels", () => {
+    const [column] = map([{
+      type: "paneldynamic", name: "q", templateElements: [
+        { type: "panel", name: "p", elements: [html, { type: "text", name: "a" }] },
+        { type: "paneldynamic", name: "d", templateElements: [{ type: "text", name: "c" }, html] },
+      ],
+    }]);
+    const panel = createDetails(column, [{ a: "1", d: [{ c: "2" }] }]).visiblePanels[0];
+
+    expect(getNames(panel.questions)).toEqual(["a", "d"]);
+    expect(getNames(panel.getQuestionByName("d").visiblePanels[0].questions)).toEqual(["c"]);
+  });
+
+  test("in the cells of a dynamic matrix", () => {
+    const [column] = map([{ type: "matrixdynamic", name: "q", columns: [{ name: "a", cellType: "text" }, { name: "h", cellType: "html" }, { name: "b" }] }]);
+
+    expect(getNames(createDetails(column, [{ a: "1" }]).visibleRows[0].cells.map((cell: any) => cell.question))).toEqual(["a", "b"]);
+  });
+});
+
 test("Refuse and Don't know items keep their texts", () => {
   const items = { showRefuseItem: true, refuseText: "Pass", showDontKnowItem: true, dontKnowText: "No idea" };
   const [column] = map([{ type: "radiogroup", name: "q", choices, ...items }]);

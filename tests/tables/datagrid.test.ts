@@ -1,4 +1,4 @@
-import { QuestionFilterModel, QuestionMatrixDynamicModel, QuestionPanelDynamicModel, SurveyModel } from "survey-core";
+import { ComponentCollection, QuestionFilterModel, QuestionMatrixDynamicModel, QuestionPanelDynamicModel, SurveyModel } from "survey-core";
 import { QuestionLocation } from "../../src/tables/config";
 import { responseKey } from "../../src/tables/datagrid-data";
 import { DataGrid, IDataGridOptions } from "../../src/tables/datagrid";
@@ -319,4 +319,27 @@ test("nested questions in details get the choices of another question", () => {
   const people = <QuestionPanelDynamicModel>row.detailPanel.getQuestionByName("people");
 
   expect(people.panels[0].getQuestionByName("color").displayValue).toBe("Red");
+});
+
+test("markup inside components is not shown in details", () => {
+  ComponentCollection.Instance.add({ name: "gridaddress", elementsJSON: [{ type: "text", name: "city" }, { type: "html", name: "note", html: "<b>{composite.city}</b>" }] });
+  ComponentCollection.Instance.add({ name: "gridnote", questionJSON: { type: "html", html: "<b>{panel.name}</b>" } });
+  try {
+    const grid = createGrid(undefined, [{ people: [{ name: "Ann", address: { city: "Rome" } }] }], {
+      elements: [{
+        type: "paneldynamic", name: "people",
+        templateElements: [{ type: "text", name: "name" }, { type: "gridaddress", name: "address" }, { type: "gridnote", name: "note" }],
+      }]
+    });
+    const row = getMatrix(grid).visibleRows[0];
+    row.showDetailPanel();
+    const panel = (<QuestionPanelDynamicModel>row.detailPanel.getQuestionByName("people")).panels[0];
+    const address = (<any>panel.getQuestionByName("address")).contentPanel;
+
+    expect(address.getQuestionByName("city").value).toBe("Rome");
+    expect(address.getQuestionByName("note").renderedHtml).toBe("");
+    expect((<any>panel.getQuestionByName("note")).contentQuestion.renderedHtml).toBe("");
+  } finally {
+    ComponentCollection.Instance.clear();
+  }
 });

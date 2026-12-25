@@ -203,6 +203,12 @@ export class DataGrid extends Table {
         }
       });
     }
+    survey.onProcessHtml.add((_, options) => {
+      // details show only answers, but the elements of a component can't be left out
+      if(options.reason === "html-question") {
+        options.html = "";
+      }
+    });
     if(this.appliedTheme) {
       survey.applyTheme(this.appliedTheme);
     }

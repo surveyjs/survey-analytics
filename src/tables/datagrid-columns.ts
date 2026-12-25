@@ -1,5 +1,5 @@
 // Decides how each table column is shown in the DataGrid
-import { ItemValue, Question, QuestionMatrixModel, QuestionSelectBase, SurveyModel } from "survey-core";
+import { ItemValue, Question, QuestionMatrixModel, QuestionSelectBase, Serializer, SurveyModel } from "survey-core";
 import { CommentColumn, FlattenedCheckboxColumn, MatrixColumn, MatrixDropdownColumn } from "./columns";
 import { IColumn } from "./config";
 import { ITableOptions } from "./table-interfaces";
@@ -187,6 +187,8 @@ function prepareNested(json: any, survey: SurveyModel): void {
   }
   nestedCollections.forEach(name => {
     if(Array.isArray(json[name])) {
+      // details show only answers
+      json[name] = json[name].filter((item: any) => !Serializer.isDescendantOf(item?.type || item?.cellType, "nonvalue"));
       json[name].forEach((item: any) => prepareNested(item, survey));
     }
   });
