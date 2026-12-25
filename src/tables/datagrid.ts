@@ -1,8 +1,8 @@
-import { IDataSource, ITheme, MatrixDropdownRowModelBase, mergeObjects, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { IDataSource, ITheme, MatrixDropdownRowModelBase, mergeObjects, Question, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { placeEmbeddedLicenseBannerLast } from "../utils";
 import { DocumentHelper } from "../utils/documentHelper";
 import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
-import { DataGridRow, getExtensionActions, getVisibleExtensions, warnAboutColumnExtensions } from "./datagrid-adapters";
+import { DataGridRow, getExtensionActions, getVisibleExtensions, releaseActions, warnAboutColumnExtensions } from "./datagrid-adapters";
 import { getGridColumns, IGridColumn, isDetailByDefault, isTextColumn } from "./datagrid-columns";
 import { createRecord, gridTextsKey, rowIdKey, wrapDataSource } from "./datagrid-data";
 import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
@@ -189,14 +189,15 @@ export class DataGrid extends Table {
   private fillGridSurvey(): void {
     const { sort = [], filter = {}, columnFilter = "", pageIndex = 0 } = this.getViewState();
     this.viewState = undefined;
+    const page = this.gridSurvey.pages[0];
+    const oldQuestions = [...page.questions];
+    this.releaseOldActions(oldQuestions);
     if(this.server && this.matrix) {
       // the page is read again, a late answer to the old request is ignored
       this.matrix.dataSource = undefined;
       this.clearRows();
     }
     this.gridSurvey.locale = this._survey.locale;
-    const page = this.gridSurvey.pages[0];
-    const oldQuestions = [...page.questions];
     page.fromJSON({ elements: this.getGridElements() });
     // otherwise their handlers on the survey keep them in memory
     oldQuestions.forEach(question => question.dispose());
@@ -219,6 +220,14 @@ export class DataGrid extends Table {
     // attached after the restore, so that it is not reported as a change
     matrix.registerFunctionOnPropertyValueChanged("sortCriteria", () => this.stateChanged());
     warnAboutColumnExtensions();
+  }
+
+  private releaseOldActions(questions: Array<Question>): void {
+    questions.filter(({ titleActions }) => titleActions.length > 0)
+      .forEach(question => releaseActions(question.getTitleToolbar(), question.titleActions));
+    if(!this.isRendered) return;
+    this.matrix.visibleRows.map(row => row.detailPanel).filter(panel => panel?.footerActions.length > 0)
+      .forEach(panel => releaseActions(panel.getFooterToolbar(), panel.footerActions));
   }
 
   private getGridElements(): Array<any> {

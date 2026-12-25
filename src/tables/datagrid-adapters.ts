@@ -1,5 +1,5 @@
 // Lets the interfaces of the Tabulator view (table extensions, table rows) work with the SurveyJS objects of DataGrid
-import { Action, IAction, MatrixDropdownRowModelBase, QuestionMatrixDynamicModel } from "survey-core";
+import { Action, ActionContainer, IAction, MatrixDropdownRowModelBase, QuestionMatrixDynamicModel } from "survey-core";
 import type { DataGrid } from "./datagrid";
 import { responseKey, rowIdKey } from "./datagrid-data";
 import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
@@ -44,6 +44,19 @@ function createAction(extension: ITableExtension, table: Table, options: any): I
     },
   });
   return action;
+}
+
+// An extension or an event handler can return the same Action object each time. The old toolbar would dispose it,
+// or stay in memory as its listener
+export function releaseActions(toolbar: ActionContainer, suppliedActions: Array<IAction>): void {
+  toolbar.actions.filter(action => suppliedActions.indexOf(action) > -1).forEach(action => {
+    const owner = action.owner;
+    toolbar.actions.splice(toolbar.actions.indexOf(action), 1);
+    if(owner !== toolbar) {
+      // the action is already in a toolbar of another grid
+      action.owner = owner;
+    }
+  });
 }
 
 export function warnAboutColumnExtensions(): void {

@@ -1,4 +1,4 @@
-import { QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { Action, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { QuestionLocation } from "../../src/tables/config";
 import { DataGrid, detailsExtension, IDataGridOptions, searchExtension } from "../../src/tables/datagrid";
 import { ITableExtension, TableExtensions } from "../../src/tables/extensions/tableextensions";
@@ -185,6 +185,76 @@ test.each(sources)("%s data: replaced questions are disposed", async (_, createS
     await settle();
   }
   grid.locale = "";
+});
+
+describe("an action that the developer uses again", () => {
+  const change = (grid: DataGrid) => ["hide", "show", "locale", "refresh(true)", "refresh()"].forEach(name => changes[name](grid));
+  const openDetails = (grid: DataGrid) => {
+    const row = getMatrix(grid.gridSurvey).visibleRows[0];
+    row.showDetailPanel();
+    return row.detailPanel.getFooterToolbar();
+  };
+  const places: { [name: string]: (grid: DataGrid) => { actions: Array<Action> } } = {
+    header: grid => getMatrix(grid.gridSurvey).getTitleToolbar(),
+    footer: grid => getMatrix(grid.gridSurvey).getTitleToolbar(),
+    "title of grid": grid => getMatrix(grid.gridSurvey).getTitleToolbar(),
+    "title of filter": grid => getFilter(grid.gridSurvey).getTitleToolbar(),
+    row: grid => {
+      const matrix = getMatrix(grid.gridSurvey);
+      return { actions: [matrix.renderedTable.getRowAction(matrix.visibleRows[0], "cached")] };
+    },
+    details: openDetails,
+  };
+  const createCached = () => {
+    const onClick = vi.fn();
+    return { onClick, cached: new Action({ id: "cached", title: "Cached", action: onClick }) };
+  };
+  const createGridWith = (place: string, cached: Action, source: any) => {
+    const isTitle = place.indexOf("title of ") === 0;
+    if(!isTitle) TableExtensions.registerExtension({ location: place, name: "cached", visibleIndex: 2, getAction: () => cached });
+    const grid = createGrid(source);
+    if(isTitle) {
+      grid.gridSurvey.onGetQuestionTitleActions.add((_, { question, actions }) => {
+        if("title of " + question.name === place) actions.push(cached);
+      });
+    }
+    grid.render(document.createElement("div"));
+    return grid;
+  };
+
+  test.each(Object.keys(places).flatMap(place => sources.map(([source, create]) => <[string, string, () => any]>[place, source, create])))(
+    "%s, %s data: works after changes and doesn't keep the old questions", async (place, _, createSource) => {
+      const { cached, onClick } = createCached();
+      const grid = createGridWith(place, cached, createSource());
+      await settle();
+      expect(places[place](grid).actions).toContain(cached);
+      const listenerCount = cached.onPropertyChanged.length;
+      for(let i = 0; i < 2; i++) {
+        change(grid);
+        await settle();
+        expect(places[place](grid).actions).toContain(cached);
+      }
+
+      expect(cached.isDisposed).toBe(false);
+      cached.action(cached);
+      expect(onClick).toHaveBeenCalledTimes(1);
+      // a row action is in the toolbars of all rows
+      expect(cached.onPropertyChanged.length).toBe(listenerCount);
+      if(place !== "row") expect(cached.owner).toBe(places[place](grid));
+      grid.locale = "";
+    });
+
+  test("a change in one grid doesn't take it from another grid", () => {
+    const { cached } = createCached();
+    const grid = createGridWith("header", cached, createResponses());
+    places.header(grid);
+    const other = createGrid();
+    const toolbar = places.header(other);
+    grid.setColumnVisibility("car", false);
+
+    expect(toolbar.actions).toContain(cached);
+    expect(cached.owner).toBe(toolbar);
+  });
 });
 
 test("a stored survey shows the change before the next access to gridSurvey", () => {
