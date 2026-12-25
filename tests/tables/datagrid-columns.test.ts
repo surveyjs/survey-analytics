@@ -267,6 +267,22 @@ test("nested elements of a dynamic panel have no conditions", () => {
   expect(JSON.stringify(column.detail)).not.toMatch(/\{x\}|validators|defaultValue|setValue|resetValueIf|isRequired/);
 });
 
+test("nested expressions of details questions show the stored value", () => {
+  const [matrix, panel] = map([
+    {
+      type: "matrixdynamic", name: "m",
+      columns: [{ name: "a", cellType: "expression", expression: "{x}+1", totalType: "sum", totalExpression: "sumInArray({m}, 'a')" }],
+    },
+    { type: "paneldynamic", name: "p", templateElements: [{ type: "expression", name: "a", expression: "{x}+1" }] },
+  ]);
+  const row = createDetails(matrix, [{ a: 5 }]).visibleRows[0];
+  const nested = createDetails(panel, [{ a: 5 }]).visiblePanels[0].getQuestionByName("a");
+
+  expect(row.cells[0].question.value).toBe(5);
+  expect(nested.value).toBe(5);
+  expect(matrix.detail.columns[0]).toMatchObject({ totalType: "sum", totalExpression: "sumInArray({m}, 'a')" });
+});
+
 test("Refuse and Don't know items keep their texts", () => {
   const items = { showRefuseItem: true, refuseText: "Pass", showDontKnowItem: true, dontKnowText: "No idea" };
   const [column] = map([{ type: "radiogroup", name: "q", choices, ...items }]);

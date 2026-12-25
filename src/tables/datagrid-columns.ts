@@ -32,10 +32,11 @@ const copiedProperties: { [type: string]: Array<string> } = {
   tagbox: choiceProperties,
 };
 
-// Conditions, validators and default values, removed from every element of a details question
+// Conditions, validators, default values and expressions (they would replace stored values),
+// removed from every element of a details question
 const removedProperties = ["visible", "visibleIf", "enableIf", "requiredIf", "isRequired", "validators", "defaultValue",
   "defaultValueExpression", "defaultRowValue", "defaultPanelValue", "setValueIf", "setValueExpression", "resetValueIf",
-  "rowsVisibleIf", "columnsVisibleIf", "templateVisibleIf", "choicesVisibleIf", "choicesEnableIf"];
+  "rowsVisibleIf", "columnsVisibleIf", "templateVisibleIf", "choicesVisibleIf", "choicesEnableIf", "expression"];
 const nestedCollections = ["columns", "rows", "items", "elements", "templateElements", "detailElements", "choices", "rateValues"];
 
 interface IColumnSource {
