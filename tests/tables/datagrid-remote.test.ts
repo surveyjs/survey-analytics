@@ -368,11 +368,3 @@ describe("a late answer", () => {
     expect(getNames(grid)).toEqual(["Late"]);
   });
 });
-
-test("a function as data shows no rows yet", () => {
-  const getData = vi.fn();
-  const grid = createGrid(getData);
-
-  expect(getMatrix(grid).visibleRows).toEqual([]);
-  expect(getData).not.toHaveBeenCalled();
-});

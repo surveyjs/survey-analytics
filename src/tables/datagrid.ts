@@ -5,6 +5,7 @@ import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
 import { DataGridRow, getExtensionActions, getVisibleExtensions, releaseActions, warnAboutColumnExtensions } from "./datagrid-adapters";
 import { getGridColumns, IGridColumn, isDetailByDefault, isTextColumn } from "./datagrid-columns";
 import { createRecord, gridTextsKey, rowIdKey, wrapDataSource } from "./datagrid-data";
+import { createLegacyDataSource, getLegacyOperators } from "./datagrid-legacy-data";
 import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
 import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
@@ -51,8 +52,10 @@ export class DataGrid extends Table {
   // Records by row ids. Texts are display texts by column names, as in the rows of Tabulator
   private loadedById: Map<number, { record: any, texts: any }>;
   private lastRowId: number;
+  // Made from the data loading function
+  private functionSource: IDataSource;
 
-  constructor(survey: SurveyModel, data: Array<any> | IDataSource, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
+  constructor(survey: SurveyModel, data: Array<any> | IDataSource | GetDataFn, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
     super(survey, <Array<any> | GetDataFn>data, { ...options, pageSize: options?.pageSize || 10 }, columnsData);
     this.paginationSizeSelector = [5, 10, 25, 50];
   }
@@ -104,8 +107,16 @@ export class DataGrid extends Table {
     return this.loadedById.get(rowId);
   }
 
+  private get isDataFunction(): boolean {
+    return typeof this.data === "function";
+  }
+
   private get server(): IDataSource {
     const data: any = this.data;
+    if(this.isDataFunction) {
+      this.functionSource = this.functionSource || createLegacyDataSource(data, field => this.getColumnName(field));
+      return this.functionSource;
+    }
     return typeof data === "object" && !Array.isArray(data) && typeof data?.read === "function" ? data : undefined;
   }
 
@@ -208,7 +219,8 @@ export class DataGrid extends Table {
       // never answers: sort, filters and page are restored first, and then the server gets one request
       { capabilities: this.server.capabilities, read: () => new Promise(() => {}) } :
       { read: () => this.tableData };
-    this.filter.uiState = filter;
+    // a state of a grid with other data can have a search text
+    this.filter.uiState = this.isDataFunction ? { ...filter, filter: { ...filter.filter, searchString: "" } } : filter;
     matrix.filterExpression = columnFilter;
     // a field without a column can be known to the server, a text can't
     const textFields = this.server ? this.gridColumns.filter(isTextColumn).map(({ cell }) => cell.name) : [];
@@ -250,8 +262,8 @@ export class DataGrid extends Table {
         titleLocation: "hidden",
         targetQuestion: "grid",
         // not by name: the developer can replace the built-in search with an own "filter" extension
-        showSearchBar: getVisibleExtensions("header").indexOf(searchExtension) > -1,
-        ...(this.server && { fields: [...columns, ...details].map(({ cell }) => ({ name: cell.name })).filter(({ name }) => this.canQuery(name)) }),
+        showSearchBar: !this.isDataFunction && getVisibleExtensions("header").indexOf(searchExtension) > -1,
+        ...(this.server && { fields: this.getServerFields([...columns, ...details]) }),
       },
       {
         type: "matrixdynamic",
@@ -269,6 +281,12 @@ export class DataGrid extends Table {
         detailPanelMode: detailElements.length > 0 && hasDetails ? "underRow" : "none",
       },
     ];
+  }
+
+  private getServerFields(gridColumns: Array<IGridColumn>): Array<any> {
+    const cells = gridColumns.map(({ cell }) => cell).filter(({ name }) => this.canQuery(name));
+    if(!this.isDataFunction) return cells.map(({ name }) => ({ name }));
+    return cells.map(cell => ({ name: cell.name, operators: getLegacyOperators(cell) })).filter(({ operators }) => operators.length > 0);
   }
 
   private addExtensions(survey: SurveyModel): void {
@@ -331,7 +349,8 @@ export class DataGrid extends Table {
   }
 
   private get isPagingEnabled(): boolean {
-    return this.options.paginationEnabled !== false;
+    // a data loading function always gets a limit, as in Tabulator
+    return this.isDataFunction || this.options.paginationEnabled !== false;
   }
 
   private getViewState(): IViewState {
@@ -476,6 +495,11 @@ export class DataGrid extends Table {
   }
 
   public applyFilter(value: string): void {
+    if(this.isDataFunction) {
+      // eslint-disable-next-line no-console
+      console.warn("DataGrid: applyFilter() doesn't work with a data loading function. Use an IDataSource object.");
+      return;
+    }
     this.filter.searchString = value;
   }
 
@@ -496,6 +520,10 @@ export class DataGrid extends Table {
   // The record field to filter and sort by: the text of a column that is not shown with its value
   private getField(columnName: string): string {
     return this.gridColumns.find(({ column }) => column.name === columnName)?.cell.name || columnName;
+  }
+
+  private getColumnName(field: string): string {
+    return this.gridColumns.find(({ cell }) => cell.name === field)?.column.name || field;
   }
 
   public render(targetNode: HTMLElement | string): void {
