@@ -100,6 +100,10 @@ export class ResponseCountVisualizer extends CardVisualizer {
     this.unregisterToolbarItem("changeAggregation");
   }
 
+  protected getSummaryName(): string {
+    return "";
+  }
+
   protected getTitle(question: Question): string {
     const explicit = super.getTitle(question);
     return explicit || localization.getString("totalResponses");

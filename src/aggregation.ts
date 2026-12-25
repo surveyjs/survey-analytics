@@ -28,6 +28,14 @@ export function getAggregationName(type: AggregationType, options: IAggregationO
   return localization.getString(aggregationNames[type]).replace("{0}", String(options.percentile ?? defaultPercentile));
 }
 
-export function getAggregationItems(types: Array<AggregationType>, options: IAggregationOptions): Array<IDropdownItemOption> {
-  return types.map(value => ({ value, text: getAggregationName(value, options) }));
+// The current summary is always listed. Otherwise, a menu can't show its name.
+export function getAggregationItems(types: Array<AggregationType>, options: IAggregationOptions, current?: AggregationType): Array<IDropdownItemOption> {
+  const items = types.indexOf(current) === -1 ? [...types, current] : types;
+  return items.filter(type => aggregationTypes.indexOf(type) !== -1).map(value => ({ value, text: getAggregationName(value, options) }));
+}
+
+// Totals, counts, and deviations can be outside the range of answers, so their scale starts at 0
+export function getGaugeScale(valueName: string, value: number, minValue: number, maxValue: number): [number, number] {
+  if(["sum", "count", "distinctCount", "stdDev"].indexOf(valueName) === -1) return [minValue, maxValue];
+  return [Math.min(0, minValue, value), Math.max(maxValue, value)];
 }

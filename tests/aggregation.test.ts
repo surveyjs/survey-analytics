@@ -4,6 +4,9 @@ import { Dashboard } from "../src/dashboard";
 import { NumberModel } from "../src/number";
 import { PivotModel } from "../src/pivot";
 import { ChartJsAdapter } from "../src/chartjs/chart-adapter";
+import { ChartJsSetup } from "../src/chartjs/setup";
+import { PlotlySetup } from "../src/plotly/setup";
+import { ApexChartsSetup } from "../src/apexcharts/setup";
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 20));
 const survey = new SurveyModel({
@@ -114,8 +117,60 @@ describe("number visualizers", () => {
     expect(await getDisplayedValue(create({ aggregation: "median" }, serverData({ data: [[7]], values: ["median"] })))).toBe(7);
   });
 
+  test("answers inside a composite question", async () => {
+    const visualizer = create({ aggregation: "median", dataPath: "c" }, [{ c: { amount: 4, other: 1 } }, { c: { amount: 8 } }, {}]);
+    expect(await getDisplayedValue(visualizer)).toBe(6);
+  });
+
+  test("the menu follows changes in code and always lists the current summary", () => {
+    const visualizer = create({ aggregation: "sum", allowChangeAggregation: true, availableAggregations: ["median", "max", "mode"] });
+    const toolbar = document.createElement("div");
+    visualizer["createToolbarItems"](toolbar);
+    expect(toolbar.textContent).toContain("Sum");
+    visualizer.setState({ aggregation: "median" });
+    expect(toolbar.querySelector(".sa-dropdown-header")?.textContent).toContain("Median");
+    visualizer.resetState();
+    expect(toolbar.querySelector(".sa-dropdown-header")?.textContent).toContain("Sum");
+  });
+
+  test("reset restores a chart without a name and a custom value name", () => {
+    const visualizer = create();
+    visualizer.aggregation = "median";
+    expect(visualizer["getSummaryName"]()).toBe("Median");
+    visualizer.resetState();
+    expect(visualizer["getSummaryName"]()).toBe("");
+    const custom = create();
+    custom.displayValueName = "score";
+    custom.aggregation = "median";
+    custom.resetState();
+    expect(custom.displayValueName).toBe("score");
+    expect(create({ aggregation: "median" }, data, ResponseCountVisualizer)["getSummaryName"]()).toBe("");
+  });
+
+  test("a percentile is limited to 0-100", async () => {
+    expect(await getDisplayedValue(create({ aggregation: "percentile", percentile: 150 }))).toBe(60);
+    expect(await getDisplayedValue(create({ aggregation: "percentile", percentile: -5 }))).toBe(1);
+  });
+
+  test("the scale of a gauge and bullet chart includes totals and deviations", () => {
+    const getScale = (setup: any, displayValueName: string, value: number) => {
+      const visualizer = create({}, [{ amount: 40 }, { amount: 60 }]);
+      visualizer.displayValueName = displayValueName;
+      const answersData: any = { datasets: [[50, 40, 60, value]], values: ["average", "min", "max", displayValueName] };
+      return setup(visualizer, answersData);
+    };
+    const plotly = (name: string, value: number) => getScale(PlotlySetup.setupGauge, name, value).traces[0].gauge.axis.range;
+    expect(plotly("sum", 150)).toStrictEqual([0, 150]);
+    expect(plotly("stdDev", 10)).toStrictEqual([0, 60]);
+    expect(plotly("median", 50)).toStrictEqual([40, 60]);
+    expect(getScale(ApexChartsSetup.setupGauge, "sum", 150).series).toStrictEqual([100]);
+    expect(getScale(ApexChartsSetup.setupBullet, "sum", 150).xaxis).toMatchObject({ min: 0, max: 150 });
+    expect(getScale(ChartJsSetup.setupGauge, "sum", 150).data.datasets[0].data).toStrictEqual([100, 0]);
+    expect(getScale(ChartJsSetup.setupBullet, "sum", 150).data.datasets[1].data).toStrictEqual([150]);
+  });
+
   test("a dashboard item", async () => {
-    const dashboard = new Dashboard({ data, questions: survey.getAllQuestions(), items: [{ name: "amount", type: "card", visualizer: { aggregation: "median" } }] } as any);
+    const dashboard = new Dashboard({ data, questions: survey.getAllQuestions(), items: [{ name: "amount", type: "card", visualizer: { aggregation: "median" } }], allowChangeAggregation: true, availableAggregations: ["median"] });
     const visualizer: any = dashboard.items[0].visualizer;
     expect(visualizer.type).toBe("card");
     expect(await getDisplayedValue(visualizer)).toBe(10);
@@ -159,6 +214,24 @@ describe("pivot charts", () => {
     const pivot = create([{ seriesField: "plan", valueField: "amount", aggregation: "max" }], { categoryField: "amount" });
     const { data: result } = await pivot.getCalculatedValues();
     expect(result.map((row: any) => Math.max(...row))).toStrictEqual([2, 60]);
+  });
+
+  test.each([["datetime-local", "2020-05-01T10:00", "2024-05-01T10:00"], ["month", "2020-05", "2024-05"], ["date", "01/05/2020", "01/05/2024"], ["number", "20 years", "40 years"]])(
+    "a category with %s answers is the same for all summaries", async (inputType, first, second) => {
+      const model = new SurveyModel({ elements: [{ type: "text", inputType, name: "when" }, { type: "text", inputType: "number", name: "amount" }] });
+      const getData = async (aggregation: any) => (await new PivotModel(model.getAllQuestions(), [{ when: first, amount: 1 }, { when: second, amount: 5 }],
+        { categoryField: "when", series: [{ seriesField: "amount", aggregation }] } as any).getCalculatedValues()).data;
+      expect(await getData("max")).toStrictEqual(await getData("sum"));
+    });
+
+  test("a series question with several answers or an empty answer", async () => {
+    const model = new SurveyModel({ elements: [{ type: "checkbox", name: "tags", choices: ["a", "b"] }, { type: "boolean", name: "yes" }, { type: "text", inputType: "number", name: "amount" }] });
+    const source = [{ tags: ["a", "b"], yes: null, amount: 4 }, { tags: ["b"], yes: true, amount: 6 }];
+    const getData = async (categoryField: string, series: any) =>
+      (await new PivotModel(model.getAllQuestions(), source, { categoryField, series: [series] } as any).getCalculatedValues()).data;
+    expect(await getData("yes", { seriesField: "tags" })).toStrictEqual(await getData("yes", { seriesField: "tags", valueField: "amount", aggregation: "distinctCount" }));
+    expect(await getData("tags", { seriesField: "yes" })).toStrictEqual([[0, 1], [0, 0]]);
+    expect(await getData("tags", { seriesField: "tags", valueField: "amount", aggregation: "average" })).toStrictEqual([[4, 4], [4, 5]]);
   });
 
   test("only new summaries are named", () => {

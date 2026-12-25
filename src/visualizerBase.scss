@@ -41,8 +41,14 @@
 }
 
 .sa-visualizer__summary-name {
+  @include sjs2--typography--default;
+  color: var(--sjs2-color-fg-basic-secondary);
   margin-top: 8px;
   text-align: center;
+
+  :has(.sa-visualizer-card) ~ & {
+    text-align: start;
+  }
 }
 
 .sa-visualizer__footer-content {

@@ -95,7 +95,7 @@ function getGroupRows(record: any, dimensions: Array<IQueryDimension>): Array<{ 
 // Interpolates between two answers, like PERCENTILE.INC in spreadsheets
 function getPercentile(numbers: Array<number>, percentile: number): number {
   const sorted = numbers.slice().sort((a, b) => a - b);
-  const position = (sorted.length - 1) * percentile / 100;
+  const position = (sorted.length - 1) * Math.min(Math.max(percentile, 0), 100) / 100;
   const index = Math.floor(position);
   const next = sorted[Math.min(index + 1, sorted.length - 1)];
   return sorted[index] + (next - sorted[index]) * (position - index);
@@ -108,7 +108,7 @@ function getStandardDeviation(numbers: Array<number>, average: number): number |
   return Math.sqrt(squares / (numbers.length - 1));
 }
 
-function calculateMeasure(records: Array<any>, measure: IQueryMeasure): number | null {
+export function calculateMeasure(records: Array<any>, measure: Omit<IQueryMeasure, "name">): number | null {
   if(measure.type === "count") {
     return measure.field ? records.filter(record => !isMissing(record[measure.field])).length : records.length;
   }

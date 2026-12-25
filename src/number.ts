@@ -2,10 +2,10 @@ import { Question } from "survey-core";
 import { ICalculationResult, VisualizerBase } from "./visualizerBase";
 import { localization } from "./localizationManager";
 import { VisualizationManager } from "./visualizationManager";
-import { mathStatisticsCalculator } from "./statisticCalculators";
+import { getNestedDataRows, mathStatisticsCalculator } from "./statisticCalculators";
 import { createDropdown } from "./utils/dropdownWidget";
 import { toPrecision } from "./utils";
-import { AggregationType, runQuery } from "./query/query";
+import { AggregationType, calculateMeasure } from "./query/query";
 import { IAggregationOptions, aggregationTypes, getAggregationItems, getAggregationName } from "./aggregation";
 
 export interface INumericVisualizerOptions extends IAggregationOptions {
@@ -96,7 +96,7 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
     }
   }
 
-  private isAggregationNamed = false;
+  private aggregationSelector: HTMLElement;
 
   private get aggregationOptions(): IAggregationOptions & { aggregation?: AggregationType } {
     return { ...this.options, ...this.questionOptions };
@@ -106,24 +106,26 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
     const { aggregation, allowChangeAggregation, availableAggregations } = this.aggregationOptions;
     if(aggregationTypes.indexOf(aggregation) !== -1) {
       this.displayValueName = aggregation;
-      this.isAggregationNamed = true;
     }
     if(!allowChangeAggregation) return;
-    this.registerToolbarItem("changeAggregation", () => createDropdown({
-      options: getAggregationItems(availableAggregations || aggregationTypes, this.aggregationOptions),
-      isSelected: (option: any) => this.aggregation === option.value,
-      handler: (value: any) => { this.aggregation = value; }
-    }), "dropdown");
+    this.registerToolbarItem("changeAggregation", () => {
+      this.aggregationSelector = createDropdown({
+        options: () => getAggregationItems(availableAggregations || aggregationTypes, this.aggregationOptions, this.aggregation),
+        isSelected: (option: any) => this.aggregation === option.value,
+        handler: (value: any) => { this.aggregation = value; }
+      });
+      return this.aggregationSelector;
+    }, "dropdown");
   }
 
   public get aggregation(): AggregationType {
     return this.displayValueName as AggregationType;
   }
   public set aggregation(value: AggregationType) {
-    if(this.displayValueName === value || aggregationTypes.indexOf(value) === -1) return;
-    this.getDefaultState(); // Remember the initial value
+    const initialValue = this.getDefaultState().aggregation;
+    if(this.displayValueName === value || (aggregationTypes.indexOf(value) === -1 && value !== initialValue)) return;
     this.displayValueName = value;
-    this.isAggregationNamed = true;
+    (this.aggregationSelector as any)?.setValue(value);
     this.onDataChanged();
     this.stateChanged("aggregation", value);
   }
@@ -137,7 +139,9 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
 
   protected getSummaryName(): string {
     const isShownInMenu = this.showToolbar && !!this.toolbarItemCreators["changeAggregation"];
-    return this.isAggregationNamed && !isShownInMenu ? getAggregationName(this.aggregation, this.aggregationOptions) : "";
+    const isSpecified = this.aggregation === this.aggregationOptions.aggregation || this.aggregation !== this.getDefaultState().aggregation;
+    const isKnown = aggregationTypes.indexOf(this.aggregation) !== -1;
+    return isSpecified && isKnown && !isShownInMenu ? getAggregationName(this.aggregation, this.aggregationOptions) : "";
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
@@ -230,13 +234,11 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
     if(this._statistics === undefined) {
       this._statistics = mathStatisticsCalculator(this.surveyData, this);
       if(aggregationTypes.indexOf(this.aggregation) !== -1 && this._statistics.values.indexOf(this.aggregation) === -1) {
-        const { rows } = runQuery(this.surveyData, {
-          path: this.dataPath,
-          dimensions: [],
-          measures: [{ name: "value", type: this.aggregation, field: this.dataNames[0], percentile: this.aggregationOptions.percentile }]
-        });
+        const records: Array<any> = [];
+        this.surveyData.forEach(row => getNestedDataRows(row, this.dataPath).forEach(record => records.push(record)));
+        const value = calculateMeasure(records, { type: this.aggregation, field: this.dataNames[0], percentile: this.aggregationOptions.percentile });
         this._statistics.values.push(this.aggregation);
-        this._statistics.data[0].push(toPrecision(rows[0].value ?? 0) as any);
+        this._statistics.data[0].push(toPrecision(value ?? 0) as any);
       }
     }
     return this._statistics;
