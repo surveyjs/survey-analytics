@@ -203,3 +203,31 @@ test("a search box of the developer replaces the built-in one", () => {
   expect(getFilter(grid).showSearchBar).toBe(false);
   expect(getMenu(grid, "filter")).toBeTruthy();
 });
+
+// in ES modules both table views register their extensions in one registry
+describe.each(["Tabulator", "DataGrid"])("unregisterExtension when %s is imported first", first => {
+  function registerTabulatorExtension(name: string, element: string): void {
+    const extension = { location: "header", name, visibleIndex: 0, render: () => document.createElement(element) };
+    const header = TableExtensions.getExtensions("header");
+    (<any>TableExtensions).extensions.header = first === "Tabulator" ? [extension, ...header] : [...header, extension];
+  }
+  const count = (name: string) => TableExtensions.getExtensions("header").filter(extension => extension.name === name).length;
+
+  test("removes a menu from both views", () => {
+    registerTabulatorExtension("showcolumn", "div");
+    TableExtensions.unregisterExtension("header", "showcolumn");
+
+    expect(getMenu(createGrid(), "showcolumn")).toBeUndefined();
+    expect(count("showcolumn")).toBe(0);
+  });
+
+  test("removes the search box from both views", () => {
+    registerTabulatorExtension("filter", "input");
+    TableExtensions.unregisterExtension("header", "filter");
+    const grid = createGrid();
+
+    expect(getFilter(grid).showSearchBar).toBe(false);
+    expect(getMenu(grid, "filter")).toBeUndefined();
+    expect(count("filter")).toBe(0);
+  });
+});

@@ -402,3 +402,15 @@ test("Tabulator ignores an extension that has only getAction", () => {
   expect(header.children).toHaveLength(0);
   expect((<any>tabulator).getColumns().map((c: any) => c.field)).toEqual(["name", "car"]);
 });
+
+test("unregisterExtension removes one of the Tabulator extensions with the same name", () => {
+  const first = { location: "header", name: "b", render: () => createButton("First") };
+  const second = { location: "header", name: "b", render: () => createButton("Second") };
+  [first, second].forEach(extension => TableExtensions.registerExtension(<ITableExtension>extension));
+  TableExtensions.unregisterExtension("header", "b");
+
+  expect(TableExtensions.findExtension("header", "b")).toBe(second);
+  // without a location
+  TableExtensions.unregisterExtension("", "b");
+  expect(TableExtensions.findExtension("header", "b")).toBeNull();
+});
