@@ -1,14 +1,20 @@
-import { IDataSource, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { IDataSource, ITheme, mergeObjects, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { placeEmbeddedLicenseBannerLast } from "../utils";
 import { DocumentHelper } from "../utils/documentHelper";
-import { IColumn, IColumnData, QuestionLocation } from "./config";
+import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
 import { getGridColumns, IGridColumn, isDetailByDefault } from "./datagrid-columns";
-import { createRecord } from "./datagrid-data";
+import { createRecord, gridTextsKey } from "./datagrid-data";
 import { GetDataFn, Table } from "./table";
 import { ITableOptions } from "./table-interfaces";
 
 export interface IDataGridOptions extends ITableOptions {
   downloadButtons?: Array<string>;
+}
+
+export interface IDataGridState extends ITableState {
+  sort?: Array<{ field: string, direction?: "asc" | "desc" }>;
+  filter?: any;
+  view?: "datagrid";
 }
 
 // Table's constructor calls initialize(), so the fields must not have initializers: they would overwrite its results
@@ -19,19 +25,22 @@ export class DataGrid extends Table {
 
   private gridColumns: Array<IGridColumn>;
   private gridSurveyValue: SurveyModel;
-  // Sort, filter and page of the previous grid survey, restored in the next one
-  private viewState: { sort: Array<any>, filter: any, pageIndex: number };
+  // Sort, filters and page to restore in the next grid survey
+  private viewState: { sort?: Array<any>, filter?: any, columnFilter?: string, pageIndex?: number };
+  private appliedTheme: ITheme;
   private gridContainer: HTMLElement;
   private isRebuildLocked: boolean;
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
-    super(survey, <Array<any> | GetDataFn>data, { pageSize: 10, ...options }, columnsData);
+    super(survey, <Array<any> | GetDataFn>data, { ...options, pageSize: options?.pageSize || 10 }, columnsData);
   }
 
   public get gridSurvey(): SurveyModel {
     if(!this.gridSurveyValue) {
       this.gridSurveyValue = this.createGridSurvey();
       this.restoreViewState();
+      // attached after the restore, so that it is not reported as a change
+      this.watchViewState();
     }
     return this.gridSurveyValue;
   }
@@ -62,7 +71,7 @@ export class DataGrid extends Table {
     const texts = super.processLoadedDataItem(item);
     const record = createRecord(item, texts, this.gridColumns);
     if(this.options.onGetQuestionValue) {
-      record.gridTexts = this.getChangedTexts(item, texts);
+      record[gridTextsKey] = this.getChangedTexts(item, texts);
     }
     return record;
   }
@@ -81,8 +90,10 @@ export class DataGrid extends Table {
   }
 
   private createGridSurvey(): SurveyModel {
-    const columns = this.gridColumns.filter(({ column }) => this.isColumnVisible(column));
-    const details = this.gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
+    // columns can be moved after the records are created
+    const gridColumns = [...this.gridColumns].sort((a, b) => this._columns.indexOf(a.column) - this._columns.indexOf(b.column));
+    const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
+    const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
     const survey = new SurveyModel({
       showNavigationButtons: false,
       showCompletedPage: false,
@@ -111,11 +122,14 @@ export class DataGrid extends Table {
     if(this.options.onGetQuestionValue) {
       survey.onGetQuestionDisplayValue.add((_, options) => {
         // the data of a cell question is its matrix row
-        const text = (<any>options.question).data?.value?.gridTexts?.[options.question.name];
+        const text = (<any>options.question).data?.value?.[gridTextsKey]?.[options.question.name];
         if(text !== undefined) {
           options.displayValue = text;
         }
       });
+    }
+    if(this.appliedTheme) {
+      survey.applyTheme(this.appliedTheme);
     }
     (<QuestionMatrixDynamicModel>survey.getQuestionByName("grid")).dataSource = { read: () => this.tableData };
     return survey;
@@ -131,6 +145,7 @@ export class DataGrid extends Table {
     this.viewState = {
       sort: this.matrix.sortCriteria.map(({ field, direction }) => ({ field, direction })),
       filter: this.filter.uiState,
+      columnFilter: this.matrix.filterExpression,
       pageIndex: this.matrix.pageIndex,
     };
     this.gridSurveyValue = undefined;
@@ -138,19 +153,76 @@ export class DataGrid extends Table {
 
   private restoreViewState(): void {
     if(!this.viewState) return;
-    this.filter.uiState = this.viewState.filter;
-    this.matrix.sortCriteria = this.viewState.sort;
-    this.matrix.pageIndex = this.viewState.pageIndex;
+    const { sort = [], filter = {}, columnFilter = "", pageIndex = 0 } = this.viewState;
+    this.filter.uiState = filter;
+    this.matrix.filterExpression = columnFilter;
+    this.matrix.sortCriteria = sort;
+    this.matrix.pageIndex = pageIndex;
+  }
+
+  private watchViewState(): void {
+    this.gridSurveyValue.onUIStateChanged.add((_, options) => {
+      if(options.changedProperty === "filter") {
+        this.stateChanged();
+      }
+    });
+    this.matrix.registerFunctionOnPropertyValueChanged("sortCriteria", () => this.stateChanged());
   }
 
   private rebuild(): void {
     if(this.isRebuildLocked) return;
     this.resetGridSurvey();
     if(this.isRendered) {
-      const targetNode = this.renderResult;
-      this.destroy();
-      this.render(targetNode);
+      this.render(this.renderResult);
     }
+  }
+
+  public get state(): IDataGridState {
+    const state = super.state as IDataGridState;
+    state.elements.forEach((element, index) => { element.width = this._columns[index].width; });
+    state.view = "datagrid";
+    state.sort = this.matrix.sortCriteria.map(({ field, direction }) => ({ field, direction }));
+    // saved even if empty, so that loading the state clears the current filter
+    state.filter = this.filter.uiState || {};
+    return state;
+  }
+
+  public set state(newState: IDataGridState) {
+    if(!newState) return;
+    let { elements } = newState;
+    // only a state saved by DataGrid can move answers from details to the table
+    if(elements && newState.view !== "datagrid") {
+      elements = elements.map(element => {
+        const column = this.getColumnByName(element.name);
+        return !!column && isDetailByDefault(column) ? { ...element, location: QuestionLocation.Row } : element;
+      });
+    }
+    this.resetGridSurvey();
+    const { sort, filter } = newState;
+    this.viewState = { ...this.viewState, ...(sort && { sort }), ...(filter && { filter }) };
+    this.lockStateChanged();
+    try {
+      super.state = { ...newState, elements };
+    } finally {
+      this.unlockStateChanged();
+    }
+  }
+
+  public resetState(): void {
+    this.gridSurveyValue = undefined;
+    this.viewState = undefined;
+    super.resetState();
+  }
+
+  public applyTheme(theme: ITheme, baseTheme?: ITheme): void {
+    if(!theme && !baseTheme) return;
+    this.appliedTheme = baseTheme ? mergeObjects({}, baseTheme, theme) : theme;
+    this.gridSurveyValue?.applyTheme(this.appliedTheme);
+  }
+
+  public moveColumn(from: number, to: number): void {
+    super.moveColumn(from, to);
+    this.rebuild();
   }
 
   public setColumnVisibility(columnName: string, isVisible: boolean): void {
@@ -198,20 +270,30 @@ export class DataGrid extends Table {
   }
 
   public applyFilter(value: string): void {
-    throw new Error("Not implemented");
+    this.filter.searchString = value;
   }
 
   public applyColumnFilter(columnName: string, value: string): void {
-    throw new Error("Not implemented");
+    // as survey-core does it: only quotes have an escape, and a string can't end with a backslash
+    const escaped = (value || "").replace(/\\+$/, "").replace(/(['"])/g, "\\$1");
+    this.matrix.filterExpression = escaped ? `{${this.getField(columnName)}} contains '${escaped}'` : "";
   }
 
   public sortByColumn(columnName: string, direction: string): void {
-    throw new Error("Not implemented");
+    this.matrix.sortCriteria = [{ field: this.getField(columnName), direction: <"asc" | "desc">direction }];
+  }
+
+  // The record field to filter and sort by: the text of a column that is not shown with its value
+  private getField(columnName: string): string {
+    return this.gridColumns.find(({ column }) => column.name === columnName)?.cell.name || columnName;
   }
 
   public render(targetNode: HTMLElement | string): void {
     if(typeof targetNode === "string") {
       targetNode = document.getElementById(targetNode);
+    }
+    if(this.isRendered) {
+      this.destroy();
     }
     super.render(targetNode);
     this.gridContainer = DocumentHelper.createElement("div", "sa-datagrid");
