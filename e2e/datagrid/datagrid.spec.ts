@@ -86,6 +86,9 @@ test.describe("datagrid", () => {
     await getButton(page, "Delete Result").click();
     await expect(getNames(page)).toHaveText(["Anna", "Boris", "Elena", "David", "Felix"]);
     await expect(page.locator(container).getByText("Chair")).toHaveCount(0);
+    // the row doesn't come back when the matrix reads its records again
+    await getButton(page, "Sort by Name").click();
+    await expect(getNames(page)).toHaveText(["Anna", "Boris", "David", "Elena", "Felix"]);
   });
 
   test("download CSV", async ({ page }) => {
@@ -133,6 +136,7 @@ test.describe("datagrid", () => {
     await setServerDown(true);
     await getButton(page, "Next").click();
     await expect.poll(() => page.evaluate(() => (window as any).readErrors)).toEqual(["The server is down"]);
+    await expect(page.getByText("Failed to load the data.")).toBeVisible();
     await expect(getNames(page)).toHaveText(["Clara", "Anna", "Boris", "Elena", "David"]);
     await setServerDown(false);
     await getButton(page, "Next").click();

@@ -54,12 +54,12 @@ Config in `vitest.config.ts`: jsdom environment, `globals: true`, `vitest-canvas
 ### E2E / VRT (Playwright)
 
 ```bash
-npm run e2e:ci                    # playwright test --project chromium
+npm run e2e:ci                    # projects chromium, chromium+apexCharts and chromium+chartjs
 npm run e2e                       # interactive UI mode
 npm run e2e:ci -- --grep "TestName"
 ```
 
-`playwright.config.ts` starts its own web server (`npm run start` → http-server on `http://localhost:8080`) — don't pre-start one. Specs in `e2e/` carry `*-snapshots/` directories for visual regression.
+`playwright.config.ts` starts its own web server (`npm run serve` → http-server on `http://localhost:8080`) — don't pre-start one. Specs in `e2e/` carry `*-snapshots/` directories for visual regression.
 
 ## Architecture
 

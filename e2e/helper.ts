@@ -57,16 +57,15 @@ export const initTabulator = async (page, json, data, options?, state?, columnsD
   }, { json, data, options, state, columnsData });
 };
 
-export const initDataGrid = async (page: Page, json: any, data: Array<any>, options?: any, state?: any) => {
+export const initDataGrid = async (page: Page, json: any, data: Array<any>, options?: any) => {
   await waitForFonts(page);
-  await page.evaluate(({ json, data, options, state }) => {
+  await page.evaluate(({ json, data, options }) => {
     (window as any).dataGrid.destroy();
     const survey = new (window as any).Survey.SurveyModel(json);
     const dataGrid = new (window as any).SurveyAnalyticsDataGrid.DataGrid(survey, data, options);
     (window as any).dataGrid = dataGrid;
-    dataGrid.state = state;
     dataGrid.render("dataGridContainer");
-  }, { json, data, options, state });
+  }, { json, data, options });
 };
 
 export async function dragDropElement(page: Page, dragElemnt, dropElement) {

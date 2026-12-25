@@ -1,7 +1,5 @@
 var survey = new Survey.SurveyModel(json);
 
-SurveyAnalyticsDataGrid.Table.showFilesAsImages = true;
-
 SurveyAnalyticsDataGrid.TableExtensions.registerExtension({
   location: "details",
   name: "showinsurvey",
