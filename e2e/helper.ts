@@ -3,6 +3,7 @@ import { expect, test as baseTest } from "@playwright/test";
 
 export const url_summary = "http://127.0.0.1:8080/examples/summarytest.html";
 export const url_tabulator = "http://127.0.0.1:8080/examples/tabulator.html";
+export const url_datagrid = "http://127.0.0.1:8080/examples/datagrid.html";
 
 // Web fonts (Open Sans, several weights) load lazily over the network: neither survey-core
 // nor survey-analytics ships a font, the example pages declare the faces themselves. A
@@ -54,6 +55,18 @@ export const initTabulator = async (page, json, data, options?, state?, columnsD
     tabulator.state = state;
     tabulator.render(document.getElementById("tabulatorContainer"));
   }, { json, data, options, state, columnsData });
+};
+
+export const initDataGrid = async (page: Page, json: any, data: Array<any>, options?: any, state?: any) => {
+  await waitForFonts(page);
+  await page.evaluate(({ json, data, options, state }) => {
+    (window as any).dataGrid.destroy();
+    const survey = new (window as any).Survey.SurveyModel(json);
+    const dataGrid = new (window as any).SurveyAnalyticsDataGrid.DataGrid(survey, data, options);
+    (window as any).dataGrid = dataGrid;
+    dataGrid.state = state;
+    dataGrid.render("dataGridContainer");
+  }, { json, data, options, state });
 };
 
 export async function dragDropElement(page: Page, dragElemnt, dropElement) {
