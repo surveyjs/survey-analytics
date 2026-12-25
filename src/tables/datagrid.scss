@@ -1,0 +1,15 @@
+@use "../utils/utils.scss" as *;
+
+// The title is there for the menus. Its text is visually hidden, but screen readers use it
+.sa-datagrid__title > .sv-title-actions > .sv-title-actions__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+// Lines up the buttons of details with the answers above them
+.sa-datagrid .sd-table__cell--detail-panel .sd-panel__footer {
+  padding-inline: 0;
+}
