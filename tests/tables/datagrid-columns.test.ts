@@ -207,6 +207,74 @@ test.each([
   expect(isDetailByDefault(column.column)).toBe(true);
 });
 
+function createDetails(column: IGridColumn, value: any) {
+  const survey = new SurveyModel({ elements: [column.detail] });
+  survey.data = { [column.field]: value };
+  return <any>survey.getQuestionByName(column.field);
+}
+
+test.each([
+  { type: "matrixdynamic", columns: [{ name: "a" }] },
+  { type: "paneldynamic", templateElements: [{ type: "text", name: "a" }] },
+  { type: "file" },
+  { type: "signaturepad" },
+])("a conditional $type is visible in details", (json) => {
+  const [column] = map([{ name: "q", visibleIf: "false", ...json }]);
+
+  expect(createDetails(column, undefined).isVisible).toBe(true);
+});
+
+const hidden = {
+  visible: false, visibleIf: "{x}=1", enableIf: "{x}=1", requiredIf: "{x}=1", isRequired: true,
+  validators: [{ type: "expressionvalidator" }], defaultValue: "d", defaultValueExpression: "'d'", setValueIf: "true",
+  setValueExpression: "'d'", resetValueIf: "true",
+};
+const hiddenChoices = [{ value: { visibleIf: "kept" }, text: "A", visibleIf: "{x}=1", enableIf: "{x}=1" }];
+
+test("nested columns of a dynamic matrix have no conditions", () => {
+  const [column] = map([{
+    type: "matrixdynamic", name: "q", columnsVisibleIf: "{x}=1", rowsVisibleIf: "{x}=1",
+    columns: [{ name: "a", cellType: "text", valueName: "va", ...hidden }, { name: "b", cellType: "dropdown", choices: hiddenChoices }],
+    detailPanelMode: "underRow", detailElements: [{ type: "text", name: "d", ...hidden }],
+  }]);
+  const question = createDetails(column, [{ va: "1" }]);
+  const row = question.visibleRows[0];
+  row.showDetailPanel();
+
+  expect(row.cells.map((c: any) => [c.question.name, c.question.isVisible])).toEqual([["a", true], ["b", true]]);
+  expect(row.cells[0].question.value).toBe("1");
+  expect(row.detailPanel.questions[0].isVisible).toBe(true);
+  expect(column.detail.columns[1].choices).toEqual([{ value: { visibleIf: "kept" }, text: "A" }]);
+  expect(JSON.stringify(column.detail)).not.toMatch(/\{x\}|validators|defaultValue|setValue|resetValueIf|isRequired/);
+});
+
+test("nested elements of a dynamic panel have no conditions", () => {
+  const [column] = map([{
+    type: "paneldynamic", name: "q", templateVisibleIf: "{x}=1",
+    templateElements: [{
+      type: "panel", name: "p", visibleIf: "{x}=1", elements: [
+        { type: "text", name: "a", valueName: "va", ...hidden },
+        { type: "checkbox", name: "b", choices: hiddenChoices, choicesVisibleIf: "{x}=1", choicesEnableIf: "{x}=1" },
+      ],
+    }],
+  }]);
+  const question = createDetails(column, [{ va: "1" }]);
+  const panel = question.visiblePanels[0];
+  const nested = panel.getQuestionByName("a");
+
+  expect([nested.isVisible, nested.value]).toEqual([true, "1"]);
+  expect(panel.getQuestionByName("b").visibleChoices.length).toBe(1);
+  expect(JSON.stringify(column.detail)).not.toMatch(/\{x\}|validators|defaultValue|setValue|resetValueIf|isRequired/);
+});
+
+test("Refuse and Don't know items keep their texts", () => {
+  const items = { showRefuseItem: true, refuseText: "Pass", showDontKnowItem: true, dontKnowText: "No idea" };
+  const [column] = map([{ type: "radiogroup", name: "q", choices, ...items }]);
+
+  expect(column.cell).toMatchObject(items);
+  expect(column.detail).toMatchObject(items);
+});
+
 test("cell and detail names of a details question differ", () => {
   const [column] = map([{ type: "file", name: "q" }]);
 

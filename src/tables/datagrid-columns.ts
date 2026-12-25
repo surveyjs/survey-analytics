@@ -12,10 +12,11 @@ export interface IGridColumn {
   detail: any; // JSON of the question in the details panel
 }
 
-// Questions of these types are edited in details, the table shows their text
+// Questions of these types are shown in details, the table shows their text
 const detailTypes = ["matrixdynamic", "paneldynamic", "file", "signaturepad"];
 const choiceTypes = ["dropdown", "radiogroup", "checkbox", "tagbox"];
-const choiceProperties = ["showOtherItem", "otherText", "showNoneItem", "noneText"];
+const choiceProperties = ["showOtherItem", "otherText", "showNoneItem", "noneText",
+  "showRefuseItem", "refuseText", "showDontKnowItem", "dontKnowText"];
 
 // Only these properties are copied, so conditions, validators and default values can't run in the grid
 const copiedProperties: { [type: string]: Array<string> } = {
@@ -31,8 +32,11 @@ const copiedProperties: { [type: string]: Array<string> } = {
   tagbox: choiceProperties,
 };
 
-const removedDetailProperties = ["valueName", "visibleIf", "enableIf", "requiredIf", "isRequired", "validators", "defaultValue",
-  "defaultValueExpression", "setValueIf", "setValueExpression", "resetValueIf", "startWithNewLine"];
+// Conditions, validators and default values, removed from every element of a details question
+const removedProperties = ["visible", "visibleIf", "enableIf", "requiredIf", "isRequired", "validators", "defaultValue",
+  "defaultValueExpression", "defaultRowValue", "defaultPanelValue", "setValueIf", "setValueExpression", "resetValueIf",
+  "rowsVisibleIf", "columnsVisibleIf", "templateVisibleIf", "choicesVisibleIf", "choicesEnableIf"];
+const nestedCollections = ["columns", "rows", "items", "elements", "templateElements", "detailElements", "choices", "rateValues"];
 
 interface IColumnSource {
   path: Array<string>;
@@ -153,11 +157,25 @@ function getCopiedProperties(question: Question, matrixChoices: Array<ItemValue>
 
 function getDetailProperties(question: Question): any {
   const res = question.toJSON();
-  removedDetailProperties.forEach(name => delete res[name]);
+  // only the question itself loses valueName, nested values are stored under it
+  delete res.valueName;
+  delete res.startWithNewLine;
+  removeConditions(res);
   if(question.getType() === "matrixdynamic") {
     res.rowCount = res.minRowCount = 0;
   } else if(question.getType() === "paneldynamic") {
     res.panelCount = res.minPanelCount = 0;
   }
   return res;
+}
+
+// Takes the JSON of a question, column, panel or choice; values are not touched
+function removeConditions(json: any): void {
+  if(!json || typeof json !== "object") return;
+  removedProperties.forEach(name => delete json[name]);
+  nestedCollections.forEach(name => {
+    if(Array.isArray(json[name])) {
+      json[name].forEach(removeConditions);
+    }
+  });
 }
