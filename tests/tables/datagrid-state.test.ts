@@ -138,6 +138,20 @@ test("a partial state keeps the sort and the search", () => {
   expect(getFilter(grid).searchString).toBe("Audi");
 });
 
+test("a loaded state clears the column filter and goes to the first page", () => {
+  [false, true].forEach(isRendered => {
+    const grid = createGrid({ pageSize: 1 });
+    if(isRendered) grid.render(document.createElement("div"));
+    grid.applyColumnFilter("name", "m");
+    grid.setPageNumber(2);
+    grid.state = { pageSize: 1 };
+
+    expect(getMatrix(grid).filterExpression).toBe("");
+    expect(grid.getPageNumber()).toBe(1);
+    expect(getValues(grid, "name")).toEqual(["O'Neil"]);
+  });
+});
+
 test("a state with an unknown sort field is loaded", () => {
   const grid = createGrid();
   grid.state = { view: "datagrid", sort: [{ field: "gone", direction: "asc" }] };

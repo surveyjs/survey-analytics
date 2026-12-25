@@ -1,10 +1,13 @@
+import { IAction } from "survey-core";
 import { Table } from "../table";
 
 export interface ITableExtension {
   location: string;
   name: string;
   visibleIndex: number;
-  render: (table: Table, opt: any) => HTMLElement;
+  render?: (table: Table, opt: any) => HTMLElement;
+  // Used by DataGrid instead of render, Tabulator ignores it
+  getAction?: (table: Table, opt: any) => IAction;
   destroy?: () => void;
 }
 

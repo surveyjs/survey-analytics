@@ -1,10 +1,11 @@
-import { IDataSource, ITheme, mergeObjects, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { IDataSource, ITheme, MatrixDropdownRowModelBase, mergeObjects, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { placeEmbeddedLicenseBannerLast } from "../utils";
 import { DocumentHelper } from "../utils/documentHelper";
 import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
+import { DataGridRow, getExtensionActions, getVisibleExtensions, warnAboutColumnExtensions } from "./datagrid-adapters";
 import { getGridColumns, IGridColumn, isDetailByDefault } from "./datagrid-columns";
-import { createRecord, gridTextsKey } from "./datagrid-data";
-import { GetDataFn, Table } from "./table";
+import { createRecord, gridTextsKey, rowIdKey } from "./datagrid-data";
+import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
 
 export interface IDataGridOptions extends ITableOptions {
@@ -30,6 +31,9 @@ export class DataGrid extends Table {
   private appliedTheme: ITheme;
   private gridContainer: HTMLElement;
   private isRebuildLocked: boolean;
+  // Rows by ids. They are kept while the records exist, so that a row stays selected when another page is shown
+  private rowsById: Map<number, DataGridRow>;
+  private lastRowId: number;
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
     super(survey, <Array<any> | GetDataFn>data, { ...options, pageSize: options?.pageSize || 10 }, columnsData);
@@ -64,16 +68,25 @@ export class DataGrid extends Table {
     }
     this.gridColumns = getGridColumns(this._columns, this._survey, this.options);
     super.initTableData(data);
+    this.rowsById?.forEach(row => row.destroy());
+    this.rowsById = new Map();
     this.resetGridSurvey();
   }
 
   protected processLoadedDataItem(item: any): any {
-    const texts = super.processLoadedDataItem(item);
+    const texts = this.getDisplayTexts(item);
     const record = createRecord(item, texts, this.gridColumns);
+    this.lastRowId = (this.lastRowId || 0) + 1;
+    record[rowIdKey] = this.lastRowId;
     if(this.options.onGetQuestionValue) {
       record[gridTextsKey] = this.getChangedTexts(item, texts);
     }
     return record;
+  }
+
+  // Texts by column names, as in the rows of Tabulator
+  public getDisplayTexts(response: any): any {
+    return super.processLoadedDataItem(response);
   }
 
   // Texts changed by onGetQuestionValue, by names of matrix columns
@@ -94,6 +107,11 @@ export class DataGrid extends Table {
     const gridColumns = [...this.gridColumns].sort((a, b) => this._columns.indexOf(a.column) - this._columns.indexOf(b.column));
     const columns = gridColumns.filter(({ column }) => this.isColumnVisible(column));
     const details = gridColumns.filter(({ column }) => column.location === QuestionLocation.Row);
+    const detailElements = details.map(({ detail }) => detail);
+    if(!detailElements.length && getVisibleExtensions(this, "details").length > 0) {
+      // survey-core shows the actions of a detail panel only if there is a question in it
+      detailElements.push({ type: "html", name: "surveyEmptyDetails" });
+    }
     const survey = new SurveyModel({
       showNavigationButtons: false,
       showCompletedPage: false,
@@ -113,8 +131,8 @@ export class DataGrid extends Table {
           alternateRows: true,
           pageSize: this.isPagingEnabled ? this.currentPageSize : 0,
           columns: columns.map(({ column, cell }) => ({ ...cell, width: getCssWidth(column.width) })),
-          detailElements: details.map(({ detail }) => detail),
-          detailPanelMode: details.length > 0 ? "underRow" : "none",
+          detailElements,
+          detailPanelMode: detailElements.length > 0 ? "underRow" : "none",
         },
       ],
     });
@@ -131,8 +149,58 @@ export class DataGrid extends Table {
     if(this.appliedTheme) {
       survey.applyTheme(this.appliedTheme);
     }
-    (<QuestionMatrixDynamicModel>survey.getQuestionByName("grid")).dataSource = { read: () => this.tableData };
+    const matrix = <QuestionMatrixDynamicModel>survey.getQuestionByName("grid");
+    this.addExtensions(survey, matrix);
+    matrix.dataSource = { read: () => this.tableData };
     return survey;
+  }
+
+  private addExtensions(survey: SurveyModel, matrix: QuestionMatrixDynamicModel): void {
+    survey.onGetQuestionTitleActions.add((_, { question, actions }) => {
+      if(question === matrix) {
+        actions.push(...getExtensionActions(this, "header"), ...getExtensionActions(this, "footer"));
+      }
+    });
+    survey.onGetMatrixRowActions.add((_, { question, row, actions }) => {
+      if(question === matrix) {
+        actions.push(...getExtensionActions(this, "row", { row: this.getRow(row) }));
+      }
+    });
+    survey.onGetPanelFooterActions.add((_, { panel, actions }) => {
+      const row = matrix.visibleRows.find(row => row.detailPanel === panel);
+      if(row) {
+        actions.push(...getExtensionActions(this, "details", { row: this.getRow(row) }));
+      }
+    });
+    survey.onMatrixDetailPanelVisibleChanged.add((_, { question, row, visible }) => {
+      if(question === matrix) {
+        const tableRow = this.getRow(row);
+        tableRow.onToggleDetails.fire(tableRow, { isExpanded: visible });
+      }
+    });
+    warnAboutColumnExtensions(this);
+  }
+
+  private getRow(matrixRow: MatrixDropdownRowModelBase): DataGridRow {
+    const id = matrixRow.getValue(rowIdKey);
+    if(!this.rowsById.has(id)) {
+      this.rowsById.set(id, new DataGridRow(this, matrixRow));
+    }
+    return this.rowsById.get(id);
+  }
+
+  // The rows of the current page
+  public getCreatedRows(): Array<TableRow> {
+    return this.matrix.visibleRows.map(row => this.getRow(row));
+  }
+
+  public removeRow(row: DataGridRow): void {
+    const index = this.tableData.indexOf(row.record);
+    if(index < 0) return;
+    this.tableData.splice(index, 1);
+    this.rowsById.delete(row.record[rowIdKey]);
+    this.matrix.refreshDataSource();
+    super.removeRow(row);
   }
 
   private get isPagingEnabled(): boolean {
@@ -199,7 +267,7 @@ export class DataGrid extends Table {
     }
     this.resetGridSurvey();
     const { sort, filter } = newState;
-    this.viewState = { ...this.viewState, ...(sort && { sort }), ...(filter && { filter }) };
+    this.viewState = { ...this.viewState, columnFilter: "", pageIndex: 0, ...(sort && { sort }), ...(filter && { filter }) };
     this.lockStateChanged();
     try {
       super.state = { ...newState, elements };

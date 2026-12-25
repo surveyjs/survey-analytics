@@ -4,6 +4,8 @@ import { getColumnQuestion, getValueByPath, IGridColumn, isDetailByDefault } fro
 import { formatNestedRows, getNestedColumns } from "./nested-text";
 
 export const responseKey = "surveyOriginalData";
+// identifies a record: survey-core gives only copies of records
+export const rowIdKey = "surveyRowId";
 // texts changed by onGetQuestionValue
 export const gridTextsKey = "surveyGridTexts";
 

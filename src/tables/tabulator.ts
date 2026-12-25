@@ -453,7 +453,7 @@ export class Tabulator extends Table {
 
   private columnMovedCallback = (column: any, columns: any[]) => {
     var from = this._columns.indexOf(this.getColumnByName(column.getField()));
-    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0);
+    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0 && !!e.render);
     var to = columns.indexOf(column) - rowExtensions.length;
     this.moveColumn(from, to);
     this.disableColumnReorder();
@@ -764,7 +764,7 @@ export class Tabulator extends Table {
 
       return columnDef;
     });
-    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0);
+    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0 && !!e.render);
     // const detailsExtension = TableExtensions.getExtensions("details").filter(e => e.visibleIndex >= 0);
     // const hasRowColumns = this.columns.some(c => c.location === QuestionLocation.Row);
     // if(rowExtensions.length > 1 || detailsExtension.length > 0
@@ -1002,7 +1002,7 @@ export class TabulatorRow extends TableRow {
   }
 
   public render() {
-    let rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0);
+    let rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0 && !!e.render);
     rowExtensions = this.extensions.sortExtensions(rowExtensions);
     rowExtensions.forEach((rowExt, index) => {
       const cellAction = this.innerRow.getCells()[index].getElement();
