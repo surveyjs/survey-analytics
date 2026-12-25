@@ -1,6 +1,7 @@
 import { Action, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { QuestionLocation } from "../../src/tables/config";
-import { DataGrid, detailsExtension, IDataGridOptions, searchExtension } from "../../src/tables/datagrid";
+import { DataGrid, IDataGridOptions } from "../../src/tables/datagrid";
+import { detailsExtension, searchExtension } from "../../src/tables/datagrid-adapters";
 import { ITableExtension, TableExtensions } from "../../src/tables/extensions/tableextensions";
 import "../../src/tables/datagrid-extensions";
 import { DocumentHelper } from "../../src/utils/documentHelper";

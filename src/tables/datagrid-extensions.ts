@@ -60,7 +60,7 @@ function getColumnPlace(table: DataGrid, column: IColumn): string {
 
 function setColumnPlace(table: DataGrid, column: IColumn, place: string): void {
   if(getColumnPlace(table, column) === place) return;
-  table.changeColumns(() => {
+  table["changeColumns"](() => {
     const location = place === "columnInDetails" ? QuestionLocation.Row : QuestionLocation.Column;
     if(column.location !== location) {
       // a hidden column returned from details becomes visible here

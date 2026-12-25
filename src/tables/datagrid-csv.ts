@@ -1,7 +1,7 @@
 // CSV export of DataGrid. The texts of the cells are the same as in the CSV export of Tabulator
 import { SurveyModel } from "survey-core";
 import { ColumnDataType, IColumn } from "./config";
-import { formatNestedRows, getNestedColumns } from "./nested-text";
+import { getNestedText } from "./nested-text";
 
 // Excel and other programs run a cell that starts with one of these characters as a formula
 export function escapeCellFormula(text: string): string {
@@ -25,8 +25,7 @@ export function getCsvCell(column: IColumn, response: any, text: any, survey: Su
   if(column.dataType === ColumnDataType.NestedTable && Array.isArray(text)) {
     const question = survey.getQuestionByName(column.name);
     if(!question) return "";
-    const nestedColumns = getNestedColumns(question).map(({ title, field }) => ({ title: column["processText"](title), field }));
-    return formatNestedRows(nestedColumns, question, text);
+    return getNestedText(column, question, text);
   }
   // onGetQuestionValue can set a value of any type
   if(typeof text !== "string") {
@@ -43,5 +42,5 @@ export function saveCsvFile(text: string, fileName: string): void {
   link.download = fileName;
   link.click();
   // some browsers read the file after the click
-  setTimeout(() => URL.revokeObjectURL(url));
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

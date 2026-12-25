@@ -8,6 +8,15 @@ import { Table, TableRow } from "./table";
 // The component that shows the HTML element from action.data
 export const htmlElementComponent = "sa-html-element";
 
+// The search box and the details button are parts of the grid itself. These extensions have no actions,
+// they are registered so that the parts can be removed by name, as in Tabulator
+export const searchExtension: ITableExtension = { location: "header", name: "filter", visibleIndex: 1, getAction: () => null };
+export const detailsExtension: ITableExtension = { location: "row", name: "details", visibleIndex: 0, getAction: () => null };
+TableExtensions.registerExtension(searchExtension);
+TableExtensions.registerExtension(detailsExtension);
+
+// in ES modules Tabulator and DataGrid share the registry. DataGrid has its own way to do what these buttons do
+const tabulatorColumnExtensions = ["drag", "sort", "hide", "movetodetails", "filter"];
 const warnedNames = new Set<string>();
 
 export function getVisibleExtensions(location: string): Array<ITableExtension> {
@@ -34,7 +43,7 @@ function createAction(extension: ITableExtension, table: Table, options: any): I
   if(element.tagName !== "BUTTON" && element.getAttribute("role") !== "button") {
     return { id, component: htmlElementComponent, data: element };
   }
-  const getTitle = () => element.textContent.trim() || element.getAttribute("aria-label") || "";
+  const getTitle = () => element.textContent.trim() || element.getAttribute("aria-label") || element.title;
   const action = new Action({
     id,
     title: getTitle(),
@@ -61,7 +70,7 @@ export function releaseActions(toolbar: ActionContainer, suppliedActions: Array<
 
 export function warnAboutColumnExtensions(): void {
   [...getVisibleExtensions("column"), ...getVisibleExtensions("columnfilter")].forEach(({ name }) => {
-    if(warnedNames.has(name)) return;
+    if(warnedNames.has(name) || tabulatorColumnExtensions.indexOf(name) > -1) return;
     warnedNames.add(name);
     // eslint-disable-next-line no-console
     console.warn(`DataGrid doesn't support table extensions in column headers. The "${name}" extension is ignored.`);
@@ -72,10 +81,8 @@ export class DataGridRow extends TableRow {
   public readonly record: any;
   private rowData: any;
 
-  constructor(private grid: DataGrid, matrixRow: MatrixDropdownRowModelBase) {
+  constructor(private grid: DataGrid, { record, texts }: { record: any, texts: any }) {
     super(grid, undefined, undefined);
-    const id = matrixRow.getValue(rowIdKey);
-    const { record, texts } = grid.getLoadedRecord(id);
     this.record = record;
     this.rowData = { ...texts, [responseKey]: record[responseKey] };
   }

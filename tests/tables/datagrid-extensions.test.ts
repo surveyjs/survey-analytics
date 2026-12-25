@@ -1,7 +1,8 @@
 import { Action, IAction, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { QuestionLocation } from "../../src/tables/config";
-import { DataGrid, detailsExtension, IDataGridOptions, searchExtension } from "../../src/tables/datagrid";
-import { DataGridRow, getExtensionActions, htmlElementComponent } from "../../src/tables/datagrid-adapters";
+import { DataGrid, IDataGridOptions } from "../../src/tables/datagrid";
+import { DataGridRow, detailsExtension, getExtensionActions, htmlElementComponent, searchExtension } from "../../src/tables/datagrid-adapters";
+import "../../src/tables/extensions/columnextensions";
 import { ITableExtension, TableExtensions } from "../../src/tables/extensions/tableextensions";
 import { Table } from "../../src/tables/table";
 import { Tabulator } from "../../src/tables/tabulator";
@@ -191,7 +192,7 @@ test("header and footer buttons are title actions, a click calls the handler onc
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
-test("title is the text or aria-label and is updated on click", () => {
+test("title is the text, aria-label or title and is updated on click", () => {
   register({ location: "header", name: "icon", render: () => DocumentHelper.createSvgButton("check-24x24", "Check") });
   register({
     location: "header", name: "toggle", visibleIndex: 1, render: () => {
@@ -201,8 +202,15 @@ test("title is the text or aria-label and is updated on click", () => {
       return button;
     }
   });
+  register({
+    location: "header", name: "titled", visibleIndex: 2, render: () => {
+      const button = document.createElement("button");
+      button.title = "Print";
+      return button;
+    }
+  });
   const actions = getHeaderActions(createGrid());
-  expect(actions.map(a => a.title)).toEqual(["Check", "On"]);
+  expect(actions.map(a => a.title)).toEqual(["Check", "On", "Print"]);
 
   click(actions[1]);
   expect(actions[1].title).toBe("Off");
@@ -305,6 +313,16 @@ test("column extensions give one warning for each name", () => {
   expect(warn).toHaveBeenCalledTimes(2);
   expect(warn.mock.calls[0][0]).toContain("pin");
   expect(warn.mock.calls[1][0]).toContain("range");
+});
+
+test("no warning about the column buttons of Tabulator", () => {
+  const { column, columnfilter } = registry;
+  expect(column.length).toBeGreaterThan(0);
+  Object.assign((<any>TableExtensions).extensions, { column, columnfilter });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+  getRows(createGrid());
+
+  expect(warn).not.toHaveBeenCalled();
 });
 
 test("row data and position", () => {

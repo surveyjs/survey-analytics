@@ -195,6 +195,22 @@ test("a rejected read is reported and keeps the rows", async () => {
   expect(getNames(grid)[0]).toBe("Person 10");
 });
 
+test("a failed read shows a message, which can be turned off", async () => {
+  const server = createServer();
+  const grid = await loadGrid(server);
+  const notify = vi.spyOn(grid.gridSurvey, "notify");
+  server.read.mockImplementation(() => Promise.reject(new Error("No connection")));
+  await goToPage(grid, 2);
+  expect(notify.mock.calls).toEqual([["Failed to load the data.", "error"]]);
+
+  const onError = vi.fn();
+  grid.gridSurvey.onDataSourceError.clear();
+  grid.gridSurvey.onDataSourceError.add(onError);
+  await goToPage(grid, 2);
+  expect(onError).toHaveBeenCalledTimes(1);
+  expect(notify).toHaveBeenCalledTimes(1);
+});
+
 test("a column change reads the same page with one request", async () => {
   const server = createServer();
   const grid = await loadGrid(server);

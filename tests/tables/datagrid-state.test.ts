@@ -256,3 +256,38 @@ test("theme before and after render", () => {
   grid.setColumnVisibility("car", false);
   expect(grid.gridSurvey.themeVariables["--sjs2-base-unit-radius"]).toBe("3px");
 });
+
+describe("several column changes at once", () => {
+  function watch(grid: DataGrid) {
+    grid.render(document.createElement("div"));
+    vi.mocked(DataGrid.renderSurvey).mockClear();
+    return watchState(grid);
+  }
+
+  test("nested changes give one redraw and one event", () => {
+    const grid = createGrid();
+    const onStateChanged = watch(grid);
+    grid["changeColumns"](() => {
+      grid["changeColumns"](() => grid.setColumnVisibility("car", false));
+      grid.hideAllColumns();
+      grid.setColumnVisibility("name", true);
+    });
+
+    expect(DataGrid.renderSurvey).toHaveBeenCalledTimes(1);
+    expect(onStateChanged).toHaveBeenCalledTimes(1);
+    expect(getColumnNames(grid)).toEqual(["name"]);
+  });
+
+  test("the grid is drawn again after an error", () => {
+    const grid = createGrid();
+    const onStateChanged = watch(grid);
+    expect(() => grid["changeColumns"](() => {
+      grid.setColumnVisibility("car", false);
+      throw new Error("Failed");
+    })).toThrow("Failed");
+
+    expect(getColumnNames(grid)).not.toContain("car");
+    expect(DataGrid.renderSurvey).toHaveBeenCalledTimes(1);
+    expect(onStateChanged).toHaveBeenCalledTimes(1);
+  });
+});

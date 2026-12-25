@@ -2,7 +2,7 @@
 import { IDataSource, IDataSourceReadResult } from "survey-core";
 import { IColumn } from "./config";
 import { getColumnQuestion, getValueByPath, IGridColumn, isDetailByDefault, isTextColumn } from "./datagrid-columns";
-import { formatNestedRows, getNestedColumns } from "./nested-text";
+import { getNestedText } from "./nested-text";
 
 export const responseKey = "surveyOriginalData";
 // identifies a record: survey-core gives only copies of records
@@ -55,7 +55,6 @@ function getText(column: IColumn, response: any, text: any, path: Array<string>)
   if(type === "file") {
     return Array.isArray(value) ? value.map(file => file.name).join(", ") : "";
   }
-  const nestedColumns = getNestedColumns(question).map(({ title, field }) => ({ title: column["processText"](title), field }));
   // the text is an array of rows if nested tables are used, onGetQuestionValue can replace it
-  return formatNestedRows(nestedColumns, question, Array.isArray(text) ? text : value);
+  return getNestedText(column, question, Array.isArray(text) ? text : value);
 }

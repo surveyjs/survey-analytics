@@ -190,6 +190,16 @@ describe("server", () => {
       expect(await firstCells(grid)).toEqual([...names].sort());
     });
 
+    test("a column change while the export waits", async () => {
+      const answers: Array<(value: any) => void> = [];
+      const grid = createGrid(createSource(() => new Promise(resolve => { answers.push(resolve); }), {}));
+      grid.gridSurvey;
+      const csv = grid.getCsv();
+      grid.setColumnVisibility("age", false);
+      answers.forEach(answer => answer(getData()));
+      expect(parse(await csv).slice(1).map(row => row[0])).toEqual(names);
+    });
+
     test("a late failure of a replaced read is ignored", async () => {
       let fail: (error: any) => void;
       const source = createSource(() => new Promise((_, reject) => { fail = reject; }), {});
@@ -271,6 +281,19 @@ describe("download", () => {
     expect(Buffer.from(bytes.slice(3)).toString("utf8")).toBe(csv);
   });
 
+  test("the file address is valid for a minute", async () => {
+    vi.useFakeTimers();
+    try {
+      await createGrid().download("csv");
+      vi.advanceTimersByTime(59999);
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:x");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("the button downloads the file", async () => {
     const grid = createGrid();
     const action = getExportAction(grid);
@@ -307,7 +330,7 @@ describe("download", () => {
     action.action(action);
     await settle();
     expect(onError.mock.calls).toEqual([["read", "Failed"]]);
-    expect(notify).toHaveBeenCalledWith("The export failed.", "error");
+    expect(notify).toHaveBeenLastCalledWith("The export failed.", "error");
     expect(files).toHaveLength(0);
   });
 });

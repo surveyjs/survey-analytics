@@ -1,13 +1,13 @@
 import { IDataSource, IDataSourceReadResult, ITheme, MatrixDropdownRowModelBase, mergeObjects, Question, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
+import { localization } from "../localizationManager";
 import { placeEmbeddedLicenseBannerLast } from "../utils";
 import { DocumentHelper } from "../utils/documentHelper";
 import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
-import { DataGridRow, getExtensionActions, getVisibleExtensions, releaseActions, warnAboutColumnExtensions } from "./datagrid-adapters";
+import { DataGridRow, getExtensionActions, getVisibleExtensions, releaseActions, searchExtension, warnAboutColumnExtensions } from "./datagrid-adapters";
 import { getCsvCell, saveCsvFile, toCsv } from "./datagrid-csv";
 import { getGridColumns, IGridColumn, isDetailByDefault, isTextColumn } from "./datagrid-columns";
 import { createRecord, gridTextsKey, responseKey, rowIdKey, wrapDataSource } from "./datagrid-data";
 import { createLegacyDataSource, getLegacyOperators } from "./datagrid-legacy-data";
-import { ITableExtension, TableExtensions } from "./extensions/tableextensions";
 import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
 
@@ -28,13 +28,6 @@ interface IViewState {
   pageIndex?: number;
 }
 
-// The search box and the details button are parts of the grid itself. These extensions have no actions,
-// they are registered so that the parts can be removed by name, as in Tabulator
-export const searchExtension: ITableExtension = { location: "header", name: "filter", visibleIndex: 1, getAction: () => null };
-export const detailsExtension: ITableExtension = { location: "row", name: "details", visibleIndex: 0, getAction: () => null };
-TableExtensions.registerExtension(searchExtension);
-TableExtensions.registerExtension(detailsExtension);
-
 // Table's constructor calls initialize(), so the fields must not have initializers: they would overwrite its results
 export class DataGrid extends Table {
   // Set by the bundle entry
@@ -47,7 +40,8 @@ export class DataGrid extends Table {
   private viewState: IViewState;
   private appliedTheme: ITheme;
   private gridContainer: HTMLElement;
-  private isRebuildLocked: boolean;
+  // The number of changeColumns() calls that are running
+  private columnChanges: number;
   // Rows by ids. They are kept while the records exist, so that a row stays selected when another page is shown
   private rowsById: Map<number, DataGridRow>;
   // Records by row ids. Texts are display texts by column names, as in the rows of Tabulator
@@ -104,10 +98,6 @@ export class DataGrid extends Table {
       record[gridTextsKey] = this.getChangedTexts(item, texts);
     }
     return record;
-  }
-
-  public getLoadedRecord(rowId: number): { record: any, texts: any } {
-    return this.loadedById.get(rowId);
   }
 
   private get isDataFunction(): boolean {
@@ -216,6 +206,11 @@ export class DataGrid extends Table {
       if(question === this.matrix) {
         // the title has the menus, its text is only for screen readers
         cssClasses.title += " sa-datagrid__title";
+      }
+    });
+    survey.onDataSourceError.add((_, { operation }) => {
+      if(operation === "read") {
+        survey.notify(localization.getString("loadError"), "error");
       }
     });
     survey.onUIStateChanged.add((_, options) => {
@@ -348,7 +343,7 @@ export class DataGrid extends Table {
   private getRow(matrixRow: MatrixDropdownRowModelBase): DataGridRow {
     const id = matrixRow.getValue(rowIdKey);
     if(!this.rowsById.has(id)) {
-      this.rowsById.set(id, new DataGridRow(this, matrixRow));
+      this.rowsById.set(id, new DataGridRow(this, this.loadedById.get(id)));
     }
     return this.rowsById.get(id);
   }
@@ -410,7 +405,7 @@ export class DataGrid extends Table {
   }
 
   private rebuild(): void {
-    if(this.isRebuildLocked) return;
+    if(this.columnChanges > 0) return;
     if(this.gridSurveyValue) {
       this.fillGridSurvey();
     }
@@ -462,18 +457,22 @@ export class DataGrid extends Table {
     this.gridSurveyValue?.applyTheme(this.appliedTheme);
   }
 
-  // For the column menu: several changes, one redraw and one onStateChanged
-  public changeColumns(change: () => void): void {
-    this.isRebuildLocked = true;
-    this.lockStateChanged();
+  // Several changes, one redraw and one onStateChanged. Calls can be nested
+  protected changeColumns(change: () => void): void {
+    this.columnChanges = (this.columnChanges || 0) + 1;
     try {
       change();
     } finally {
-      this.unlockStateChanged();
-      this.isRebuildLocked = false;
+      this.columnChanges--;
+      this.rebuild();
+      this.stateChanged();
     }
-    this.rebuild();
-    this.stateChanged();
+  }
+
+  // The lock of Table can't be nested
+  protected stateChanged(): void {
+    if(this.columnChanges > 0) return;
+    super.stateChanged();
   }
 
   public moveColumn(from: number, to: number): void {
@@ -487,13 +486,7 @@ export class DataGrid extends Table {
   }
 
   protected setAllColumnsVisibility(isVisible: boolean): void {
-    this.isRebuildLocked = true;
-    try {
-      super.setAllColumnsVisibility(isVisible);
-    } finally {
-      this.isRebuildLocked = false;
-    }
-    this.rebuild();
+    this.changeColumns(() => super.setAllColumnsVisibility(isVisible));
   }
 
   public setColumnLocation(columnName: string, location: QuestionLocation): void {
@@ -586,6 +579,8 @@ export class DataGrid extends Table {
         matrix.refreshDataSource();
       }
       await matrix.waitForQuestionIsReady();
+      // the grid was created again meanwhile
+      if(this.matrix !== matrix) return this.getFilteredRecords();
       if(this.wholeRead?.error) throw this.wholeRead.error;
       return matrix.getFilteredData();
     }
@@ -608,7 +603,7 @@ export class DataGrid extends Table {
       this.destroy();
     }
     super.render(targetNode);
-    // the license banner is outside of the survey, but uses the fonts and colors of the theme
+    // the license banner is outside of the survey: these classes give it the variables of the default theme only
     targetNode.classList.add("sd-theme-root", "sjs-theme-overrides");
     this.gridContainer = DocumentHelper.createElement("div", "sa-datagrid");
     targetNode.appendChild(this.gridContainer);

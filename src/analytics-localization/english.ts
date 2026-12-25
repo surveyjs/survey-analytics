@@ -71,6 +71,7 @@ export var englishStrings = {
   xlsxDownloadHint: "Export as Excel",
   csvDownloadHint: "Export as CSV",
   exportError: "The export failed.",
+  loadError: "Failed to load the data.",
   saveDiagramAsPNG: "Download plot as a PNG file",
   responsesText: "response(s)",
   noData: "No data",

@@ -1,5 +1,6 @@
 // Texts of nested tables (matrix and dynamic panel answers), shared by the table views
 import { ItemValue, Question } from "survey-core";
+import { IColumn } from "./config";
 
 export interface INestedColumn { title: string, field: string }
 
@@ -66,4 +67,10 @@ export function formatNestedRows(columns: Array<INestedColumn>, question: Questi
   });
 
   return `[${header}]\n${lines.join("\n")}`;
+}
+
+// question: the question with the rows, the titles of its columns are processed as the title of the table column
+export function getNestedText(column: IColumn, question: Question, rows: Array<any>): string {
+  const columns = getNestedColumns(question).map(({ title, field }) => ({ title: column["processText"](title), field }));
+  return formatNestedRows(columns, question, rows);
 }
