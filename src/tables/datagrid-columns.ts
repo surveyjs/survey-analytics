@@ -104,9 +104,15 @@ function getColumnSource(column: IColumn, survey: SurveyModel): IColumnSource {
     return { path, type, props: getDetailProperties(question) };
   }
   if(!copiedProperties[type]) return undefined;
-  // choices loaded or displayed by the developer's survey events don't reach the grid
-  if(choiceTypes.indexOf(type) > -1 && ((<any>question).choicesLazyLoadEnabled || !survey.onGetChoiceDisplayValue.isEmpty)) return undefined;
+  if(choiceTypes.indexOf(type) > -1 && hasForeignChoices(<QuestionSelectBase>question, column, survey)) return undefined;
   return { path, type, props: getCopiedProperties(question, matrixChoices) };
+}
+
+// Choices the grid can't have: they depend on the developer's survey events or on the last processed record,
+// and survey-core doesn't load them from a URL for the cell question of a matrix column
+function hasForeignChoices(question: QuestionSelectBase, column: IColumn, survey: SurveyModel): boolean {
+  return question.choicesLazyLoadEnabled || !survey.onGetChoiceDisplayValue.isEmpty || !!question.choicesFromQuestion ||
+    column instanceof MatrixDropdownColumn && !!question.choicesByUrl?.url;
 }
 
 // A question inside a composite stores its value in the composite, not in the survey
@@ -137,7 +143,7 @@ function getCopiedProperties(question: Question, matrixChoices: Array<ItemValue>
   if(choiceTypes.indexOf(type) > -1) {
     const select = <QuestionSelectBase>question;
     let choices = select.choices.length > 0 ? select.choices : matrixChoices;
-    if(select.choicesFromQuestion || select.choicesByUrl?.url) {
+    if(select.choicesByUrl?.url) {
       choices = select.visibleChoices.filter(item => !select.isBuiltInChoice(item) && !select.isSelectAllItem(item));
     }
     res.choices = toChoices(choices);

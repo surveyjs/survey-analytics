@@ -1,4 +1,4 @@
-import { ComponentCollection, SurveyModel } from "survey-core";
+import { ComponentCollection, ItemValue, settings, SurveyModel } from "survey-core";
 import { getGridColumns, getValueByPath, IGridColumn, isDetailByDefault } from "../../src/tables/datagrid-columns";
 import { ITableOptions } from "../../src/tables/table-interfaces";
 import { Table } from "../../src/tables/table";
@@ -47,13 +47,56 @@ test.each(["dropdown", "radiogroup", "checkbox", "tagbox"])("%s keeps its type a
   expect(column.cell).toEqual({ name: "q", title: "q", cellType: type, choices, showOtherItem: true, otherText: "Else", showNoneItem: true, noneText: "No" });
 });
 
-test("choices from another question are taken without built-in items", () => {
-  const columns = map([
-    { type: "checkbox", name: "source", choices, showOtherItem: true },
-    { type: "checkbox", name: "q", choicesFromQuestion: "source", showNoneItem: true, showSelectAllItem: true },
-  ]);
+// no network in tests
+beforeAll(() => { settings.web.onBeforeRequestChoices = (_, options) => { options.request.send = () => { }; }; });
+afterAll(() => { settings.web.onBeforeRequestChoices = undefined; });
 
-  expect(columns.filter(c => c.field === "q")[0].cell.choices).toEqual(choices);
+function getShownText(elements: Array<any>, record: any, field: string) {
+  const survey = new SurveyModel({ elements });
+  const table = new TestTable(survey, [record], {});
+  table.refresh(true);
+  const column = getGridColumns(table.columns, survey, {}).filter(c => c.field === field)[0];
+  const value = table.getTableData()[0][column.column.name];
+  return createGrid([column], { [column.field]: value }).cells[0].question.displayValue;
+}
+
+test("choices from another question become text", () => {
+  const elements = [
+    { type: "checkbox", name: "source", choices: [{ value: 1, text: "A" }, { value: 2, text: "B" }] },
+    { type: "dropdown", name: "q", choicesFromQuestion: "source", choicesFromQuestionMode: "selected" },
+  ];
+  const column = map(elements)[1];
+
+  expect(column.cell.cellType).toBe("text");
+  expect(column.path).toBeUndefined();
+  expect(getShownText(elements, { source: [2], q: 2 }, "q")).toBe("B");
+});
+
+test("matrix cells with choices from a URL or another question become text", () => {
+  const elements = [
+    { type: "checkbox", name: "source", choices: [{ value: 1, text: "A" }, { value: 2, text: "B" }] },
+    {
+      type: "matrixdropdown", name: "m", rows: ["row1"], choices,
+      columns: [{ name: "fromQuestion", choicesFromQuestion: "source" }, { name: "fromUrl", choicesByUrl: { url: "x" } }],
+    },
+  ];
+  const columns = map(elements).slice(1);
+
+  expect(columns.map(c => [c.cell.cellType, c.path])).toEqual([["text", undefined], ["text", undefined]]);
+  expect(getShownText(elements, { source: [2], m: { row1: { fromQuestion: 2 } } }, "m.row1.fromQuestion")).toBe("B");
+});
+
+test("choices from a URL are taken without built-in items", () => {
+  const [column] = map(
+    [{ type: "checkbox", name: "q", choicesByUrl: { url: "x" }, showOtherItem: true, showSelectAllItem: true }], {},
+    survey => {
+      const question = <any>survey.getQuestionByName("q");
+      const items = [question.selectAllItem, new ItemValue(1, "A"), question.otherItem];
+      Object.defineProperty(question, "visibleChoices", { get: () => items });
+    });
+
+  expect(column.cell.cellType).toBe("checkbox");
+  expect(column.cell.choices).toEqual(choices);
 });
 
 test("single-select matrix gives one column per row", () => {
