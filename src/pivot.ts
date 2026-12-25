@@ -5,7 +5,10 @@ import { localization } from "./localizationManager";
 import { VisualizationManager } from "./visualizationManager";
 import { HistogramModel } from "./histogram";
 import { EditableSeriesListWidget } from "./utils/editableSeriesListWidget";
-import { IAxisDescription } from "./axisDescription";
+import { IAxisDescription, SeriesAggregation } from "./axisDescription";
+import { IAggregationOptions, aggregationTypes, getAggregationItems, getAggregationName } from "./aggregation";
+import { runQuery } from "./query/query";
+import { toPrecision } from "./utils";
 import { ToggleWidget } from "./utils/toggle";
 import { createDropdown } from "./utils/dropdownWidget";
 import { DocumentHelper } from "./utils/documentHelper";
@@ -44,7 +47,7 @@ export interface IPivotSeriesOptions {
    * [Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
    * @since 3.0.0
    */
-  aggregation?: "sum" | "count";
+  aggregation?: SeriesAggregation;
   /**
    * The Y axis to which this series is bound. Applies only when [`useSecondaryYAxis`](/dashboard/documentation/api-reference/IPivotVisualizerOptions#useSecondaryYAxis) is `true`.
    *
@@ -65,7 +68,7 @@ export interface IPivotSeriesOptions {
  * [Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
  * @since 3.0.0
  */
-export interface IPivotVisualizerOptions {
+export interface IPivotVisualizerOptions extends IAggregationOptions {
   /**
    * An array of survey questions available for use in the pivot chart.
    *
@@ -149,7 +152,7 @@ export class PivotModel extends HistogramModel {
       const series = {
         seriesField: axis.dataName,
         valueField: axis.valueName || axis.dataName,
-        aggregation: (axis?.aggregation as "sum" | "count") || "count",
+        aggregation: axis?.aggregation || "count",
         yAxis,
       };
       if(series.valueField === series.seriesField) {
@@ -253,11 +256,29 @@ export class PivotModel extends HistogramModel {
   }
 
   private getQuestionSeriesLabels(q: VisualizerBase, seriesLabels: any[]) {
-    if(this.getQuestionValueType(q.question) === "enum") {
-      seriesLabels.push.apply(seriesLabels, q.getLabels().reverse());
-    } else {
-      seriesLabels.push(q.question.title || q.question.name);
-    }
+    const labels = this.getQuestionValueType(q.question) === "enum"
+      ? q.getLabels().reverse()
+      : [q.question.title || q.question.name];
+    const aggregation = this.yAxes[this.questionsY.indexOf(q)]?.aggregation;
+    const suffix = this.isQueryAggregation(aggregation) ? ": " + getAggregationName(aggregation, this.options) : "";
+    seriesLabels.push(...labels.map(label => suffix ? label + suffix : label));
+  }
+
+  // Count and sum are calculated by calculateAggregation(), and other summaries by runQuery()
+  private isQueryAggregation(aggregation: SeriesAggregation): boolean {
+    return !this._aggregations[aggregation] && aggregationTypes.indexOf(aggregation) !== -1;
+  }
+
+  private getAggregationOptions(current: SeriesAggregation) {
+    const { allowChangeAggregation, availableAggregations } = this.options;
+    const types: Array<SeriesAggregation> = allowChangeAggregation ? (availableAggregations || aggregationTypes).slice() : ["count", "sum"];
+    if(current && types.indexOf(current) === -1) types.push(current);
+    return getAggregationItems(types, this.options);
+  }
+
+  protected getSummaryName(): string {
+    const labels = this.getSeriesLabels();
+    return labels.length === 1 && this.yAxes.some(axis => this.isQueryAggregation(axis.aggregation)) ? labels[0] : "";
   }
 
   public getChartAxisSetting(axisDescription: IAxisDescription, seriesLabels: Array<string>, opposite: boolean) {
@@ -303,6 +324,7 @@ export class PivotModel extends HistogramModel {
         value: question.name,
         text: question.title || question.name,
       })),
+      getAggregationOptions: (current) => this.getAggregationOptions(current),
       onChange: (items) => {
         this.primaryYAxes = items;
         this.setupPivot();
@@ -327,6 +349,7 @@ export class PivotModel extends HistogramModel {
         value: question.name,
         text: question.title || question.name,
       })),
+      getAggregationOptions: (current) => this.getAggregationOptions(current),
       onChange: (items) => {
         this.secondaryYAxes = items;
         this.setupPivot();
@@ -593,6 +616,12 @@ export class PivotModel extends HistogramModel {
     return seriesLabels;
   }
 
+  // Several series can use the same question, for example, to show its average and median
+  private getSeriesKey(axisIndex: number): string {
+    const name = this.questionsY[axisIndex].name;
+    return this.questionsY.findIndex(q => q.name === name) === axisIndex ? name : name + "#" + axisIndex;
+  }
+
   getSeriesValueIndexes(): { [index: string]: number } {
     const seriesValueIndexes = {};
     let valueIndex = 0;
@@ -600,10 +629,10 @@ export class PivotModel extends HistogramModel {
       const questionValueType = this.getQuestionValueType(this.questionsY[i].question);
       if(questionValueType === "enum") {
         this.questionsY[i].getValues().reverse().forEach((value) => {
-          seriesValueIndexes[this.questionsY[i].name + "_" + value] = valueIndex++;
+          seriesValueIndexes[this.getSeriesKey(i) + "_" + value] = valueIndex++;
         });
       } else {
-        seriesValueIndexes[this.questionsY[i].name] = valueIndex++;
+        seriesValueIndexes[this.getSeriesKey(i)] = valueIndex++;
       }
     }
     return seriesValueIndexes;
@@ -611,9 +640,10 @@ export class PivotModel extends HistogramModel {
 
   public updateStatisticsSeriesValue(statistics: Array<Array<number>>, dataRow: { [index: string]: any }, valueIndex: number, seriesValueIndexes: { [index: string]: number }): void {
     for(let j = 0; j < this.questionsY.length; ++j) {
+      if(this.isQueryAggregation(this.yAxes[j]?.aggregation)) continue;
       if(dataRow[this.questionsY[j].name] !== undefined) {
         const questionValueType = this.getQuestionValueType(this.questionsY[j].question);
-        let seriseValueIndexName = this.questionsY[j].name;
+        let seriseValueIndexName = this.getSeriesKey(j);
         if(questionValueType === "enum" || questionValueType === "date") {
           seriseValueIndexName += "_" + dataRow[this.questionsY[j].name];
         }
@@ -646,6 +676,39 @@ export class PivotModel extends HistogramModel {
       return aggregation(currentValue, value);
     }
     return currentValue;
+  }
+
+  private calculateByQuery(statistics: Array<Array<number>>, axisIndex: number, seriesValueIndexes: { [index: string]: number }): void {
+    const { dataName, valueName, aggregation } = this.yAxes[axisIndex];
+    const seriesQuestion = this.questionsY[axisIndex];
+    const hasSeriesValues = this.getQuestionValueType(seriesQuestion.question) === "enum";
+    const valueQuestion = this.questions.filter(q => q.name === (valueName || dataName))[0];
+    const categoryField = this.dataNames[0];
+    const intervals = this.valueType === "enum" ? undefined : this.intervals;
+    const categories = this.valueType === "enum" ? this.getValues().map(String) : intervals.map((_, index) => String(index));
+    const { rows } = runQuery(this.data, {
+      dimensions: [
+        // The last interval has no upper limit, as for count and sum
+        { field: categoryField, ranges: intervals?.map(({ start, end }, index) => index < intervals.length - 1 ? { start, end } : { start }) },
+        ...(hasSeriesValues ? [{ field: seriesQuestion.name }] : [])
+      ],
+      measures: [{ name: "$result", type: aggregation, field: valueQuestion?.valueName || valueName || dataName, percentile: this.options.percentile }]
+    });
+    rows.forEach(row => {
+      const categoryIndex = categories.indexOf(String(row[categoryField]));
+      const seriesIndex = seriesValueIndexes[this.getSeriesKey(axisIndex) + (hasSeriesValues ? "_" + row[seriesQuestion.name] : "")];
+      if(categoryIndex !== -1 && seriesIndex !== undefined) {
+        statistics[seriesIndex][categoryIndex] = toPrecision(row.$result ?? 0);
+      }
+    });
+  }
+
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    const axis = this.yAxes.filter(axis => this.isQueryAggregation(axis.aggregation))[0];
+    if(axis) {
+      throw new Error("The \"" + axis.aggregation + "\" aggregation isn't available for server-side data");
+    }
+    return super.convertFromExternalData(externalData);
   }
 
   protected getCalculatedValuesCore(): ICalculationResult {
@@ -699,6 +762,11 @@ export class PivotModel extends HistogramModel {
         }
       });
     }
+    this.questionsY.forEach((_, index) => {
+      if(this.isQueryAggregation(this.yAxes[index]?.aggregation)) {
+        this.calculateByQuery(statistics, index, seriesValueIndexes);
+      }
+    });
     return {
       data: statistics,
       values: this.valueType === "enum" ? this.getValues() : this.intervals.map(i => i.label),

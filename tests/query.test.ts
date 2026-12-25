@@ -190,3 +190,35 @@ describe("runQuery rules", () => {
     expect(runQuery(answers, { dimensions: [{ field: "d", ranges: [{ start }] }], measures: [count] }).rows).toStrictEqual([{ d: 0, count: 2 }]);
   });
 });
+
+describe("runQuery summaries", () => {
+  const calculate = (values: Array<any>, type: any, percentile?: number) =>
+    runQuery(values.map(n => ({ n })), { dimensions: [], measures: [{ name: "result", type, field: "n", percentile }] }).rows[0].result;
+
+  // Reference values: MEDIAN, PERCENTILE.INC and STDEV.S in spreadsheets
+  test("median", () => {
+    expect(calculate([10, 9, 1], "median")).toBe(9);
+    expect(calculate([10, 1, 4, 3], "median")).toBe(3.5);
+    expect(calculate([5], "median")).toBe(5);
+    expect(calculate([], "median")).toBeNull();
+  });
+
+  test("percentile", () => {
+    const values = [15, 20, 35, 40, 50];
+    expect(calculate(values, "percentile", 40)).toBeCloseTo(29, 10);
+    expect(calculate(values, "percentile")).toBeCloseTo(46, 10); // 90 by default
+    expect(calculate(values, "percentile", 0)).toBe(15);
+    expect(calculate(values, "percentile", 100)).toBe(50);
+  });
+
+  test("standard deviation", () => {
+    expect(calculate([2, 4, 4, 4, 5, 5, 7, 9], "stdDev")).toBeCloseTo(2.13809, 5);
+    expect(calculate([5, 5], "stdDev")).toBe(0);
+    expect(calculate([5], "stdDev")).toBeNull();
+  });
+
+  test("distinct count", () => {
+    expect(calculate(["Rome", "Oslo", "Rome", null, undefined, ["Oslo", "Bern"]], "distinctCount")).toBe(3);
+    expect(calculate([], "distinctCount")).toBe(0);
+  });
+});

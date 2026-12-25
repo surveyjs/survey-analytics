@@ -7,11 +7,15 @@ export interface IQueryDimension {
   includeMissing?: boolean;
 }
 
+export type AggregationType = "count" | "sum" | "average" | "median" | "min" | "max" | "percentile" | "stdDev" | "distinctCount";
+
 export interface IQueryMeasure {
   name: string;
-  type: "count" | "sum" | "average" | "min" | "max";
+  type: AggregationType;
   // Required for all types except "count"
   field?: string;
+  // From 0 to 100, for the "percentile" type. 90 by default
+  percentile?: number;
 }
 
 export interface IDataQuery {
@@ -88,9 +92,30 @@ function getGroupRows(record: any, dimensions: Array<IQueryDimension>): Array<{ 
   }, [{}]);
 }
 
+// Interpolates between two answers, like PERCENTILE.INC in spreadsheets
+function getPercentile(numbers: Array<number>, percentile: number): number {
+  const sorted = numbers.slice().sort((a, b) => a - b);
+  const position = (sorted.length - 1) * percentile / 100;
+  const index = Math.floor(position);
+  const next = sorted[Math.min(index + 1, sorted.length - 1)];
+  return sorted[index] + (next - sorted[index]) * (position - index);
+}
+
+// The sample deviation, like STDEV.S in spreadsheets. One answer has no spread to measure.
+function getStandardDeviation(numbers: Array<number>, average: number): number | null {
+  if(numbers.length < 2) return null;
+  const squares = numbers.reduce((total, value) => total + (value - average) ** 2, 0);
+  return Math.sqrt(squares / (numbers.length - 1));
+}
+
 function calculateMeasure(records: Array<any>, measure: IQueryMeasure): number | null {
   if(measure.type === "count") {
     return measure.field ? records.filter(record => !isMissing(record[measure.field])).length : records.length;
+  }
+  if(measure.type === "distinctCount") {
+    const distinctAnswers = new Set<string>();
+    records.forEach(record => [].concat(record[measure.field]).forEach(answer => !isMissing(answer) && distinctAnswers.add(String(answer))));
+    return distinctAnswers.size;
   }
   const numbers = records.map(record => toNumber(record[measure.field])).filter(value => !isNaN(value));
   if(numbers.length === 0) return null;
@@ -98,6 +123,9 @@ function calculateMeasure(records: Array<any>, measure: IQueryMeasure): number |
   switch(measure.type) {
     case "sum": return sum;
     case "average": return sum / numbers.length;
+    case "median": return getPercentile(numbers, 50);
+    case "percentile": return getPercentile(numbers, measure.percentile ?? 90);
+    case "stdDev": return getStandardDeviation(numbers, sum / numbers.length);
     // Math.min(...numbers) fails for large arrays
     case "min": return numbers.reduce((min, value) => value < min ? value : min);
     case "max": return numbers.reduce((max, value) => value > max ? value : max);

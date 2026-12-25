@@ -4,9 +4,13 @@ import { localization } from "./localizationManager";
 import { VisualizationManager } from "./visualizationManager";
 import { mathStatisticsCalculator } from "./statisticCalculators";
 import { createDropdown } from "./utils/dropdownWidget";
+import { toPrecision } from "./utils";
+import { AggregationType, runQuery } from "./query/query";
+import { IAggregationOptions, aggregationTypes, getAggregationItems, getAggregationName } from "./aggregation";
 
-export interface INumericVisualizerOptions {
+export interface INumericVisualizerOptions extends IAggregationOptions {
   displayValueName: string;
+  aggregation?: AggregationType;
 }
 
 export class NumberModel extends VisualizerBase implements INumericVisualizerOptions {
@@ -68,6 +72,7 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
       this.displayValueName = this.question.displayValueName;
     }
 
+    this.initAggregation();
     this.initChartTypes();
 
     if(this.allowChangeType) {
@@ -89,6 +94,58 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
         return null;
       }, "dropdown");
     }
+  }
+
+  private isAggregationNamed = false;
+
+  private get aggregationOptions(): IAggregationOptions & { aggregation?: AggregationType } {
+    return { ...this.options, ...this.questionOptions };
+  }
+
+  private initAggregation(): void {
+    const { aggregation, allowChangeAggregation, availableAggregations } = this.aggregationOptions;
+    if(aggregationTypes.indexOf(aggregation) !== -1) {
+      this.displayValueName = aggregation;
+      this.isAggregationNamed = true;
+    }
+    if(!allowChangeAggregation) return;
+    this.registerToolbarItem("changeAggregation", () => createDropdown({
+      options: getAggregationItems(availableAggregations || aggregationTypes, this.aggregationOptions),
+      isSelected: (option: any) => this.aggregation === option.value,
+      handler: (value: any) => { this.aggregation = value; }
+    }), "dropdown");
+  }
+
+  public get aggregation(): AggregationType {
+    return this.displayValueName as AggregationType;
+  }
+  public set aggregation(value: AggregationType) {
+    if(this.displayValueName === value || aggregationTypes.indexOf(value) === -1) return;
+    this.getDefaultState(); // Remember the initial value
+    this.displayValueName = value;
+    this.isAggregationNamed = true;
+    this.onDataChanged();
+    this.stateChanged("aggregation", value);
+  }
+
+  public getDefaultState(): any {
+    if(this._defaultStateValue === undefined) {
+      this._defaultStateValue = { ...super.getDefaultState(), aggregation: this.aggregation };
+    }
+    return this._defaultStateValue;
+  }
+
+  protected getSummaryName(): string {
+    const isShownInMenu = this.showToolbar && !!this.toolbarItemCreators["changeAggregation"];
+    return this.isAggregationNamed && !isShownInMenu ? getAggregationName(this.aggregation, this.aggregationOptions) : "";
+  }
+
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    const isNewSummary = aggregationTypes.indexOf(this.aggregation) !== -1 && ["average", "min", "max", "count"].indexOf(this.aggregation) === -1;
+    if(isNewSummary && (externalData.values || []).indexOf(this.aggregation) === -1) {
+      throw new Error("The server didn't return the \"" + this.aggregation + "\" value");
+    }
+    return externalData;
   }
 
   protected onDataChanged() {
@@ -172,6 +229,15 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
   protected getCalculatedValuesCore(): ICalculationResult {
     if(this._statistics === undefined) {
       this._statistics = mathStatisticsCalculator(this.surveyData, this);
+      if(aggregationTypes.indexOf(this.aggregation) !== -1 && this._statistics.values.indexOf(this.aggregation) === -1) {
+        const { rows } = runQuery(this.surveyData, {
+          path: this.dataPath,
+          dimensions: [],
+          measures: [{ name: "value", type: this.aggregation, field: this.dataNames[0], percentile: this.aggregationOptions.percentile }]
+        });
+        this._statistics.values.push(this.aggregation);
+        this._statistics.data[0].push(toPrecision(rows[0].value ?? 0) as any);
+      }
     }
     return this._statistics;
   }

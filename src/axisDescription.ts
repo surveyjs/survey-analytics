@@ -1,4 +1,6 @@
-export type SeriesAggregation = "count" | "sum" | "average";
+import { AggregationType } from "./query/query";
+
+export type SeriesAggregation = AggregationType;
 
 export interface IAxisDescription {
   dataName: string;
