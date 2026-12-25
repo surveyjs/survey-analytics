@@ -112,6 +112,11 @@ describe("createLegacyDataSource", () => {
     expect(await createSource(getData).read(request)).toEqual({ records: [1], total: 1 });
   });
 
+  test("a function can return the answer itself", async () => {
+    expect(await createSource(() => ({ data: [1], totalCount: 1 })).read(request)).toEqual({ records: [1], total: 1 });
+    await expect(createSource(() => ({ error: "Failed" })).read(request)).rejects.toBe("Failed");
+  });
+
   test("a function can return something other than a promise", async () => {
     const getData = ({ callback }: any) => setTimeout(() => callback({ data: [1], totalCount: 1 }), 1);
     expect(await createSource(getData).read(request)).toEqual({ records: [1], total: 1 });

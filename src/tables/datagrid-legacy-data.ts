@@ -60,16 +60,19 @@ export function createLegacyDataSource(getData: GetDataFn, getColumnName: (field
           resolve(answer);
         }
       };
-      const promise: any = getData({
+      const result: any = getData({
         offset: skip,
         limit,
         filter: toLegacyFilter(filter, getColumnName),
         sort: sort.map(({ field, direction }) => ({ field: getColumnName(field), direction })),
         callback,
       });
-      if(typeof promise?.then === "function") {
+      if(typeof result?.then === "function") {
         // an async function that uses the callback returns a promise without an answer
-        promise.then((answer: any) => { if(answer) callback(answer); }, reject);
+        result.then((answer: any) => { if(answer) callback(answer); }, reject);
+      } else if(result?.data || result?.error) {
+        // the answer itself. Other values, such as a timer id, mean that the callback is used
+        callback(result);
       }
     }).then(({ data, totalCount }) => {
       totals[filter] = totalCount;
