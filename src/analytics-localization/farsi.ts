@@ -15,6 +15,12 @@ export var farsiStrings = {
   showColumn: "نمایش ستون",
   // [Auto-translated] "Columns"
   columns: "ستون ها",
+  // [Auto-translated] "In the table"
+  columnInTable: "در جدول",
+  // [Auto-translated] "In details"
+  columnInDetails: "در جزئیات",
+  // [Auto-translated] "Hidden"
+  columnHidden: "پنهان",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "هیچ ستونی برای نمایش وجود ندارد.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var farsiStrings = {
   xlsxDownloadHint: "صادرات به صورت اکسل",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "صادرات به صورت CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "خروجی گرفتن ناموفق بود.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "بارگذاری داده ها ناموفق بود.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "دانلود طرح به عنوان یک فایل PNG",
   // [Auto-translated] "response(s)"

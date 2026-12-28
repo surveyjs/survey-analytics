@@ -15,6 +15,12 @@ export var germanStrings = {
   showColumn: "Spalte einblenden",
   // [Auto-translated] "Columns"
   columns: "Säulen",
+  // [Auto-translated] "In the table"
+  columnInTable: "In der Tabelle",
+  // [Auto-translated] "In details"
+  columnInDetails: "In den Details",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Ausgeblendet",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Keine Spalten zum Anzeigen.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var germanStrings = {
   xlsxDownloadHint: "Export als Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Export als CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "Der Export ist fehlgeschlagen.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Die Daten konnten nicht geladen werden.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Diagramm als PNG herunterladen",
   // [Auto-translated] "response(s)"

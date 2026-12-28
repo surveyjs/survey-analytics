@@ -11,6 +11,7 @@
     },
     "plugins": [
         "@typescript-eslint",
+        "@stylistic",
         "surveyjs",
         "surveyjs/eslint-plugin-i18n"
     ],
@@ -109,7 +110,7 @@
         "no-extra-semi": [
             "error"
         ],
-        "@typescript-eslint/member-delimiter-style": [
+        "@stylistic/member-delimiter-style": [
             "error",
             {
                 "multiline": {
@@ -140,7 +141,8 @@
         ],
         "no-useless-escape": "off",
         // group: add in future
-        "@typescript-eslint/no-var-requires": "off", // TODO add ignores
+        "@typescript-eslint/no-require-imports": "off", // TODO add ignores
+        "@typescript-eslint/no-unused-expressions": "off",
         "no-unexpected-multiline": "off",
         "no-constant-condition": "off",
         "@typescript-eslint/explicit-function-return-type": "off",
@@ -169,9 +171,10 @@
         "@typescript-eslint/no-inferrable-types": "off",
         // group: usless rules
         "no-empty": "off",
-        "@typescript-eslint/no-empty-interface": "off",
+        "@typescript-eslint/no-empty-object-type": "off",
         "@typescript-eslint/no-empty-function": "off",
-        "@typescript-eslint/ban-types": "off",
+        "@typescript-eslint/no-wrapper-object-types": "off",
+        "@typescript-eslint/no-unsafe-function-type": "off",
         // group: ok
         //"@typescript-eslint/consistent-type-assertions": [ "error", { "assertionStyle": "angle-bracket" }],
         "linebreak-style": [
