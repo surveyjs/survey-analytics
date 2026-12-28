@@ -225,6 +225,8 @@ export var finnishStrings = {
   visualizer_boolean: "Kaavio",
   // [Auto-translated] "Table"
   visualizer_options: "Taulukko",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Mittarikortti",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // "Promoters"

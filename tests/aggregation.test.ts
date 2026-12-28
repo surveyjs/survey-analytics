@@ -1,6 +1,7 @@
 import { SurveyModel } from "survey-core";
 import { CardVisualizer, ResponseCountVisualizer } from "../src/card";
 import { Dashboard } from "../src/dashboard";
+import { localization } from "../src/localizationManager";
 import { NumberModel } from "../src/number";
 import { PivotModel } from "../src/pivot";
 import { ChartJsAdapter } from "../src/chartjs/chart-adapter";
@@ -94,6 +95,24 @@ describe("number visualizers", () => {
 
   test("the total response count can't be replaced", () => {
     expect(create({ aggregation: "median" }, data, ResponseCountVisualizer).displayValueName).toBe("count");
+  });
+
+  test("the visualizer menu shows a translated name of a card", () => {
+    const dashboard = new Dashboard({ data, questions: survey.getAllQuestions(), items: [{ name: "amount", type: "card" }] });
+    const getName = () => (dashboard.visualizers[0] as any).getVisualizerSwitchItems().find((item: any) => item.value === "card").text;
+    expect(getName()).toBe("Metric Card");
+    const dictionaries: any = import.meta.glob("../src/analytics-localization/*.ts", { eager: true });
+    expect(Object.keys(dictionaries).length).toBeGreaterThan(1);
+    Object.keys(dictionaries).forEach(path => {
+      const strings: any = Object.values(dictionaries[path])[0];
+      expect(strings.visualizer_card, path).toBeTruthy();
+    });
+    localization.currentLocale = "de";
+    try {
+      expect(getName()).toBe("Kennzahlenkarte");
+    } finally {
+      localization.currentLocale = "";
+    }
   });
 
   test("a card names its summary", async () => {

@@ -225,6 +225,8 @@ export var dutchStrings = {
   visualizer_boolean: "Zeekaart",
   // [Auto-translated] "Table"
   visualizer_options: "Tafel",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Metriekkaart",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // [Auto-translated] "Promoters"

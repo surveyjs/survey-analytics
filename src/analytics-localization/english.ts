@@ -114,6 +114,7 @@ export var englishStrings = {
   visualizer_nps: "NPS",
   visualizer_boolean: "Chart",
   visualizer_options: "Table",
+  visualizer_card: "Metric Card",
   npsScore: "NPS",
   npsPromoters: "Promoters",
   npsPassives: "Passives",

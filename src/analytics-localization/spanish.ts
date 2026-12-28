@@ -225,6 +225,8 @@ export var spanishStrings = {
   visualizer_boolean: "Gráfico",
   // "Table"
   visualizer_options: "Tabla",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Tarjeta de métrica",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // "Promoters"

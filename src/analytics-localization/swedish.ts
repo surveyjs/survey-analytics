@@ -225,6 +225,8 @@ export var swedishStrings = {
   visualizer_boolean: "Diagram",
   // [Auto-translated] "Table"
   visualizer_options: "Bord",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Mätvärdeskort",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // "Promoters"

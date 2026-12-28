@@ -225,6 +225,8 @@ export var portugueseStrings = {
   visualizer_boolean: "Gráfico",
   // [Auto-translated] "Table"
   visualizer_options: "Mesa",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Cartão de métrica",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // [Auto-translated] "Promoters"

@@ -225,6 +225,8 @@ export var russianStrings = {
   visualizer_boolean: "Диаграмма",
   // [Auto-translated] "Table"
   visualizer_options: "Стол",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Карточка показателя",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // [Auto-translated] "Promoters"

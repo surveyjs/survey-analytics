@@ -225,6 +225,8 @@ export var germanStrings = {
   visualizer_boolean: "Diagramm",
   // "Table"
   visualizer_options: "Tabelle",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Kennzahlenkarte",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // "Promoters"

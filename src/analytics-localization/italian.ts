@@ -225,6 +225,8 @@ export var italianStrings = {
   visualizer_boolean: "Tabella",
   // [Auto-translated] "Table"
   visualizer_options: "Tavolo",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Scheda metrica",
   // [Auto-translated] "NPS"
   npsScore: "Rete nazionale di dati",
   // [Auto-translated] "Promoters"
