@@ -15,6 +15,12 @@ export var plStrings = {
   showColumn: "Pokaż kolumnę",
   // [Auto-translated] "Columns"
   columns: "Kolumny",
+  // [Auto-translated] "In the table"
+  columnInTable: "W tabeli",
+  // [Auto-translated] "In details"
+  columnInDetails: "W szczegółach",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Ukryta",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Brak kolumn do wyświetlenia.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var plStrings = {
   xlsxDownloadHint: "Eksport jako Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Eksport jako CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "Eksport nie powiódł się.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Nie udało się załadować danych.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Pobierz diagram jako PNG",
   // [Auto-translated] "response(s)"

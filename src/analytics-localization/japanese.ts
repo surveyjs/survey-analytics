@@ -15,6 +15,12 @@ export var japaneseStrings = {
   showColumn: "列を表示",
   // [Auto-translated] "Columns"
   columns: "柱",
+  // [Auto-translated] "In the table"
+  columnInTable: "テーブル内",
+  // [Auto-translated] "In details"
+  columnInDetails: "詳細内",
+  // [Auto-translated] "Hidden"
+  columnHidden: "非表示",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "表示する列がありません。",
   // "Make column private"
@@ -131,6 +137,10 @@ export var japaneseStrings = {
   xlsxDownloadHint: "Excelとしてエクスポート",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "CSVとしてエクスポート",
+  // [Auto-translated] "The export failed."
+  exportError: "エクスポートに失敗しました。",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "データの読み込みに失敗しました。",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "プロットをPNGファイルとして保存",
   // [Auto-translated] "response(s)"

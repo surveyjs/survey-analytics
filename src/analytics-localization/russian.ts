@@ -15,6 +15,12 @@ export var russianStrings = {
   showColumn: "Показать столбец",
   // [Auto-translated] "Columns"
   columns: "Колонки",
+  // [Auto-translated] "In the table"
+  columnInTable: "В таблице",
+  // [Auto-translated] "In details"
+  columnInDetails: "В подробностях",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Скрыт",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Колонки для отображения нет.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var russianStrings = {
   xlsxDownloadHint: "Экспорт в Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Экспорт в формате CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "Не удалось выполнить экспорт.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Не удалось загрузить данные.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Скачать диаграмму в формате PNG",
   // [Auto-translated] "response(s)"

@@ -15,6 +15,12 @@ export var spanishStrings = {
   showColumn: "Mostrar columna",
   // "Columns"
   columns: "Columnas",
+  // [Auto-translated] "In the table"
+  columnInTable: "En la tabla",
+  // [Auto-translated] "In details"
+  columnInDetails: "En los detalles",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Oculta",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "No hay columnas que mostrar.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var spanishStrings = {
   xlsxDownloadHint: "Exportar como Excel",
   // "Export as CSV"
   csvDownloadHint: "Exportar como CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "La exportación ha fallado.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "No se pudieron cargar los datos.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Descargar el gráfico como png",
   // "response(s)"

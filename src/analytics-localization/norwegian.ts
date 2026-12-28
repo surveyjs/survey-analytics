@@ -15,6 +15,12 @@ export var norwegianStrings = {
   showColumn: "Vis kolonne",
   // [Auto-translated] "Columns"
   columns: "Søyler",
+  // [Auto-translated] "In the table"
+  columnInTable: "I tabellen",
+  // [Auto-translated] "In details"
+  columnInDetails: "I detaljer",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Skjult",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Ingen kolonner å vise.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var norwegianStrings = {
   xlsxDownloadHint: "Eksport som Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Eksport som CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "Eksporten mislyktes.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Kunne ikke laste inn dataene.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Last ned plott som en PNG-fil",
   // [Auto-translated] "response(s)"

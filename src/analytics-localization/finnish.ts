@@ -15,6 +15,12 @@ export var finnishStrings = {
   showColumn: "Näytä sarake",
   // [Auto-translated] "Columns"
   columns: "Pylväät",
+  // [Auto-translated] "In the table"
+  columnInTable: "Taulukossa",
+  // [Auto-translated] "In details"
+  columnInDetails: "Yksityiskohdissa",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Piilotettu",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Ei sarakkeita näytettäväksi.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var finnishStrings = {
   xlsxDownloadHint: "Vienti Exceliksi",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Vienti CSV-muodossa",
+  // [Auto-translated] "The export failed."
+  exportError: "Vienti epäonnistui.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Tietojen lataaminen epäonnistui.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Lataa kuvaaja PNG kuvana",
   // [Auto-translated] "response(s)"

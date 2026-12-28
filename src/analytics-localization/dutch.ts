@@ -15,6 +15,12 @@ export var dutchStrings = {
   showColumn: "Toon kolom",
   // [Auto-translated] "Columns"
   columns: "Kolommen",
+  // [Auto-translated] "In the table"
+  columnInTable: "In de tabel",
+  // [Auto-translated] "In details"
+  columnInDetails: "In details",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Verborgen",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Geen kolommen om te tonen.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var dutchStrings = {
   xlsxDownloadHint: "Export als Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Export als CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "De export is mislukt.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "De gegevens konden niet worden geladen.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Download plot als PNG",
   // [Auto-translated] "response(s)"
