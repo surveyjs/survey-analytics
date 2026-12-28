@@ -1,4 +1,5 @@
 import { SurveyModel } from "survey-core";
+import { Chart } from "chart.js";
 import { CardVisualizer, ResponseCountVisualizer } from "../src/card";
 import { Dashboard } from "../src/dashboard";
 import { localization } from "../src/localizationManager";
@@ -279,23 +280,121 @@ describe("pivot charts", () => {
     expect(await getData("tags", { seriesField: "tags", valueField: "amount", aggregation: "avg" })).toStrictEqual([[4, 4], [4, 5]]);
   });
 
-  test("only new summaries are named", () => {
-    expect(create([{ seriesField: "amount", aggregation: "median" }]).getSeriesLabels()).toStrictEqual(["Order value: Median"]);
-    expect(create(bySeries("avg")).getSeriesLabels()).toStrictEqual(["Free: Average", "Pro: Average"]);
-    expect(create([{ seriesField: "amount", aggregation: "sum" }]).getSeriesLabels()).toStrictEqual(["Order value"]);
+  const amount = (aggregation: string, other = {}) => ({ seriesField: "amount", aggregation, ...other });
+  const getTitles = async (series: Array<any>, options?: any) => {
+    const { valuesTitle, seriesLabels } = await create(series, options).getAnswersData();
+    return [valuesTitle, ...seriesLabels];
+  };
+
+  test("the value axis displays what series have in common, and the legend displays the difference", async () => {
+    expect(await getTitles([amount("avg"), amount("median")])).toStrictEqual(["Order value", "Average", "Median"]);
+    expect(await getTitles([amount("sum"), amount("median")])).toStrictEqual(["Order value", "Sum", "Median"]);
+    expect(await getTitles([amount("median")])).toStrictEqual(["Order value (Median)", "Order value (Median)"]);
+    expect(await getTitles([amount("percentile")], { percentile: 75 })).toStrictEqual(["Order value (Percentile 75)", "Order value (Percentile 75)"]);
+    expect(await getTitles(bySeries("avg"))).toStrictEqual(["Order value (Average)", "Free", "Pro"]);
+    expect(await getTitles([...bySeries("avg"), ...bySeries("max")])).toStrictEqual(["Order value", "Free (Average)", "Pro (Average)", "Free (Maximum)", "Pro (Maximum)"]);
+    expect(await getTitles([amount("avg"), { seriesField: "plan" }])).toStrictEqual(["", "Order value (Average)", "Free", "Pro"]);
+    expect(await getTitles([amount("avg"), { seriesField: "region", aggregation: "distinctCount" }]))
+      .toStrictEqual(["", "Order value (Average)", ...["Asia", "Europe", "Africa"].map(name => name + ": Region (Distinct count)")]);
   });
 
-  test("a chart without a legend shows the name under it", async () => {
+  test("charts with only count and sum keep their names", async () => {
+    expect(await getTitles([amount("sum")])).toStrictEqual(["", "Order value"]);
+    expect(await getTitles([amount("sum"), amount("count")])).toStrictEqual(["", "Order value", "Order value"]);
+    expect(await getTitles(bySeries("sum"))).toStrictEqual(["", "Free", "Pro"]);
+  });
+
+  test("a secondary axis has its own title", () => {
+    const getAxisTitles = (series: Array<any>) => create(series, { useSecondaryYAxis: true }).getYAxisInfo().map((info: any) => info.title.text);
+    expect(getAxisTitles([amount("avg"), amount("max", { yAxis: "secondary" })])).toStrictEqual(["Order value (Average)", "Order value (Maximum)"]);
+    expect(getAxisTitles([amount("avg"), amount("max"), { seriesField: "plan", yAxis: "secondary" }])).toStrictEqual(["Order value", "Plan (Count)"]);
+    expect(getAxisTitles([amount("sum"), amount("count", { yAxis: "secondary" })])).toStrictEqual(["Order value", "Order value"]);
+  });
+
+  test("Chart.js draws secondary series against the secondary axis", async () => {
+    const getAxes = async (chartType: string, series: Array<any>, options: any = { useSecondaryYAxis: true }) => {
+      const pivot = create(series, options);
+      pivot.chartType = chartType;
+      const { data: { datasets }, options: { scales } } = ChartJsSetup.setup(chartType, pivot, await pivot.getAnswersData());
+      expect(datasets.every((dataset: any) => !!scales[dataset.yAxisID])).toBeTruthy();
+      return datasets.map((dataset: any) => dataset.yAxisID);
+    };
+    for(const chartType of ["vbar", "line"]) {
+      expect(await getAxes(chartType, [amount("avg"), amount("max", { yAxis: "secondary" })])).toStrictEqual(["y", "y1"]);
+      // Both series have the same name
+      expect(await getAxes(chartType, [amount("sum"), amount("count", { yAxis: "secondary" })])).toStrictEqual(["y", "y1"]);
+      expect(await getAxes(chartType, [amount("sum"), { seriesField: "plan", yAxis: "secondary" }])).toStrictEqual(["y", "y1", "y1"]);
+      expect(await getAxes(chartType, [amount("sum"), amount("count")], {})).toStrictEqual(["y", "y"]);
+    }
+  });
+
+  test("the \"average\" value works as in v3.5.0", async () => {
+    const pivot = create([amount("average")]);
+    const { datasets, seriesLabels, valuesTitle } = await pivot.getAnswersData();
+    expect([datasets, seriesLabels, valuesTitle]).toStrictEqual([[[63, 35, 0]], ["Order value"], ""]);
+    expect(pivot.getState().series).toMatchObject([amount("average")]);
+    expect((await create([{ seriesField: "plan", aggregation: "average" }]).getCalculatedValues()).data)
+      .toStrictEqual((await create([{ seriesField: "plan" }]).getCalculatedValues()).data);
+    const server = serverData({ data: [[1, 2, 3]], values: ["Asia", "Europe", "Africa"], series: ["amount"] });
+    expect((await create([amount("average")], {}, server).getCalculatedValues()).data).toStrictEqual([[1, 2, 3]]);
+  });
+
+  test("the legend displays the summary of a long name on the second line", () => {
+    const pivot = create([amount("avg"), { seriesField: "plan" }]);
+    expect(pivot.getLegendLines("Order value (Average)")).toStrictEqual(["Order value", "(Average)"]);
+    expect(pivot.getLegendLines("Free")).toStrictEqual(["Free"]);
+    expect(create([amount("sum")]).getLegendLines("Order value (Sum)")).toStrictEqual(["Order value (Sum)"]);
+  });
+
+  test("the Chart.js legend wraps long names", () => {
+    const pivot = create([amount("avg"), { seriesField: "plan" }]);
+    pivot.getLegendLines = () => ["How long did you wait, minutes", "(Average)"];
+    const defaultGenerator = vi.spyOn(Chart.defaults.plugins.legend.labels, "generateLabels").mockReturnValue([{ text: "any" }] as any);
+    expect(ChartJsSetup.getSeriesLegendConfig(pivot).labels.generateLabels({})).toStrictEqual([{ text: ["How long did you", "wait, minutes", "(Average)"] }]);
+    defaultGenerator.mockRestore();
+  });
+
+  test("a single Plotly pie doesn't repeat the common title", async () => {
+    const getPieTitle = async (series: Array<any>) => {
+      const pivot = create(series);
+      pivot.chartType = "pie";
+      return PlotlySetup.setup("pie", pivot, await pivot.getAnswersData()).traces[0].title.text;
+    };
+    expect(await getPieTitle([amount("median")])).toBe("");
+    expect(await getPieTitle([amount("sum")])).toBe("Order value");
+    expect(await getPieTitle([amount("avg"), amount("median")])).toBe("Average");
+  });
+
+  test("all charting engines display the title of the value axis", async () => {
+    const engines: Array<[any, (options: any, axis: string) => string]> = [
+      [ChartJsSetup, (options, axis) => options.options.scales[axis].title?.text],
+      [PlotlySetup, (options, axis) => options.layout[axis + "axis"].title?.text],
+      [ApexChartsSetup, (options, axis) => [].concat(options[axis + "axis"])[0].title?.text]
+    ];
+    for(const [chartType, axis] of [["vbar", "y"], ["line", "y"], ["bar", "x"], ["stackedbar", "x"]]) {
+      for(const [setup, getTitle] of engines) {
+        const pivot = create([amount("avg"), amount("median")]);
+        pivot.chartType = chartType;
+        expect(getTitle(setup.setup(chartType, pivot, await pivot.getAnswersData()), axis), chartType).toBe("Order value");
+      }
+    }
+  });
+
+  test("only a pie chart shows the common title under it", async () => {
     PivotModel.chartAdapterType = ChartJsAdapter as any;
-    const getName = async (series: Array<any>) => {
+    const getName = async (chartType: string, series: Array<any>) => {
       const container = document.createElement("div");
-      create(series).render(container);
+      const pivot = create(series);
+      pivot.setChartType(chartType);
+      expect(pivot.chartType).toBe(chartType);
+      pivot.render(container);
       await wait();
       return container.querySelector(".sa-visualizer__summary-name")?.textContent;
     };
-    expect(await getName([{ seriesField: "amount", aggregation: "median" }])).toBe("Order value: Median");
-    expect(await getName(bySeries("avg"))).toBeUndefined();
-    expect(await getName([{ seriesField: "amount", aggregation: "sum" }])).toBeUndefined();
+    expect(await getName("pie", [amount("median")])).toBe("Order value (Median)");
+    expect(await getName("doughnut", bySeries("avg"))).toBe("Order value (Average)");
+    expect(await getName("pie", [amount("sum")])).toBeUndefined();
+    expect(await getName("vbar", [amount("median")])).toBeUndefined();
   }, 30000); // Rendering is slow in jsdom
 
   test("the menu lists count and sum, the current summary, and others if allowed", () => {

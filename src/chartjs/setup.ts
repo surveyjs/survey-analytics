@@ -1,4 +1,5 @@
 import { Event } from "survey-core";
+import { Chart } from "chart.js";
 import { dataListFormatter, SelectBase } from "../selectBase";
 import { IAnswersData, VisualizerBase } from "../visualizerBase";
 import { DataHelper } from "../utils";
@@ -157,6 +158,44 @@ export class ChartJsSetup {
         padding: 12,
       },
     };
+  }
+
+  // Displays a name on several lines if the model splits it
+  static getSeriesLegendConfig(model: SelectBase) {
+    const config: any = ChartJsSetup.defaultLegendConfig(model);
+    const getLegendLines = (model as any).getLegendLines?.bind(model);
+    if(getLegendLines) {
+      config.labels.generateLabels = (chart: any) => Chart.defaults.plugins.legend.labels.generateLabels(chart).map(item => {
+        const [name, summary] = getLegendLines(item.text);
+        return summary ? { ...item, text: [...ChartJsSetup.wrapText(name), summary] } : item;
+      });
+    }
+    return config;
+  }
+
+  // Chart.js doesn't wrap text and limits the legend to a quarter of the chart width
+  private static wrapText(text: string, maxLength = 18): Array<string> {
+    return text.split(" ").reduce((lines, word) => {
+      const last = lines.length - 1;
+      if(last >= 0 && (lines[last] + " " + word).length <= maxLength) {
+        lines[last] += " " + word;
+      } else {
+        lines.push(word);
+      }
+      return lines;
+    }, []);
+  }
+
+  // Series of the primary axis go first. A transposed chart has categories instead of series, so it uses one axis.
+  private static getValueAxisId(yAxisInfos: Array<any>, seriesLabels: Array<string>, index: number): string {
+    if(yAxisInfos.length < 2) return "y";
+    const [primary, secondary] = yAxisInfos.map(info => info.seriesName || []);
+    const isSameSeries = [...primary, ...secondary].join("\n") === seriesLabels.join("\n");
+    return isSameSeries && index >= primary.length ? "y1" : "y";
+  }
+
+  static getValueAxisTitleConfig(model: SelectBase, valuesTitle: string): any {
+    return valuesTitle ? { title: { display: true, text: valuesTitle, ...ChartJsSetup.defaultAxisTitleFont(model.theme) } } : {};
   }
 
   static defaultGridConfig(theme: DashboardTheme) {
@@ -398,6 +437,7 @@ export class ChartJsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -445,6 +485,7 @@ export class ChartJsSetup {
 
     const xAxisConfig = {
       ...ChartJsSetup.defaultAxisConfig(model.theme),
+      ...ChartJsSetup.getValueAxisTitleConfig(model, valuesTitle),
       grid: {
         ...ChartJsSetup.defaultGridConfig(model.theme),
         display: true,
@@ -478,7 +519,7 @@ export class ChartJsSetup {
       },
       plugins: {
         legend: {
-          ...ChartJsSetup.defaultLegendConfig(model),
+          ...ChartJsSetup.getSeriesLegendConfig(model),
           display: seriesLabels.length > 1,
         },
         tooltip: {
@@ -515,6 +556,7 @@ export class ChartJsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -524,6 +566,7 @@ export class ChartJsSetup {
       ({ labels, seriesLabels, colors, texts, datasets } = reverseAll(labels, seriesLabels, colors, hasSeries, texts, datasets));
     }
 
+    const yAxisInfos = model.getYAxisInfo();
     let chartDatasets: any[] = [];
 
     if(hasSeries) {
@@ -531,6 +574,7 @@ export class ChartJsSetup {
         chartDatasets.push({
           label: seriesLabels[index],
           data: dataset,
+          yAxisID: ChartJsSetup.getValueAxisId(yAxisInfos, seriesLabels, index),
           backgroundColor: colors[index % colors.length],
           borderWidth: 0,
           barPercentage: isHistogram ? 1.0 : (1 - ChartJsSetup.defaultBarGap),
@@ -548,7 +592,6 @@ export class ChartJsSetup {
       });
     }
 
-    const yAxisInfos = model.getYAxisInfo();
     const yScales: any = {};
     if(yAxisInfos.length > 1) {
       yAxisInfos.forEach((info: any, i: number) => {
@@ -577,6 +620,7 @@ export class ChartJsSetup {
     } else {
       yScales.y = {
         ...ChartJsSetup.defaultAxisConfig(model.theme),
+        ...ChartJsSetup.getValueAxisTitleConfig(model, valuesTitle),
         grid: {
           ...ChartJsSetup.defaultGridConfig(model.theme),
           display: true,
@@ -609,7 +653,7 @@ export class ChartJsSetup {
       },
       plugins: {
         legend: {
-          ...ChartJsSetup.defaultLegendConfig(model),
+          ...ChartJsSetup.getSeriesLegendConfig(model),
           display: seriesLabels.length > 1,
         },
         tooltip: {
@@ -646,10 +690,12 @@ export class ChartJsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
 
+    const yAxisInfos = model.getYAxisInfo();
     let chartDatasets: any[] = [];
 
     if(hasSeries) {
@@ -657,6 +703,7 @@ export class ChartJsSetup {
         chartDatasets.push({
           label: seriesLabels[index],
           data: dataset,
+          yAxisID: ChartJsSetup.getValueAxisId(yAxisInfos, seriesLabels, index),
           borderColor: colors[index % colors.length],
           backgroundColor: colors[index % colors.length],
           fill: false,
@@ -678,7 +725,6 @@ export class ChartJsSetup {
       });
     }
 
-    const yAxisInfos = model.getYAxisInfo();
     const yScales: any = {};
     if(yAxisInfos.length > 1) {
       yAxisInfos.forEach((info: any, i: number) => {
@@ -703,6 +749,7 @@ export class ChartJsSetup {
     } else {
       yScales.y = {
         ...ChartJsSetup.defaultAxisConfig(model.theme),
+        ...ChartJsSetup.getValueAxisTitleConfig(model, valuesTitle),
         ticks: {
           ...ChartJsSetup.defaultAxisConfig(model.theme).ticks,
           callback: function(value: number | string) {
@@ -731,7 +778,7 @@ export class ChartJsSetup {
       },
       plugins: {
         legend: {
-          ...ChartJsSetup.defaultLegendConfig(model),
+          ...ChartJsSetup.getSeriesLegendConfig(model),
           display: seriesLabels.length > 1,
         },
         tooltip: {
@@ -761,6 +808,7 @@ export class ChartJsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -809,7 +857,7 @@ export class ChartJsSetup {
       },
       plugins: {
         legend: {
-          ...ChartJsSetup.defaultLegendConfig(model),
+          ...ChartJsSetup.getSeriesLegendConfig(model),
           display: seriesLabels.length > 1,
         },
         tooltip: {
@@ -820,6 +868,7 @@ export class ChartJsSetup {
       scales: {
         x: {
           ...ChartJsSetup.defaultAxisConfig(model.theme),
+          ...ChartJsSetup.getValueAxisTitleConfig(model, valuesTitle),
           stacked: true,
           grid: {
             ...ChartJsSetup.defaultGridConfig(model.theme),

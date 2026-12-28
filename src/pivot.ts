@@ -1,13 +1,13 @@
 import { ItemValue, Question } from "survey-core";
 import { SelectBase } from "./selectBase";
-import { ICalculationResult, VisualizerBase } from "./visualizerBase";
+import { IAnswersData, ICalculationResult, VisualizerBase } from "./visualizerBase";
 import { localization } from "./localizationManager";
 import { VisualizationManager } from "./visualizationManager";
 import { HistogramModel } from "./histogram";
 import { EditableSeriesListWidget } from "./utils/editableSeriesListWidget";
 import { IAxisDescription, SeriesAggregation } from "./axisDescription";
-import { IAggregationOptions, aggregationTypes, getAggregationItems, getAggregationName } from "./aggregation";
-import { calculateMeasure } from "./query/query";
+import { IAggregationOptions, aggregationTypes, getAggregationItems, getAggregationName, isAggregationType } from "./aggregation";
+import { AggregationType, calculateMeasure } from "./query/query";
 import { toPrecision } from "./utils";
 import { ToggleWidget } from "./utils/toggle";
 import { createDropdown } from "./utils/dropdownWidget";
@@ -47,7 +47,7 @@ export interface IPivotSeriesOptions {
    * [Demo: Pivot Chart for Household Income Survey Analysis](/dashboard/examples/household-income-analysis-pivot-chart/ (linkStyle))
    * @since 3.0.0
    */
-  aggregation?: SeriesAggregation;
+  aggregation?: AggregationType;
   /**
    * The Y axis to which this series is bound. Applies only when [`useSecondaryYAxis`](/dashboard/documentation/api-reference/IPivotVisualizerOptions#useSecondaryYAxis) is `true`.
    *
@@ -154,7 +154,7 @@ export class PivotModel extends HistogramModel {
       const series = {
         seriesField: axis.dataName,
         valueField: axis.valueName || axis.dataName,
-        aggregation: axis?.aggregation || "count",
+        aggregation: (axis?.aggregation as AggregationType) || "count",
         yAxis,
       };
       if(series.valueField === series.seriesField) {
@@ -261,17 +261,69 @@ export class PivotModel extends HistogramModel {
   }
 
   private getQuestionSeriesLabels(q: VisualizerBase, seriesLabels: any[]) {
-    const labels = this.getQuestionValueType(q.question) === "enum"
-      ? q.getLabels().reverse()
-      : [q.question.title || q.question.name];
-    const aggregation = this.yAxes[this.questionsY.indexOf(q)]?.aggregation;
-    const suffix = this.isQueryAggregation(aggregation) ? ": " + getAggregationName(aggregation, this.options) : "";
-    seriesLabels.push(...labels.map(label => suffix ? label + suffix : label));
+    const isEnum = this.getQuestionValueType(q.question) === "enum";
+    const labels = isEnum ? q.getLabels().reverse() : [q.question.title || q.question.name];
+    const axis = this.yAxes[this.questionsY.indexOf(q)];
+    seriesLabels.push(...labels.map(label => this.getSeriesName(label, axis, isEnum)));
+  }
+
+  // Charts that display only count and sum keep their names
+  private get hasNamedSummaries(): boolean {
+    return this.yAxes.some(axis => this.isQueryAggregation(axis.aggregation));
+  }
+
+  // For example, "Waiting time (Median)"
+  private getSummaryTitle(axis: IAxisDescription): string {
+    const name = axis.valueName || axis.dataName;
+    const question = this.questions.filter(q => q.name === name)[0];
+    return (question?.title || name) + this.getSummarySuffix(axis);
+  }
+
+  private getSummarySuffix({ aggregation = "count" }: IAxisDescription): string {
+    return isAggregationType(aggregation) ? " (" + getAggregationName(aggregation, this.options) + ")" : "";
+  }
+
+  private hasSameField(axes: Array<IAxisDescription>): boolean {
+    return axes.every(axis => (axis.valueName || axis.dataName) === (axes[0].valueName || axes[0].dataName));
+  }
+
+  private hasSameAggregation(axes: Array<IAxisDescription>): boolean {
+    return axes.every(axis => axis.aggregation === axes[0].aggregation);
+  }
+
+  // The value axis displays what all series have in common, and the legend displays only the difference
+  private getCommonTitle(axes: Array<IAxisDescription>): string {
+    if(!this.hasNamedSummaries || axes.length === 0 || !this.hasSameField(axes)) return "";
+    const title = this.getSummaryTitle(axes[0]);
+    return this.hasSameAggregation(axes) ? title : title.slice(0, title.length - this.getSummarySuffix(axes[0]).length);
+  }
+
+  private getSeriesName(label: string, axis: IAxisDescription, isEnum: boolean): string {
+    if(!axis || !this.hasNamedSummaries) return label;
+    const isSameField = this.hasSameField(this.yAxes);
+    const isSameAggregation = this.hasSameAggregation(this.yAxes);
+    if(isEnum) {
+      const isAnswerCount = (axis.aggregation || "count") === "count" && (axis.valueName || axis.dataName) === axis.dataName;
+      if(isAnswerCount || isSameField && isSameAggregation) return label;
+      return isSameField ? label + this.getSummarySuffix(axis) : label + ": " + this.getSummaryTitle(axis);
+    }
+    return isSameField && !isSameAggregation && isAggregationType(axis.aggregation) ? getAggregationName(axis.aggregation, this.options) : this.getSummaryTitle(axis);
+  }
+
+  // A narrow legend cuts long names off, so it displays the summary on the second line
+  public getLegendLines(label: string): Array<string> {
+    const axis = this.hasNamedSummaries && this.yAxes.find(axis => label.endsWith(this.getSummaryTitle(axis)));
+    const suffix = axis ? this.getSummarySuffix(axis) : "";
+    return suffix ? [label.slice(0, label.length - suffix.length), suffix.trim()] : [label];
+  }
+
+  public async getAnswersData(): Promise<IAnswersData> {
+    return { ...await super.getAnswersData(), valuesTitle: this.getCommonTitle(this.yAxes) };
   }
 
   // Count and sum are calculated by calculateAggregation(), and other summaries by calculateMeasure()
-  private isQueryAggregation(aggregation: SeriesAggregation): boolean {
-    return !this._aggregations[aggregation] && aggregationTypes.indexOf(aggregation) !== -1;
+  private isQueryAggregation(aggregation: SeriesAggregation): aggregation is AggregationType {
+    return !this._aggregations[aggregation] && isAggregationType(aggregation);
   }
 
   private getAggregationOptions(current: SeriesAggregation) {
@@ -281,12 +333,12 @@ export class PivotModel extends HistogramModel {
     return getAggregationItems([...types, ...configuredTypes], this.options, current);
   }
 
+  // Pie charts have no value axis
   protected getSummaryName(): string {
-    const labels = this.getSeriesLabels();
-    return labels.length === 1 && !this._transposeData && this.yAxes.some(axis => this.isQueryAggregation(axis.aggregation)) ? labels[0] : "";
+    return ["pie", "doughnut"].indexOf(this.chartType) !== -1 ? this.getCommonTitle(this.yAxes) : "";
   }
 
-  public getChartAxisSetting(axisDescription: IAxisDescription, seriesLabels: Array<string>, opposite: boolean) {
+  public getChartAxisSetting(axisDescription: IAxisDescription, seriesLabels: Array<string>, opposite: boolean): any {
     if(!axisDescription) return {};
 
     const dataQuestion = this.questions.find(q => q.name === axisDescription.dataName);
@@ -485,6 +537,10 @@ export class PivotModel extends HistogramModel {
 
       const primarySetting = this.getChartAxisSetting(this.primaryYAxes[0], primarySeriesLabels, false);
       const secondarySetting = this.getChartAxisSetting(this.secondaryYAxes[0], secondarySeriesLabels, true);
+      [this.primaryYAxes, this.secondaryYAxes].forEach((axes, i) => {
+        const title = this.getCommonTitle(axes);
+        if(title) [primarySetting, secondarySetting][i].title = { text: title };
+      });
       return [primarySetting, secondarySetting];
     }
     return [{}];
@@ -694,7 +750,7 @@ export class PivotModel extends HistogramModel {
       const name = axis.valueName || axis.dataName;
       const field = this.questions.filter(q => q.name === name)[0]?.valueName || name;
       records.forEach((categoryRecords, valueIndex) => {
-        const value = calculateMeasure(categoryRecords, { type: axis.aggregation, field, percentile: this.options.percentile });
+        const value = calculateMeasure(categoryRecords, { type: axis.aggregation as AggregationType, field, percentile: this.options.percentile });
         statistics[seriesIndex][valueIndex] = toPrecision(value ?? 0);
       });
     });

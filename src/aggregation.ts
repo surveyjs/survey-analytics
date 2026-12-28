@@ -18,6 +18,10 @@ const aggregationNames: { [type in AggregationType]: string } = {
 
 export const aggregationTypes = Object.keys(aggregationNames) as Array<AggregationType>;
 
+export function isAggregationType(value: string): value is AggregationType {
+  return aggregationTypes.indexOf(value as AggregationType) !== -1;
+}
+
 export interface IAggregationOptions {
   percentile?: number;
   allowChangeAggregation?: boolean;
@@ -29,9 +33,9 @@ export function getAggregationName(type: AggregationType, options: IAggregationO
 }
 
 // The current summary is always listed. Otherwise, a menu can't show its name.
-export function getAggregationItems(types: Array<AggregationType>, options: IAggregationOptions, current?: AggregationType): Array<IDropdownItemOption> {
+export function getAggregationItems(types: Array<string>, options: IAggregationOptions, current?: string): Array<IDropdownItemOption> {
   const items = types.indexOf(current) === -1 ? [...types, current] : types;
-  return items.filter(type => aggregationTypes.indexOf(type) !== -1).map(value => ({ value, text: getAggregationName(value, options) }));
+  return items.filter(isAggregationType).map(value => ({ value, text: getAggregationName(value, options) }));
 }
 
 // Totals, counts, and deviations can be outside the range of answers, so their scale starts at 0
