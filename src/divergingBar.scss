@@ -1,0 +1,152 @@
+@use "typography-mixins.scss" as *;
+
+.sa-diverging-bar {
+  container-type: inline-size;
+  @include sjs2--typography--default;
+  color: var(--sjs2-color-fg-basic-primary, #1c1b20);
+}
+
+.sa-diverging-bar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sjs2-spacing-x100, 8px) var(--sjs2-spacing-x200, 16px);
+  margin: 0 0 var(--sjs2-spacing-x200, 16px);
+  padding: 0;
+  list-style: none;
+}
+
+.sa-diverging-bar__legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sjs2-spacing-x100, 8px);
+}
+
+// The color is under the text, so that opacity doesn't affect the text
+.sa-diverging-bar__legend-marker,
+.sa-diverging-bar__part {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: var(--sa-diverging-bar-strength);
+    background: var(--sjs2-color-bg-neutral-tertiary-dim, #dcdcdc);
+  }
+
+  &.sa-diverging-bar__negative::before {
+    background: var(--sjs2-color-bg-alert-primary, #e50a3e);
+  }
+
+  &.sa-diverging-bar__positive::before {
+    background: var(--sjs2-color-bg-positive-primary, #19b394);
+  }
+}
+
+.sa-diverging-bar__legend-marker {
+  width: 12px;
+  height: 12px;
+}
+
+.sa-diverging-bar__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sa-diverging-bar__statement,
+.sa-diverging-bar__number {
+  padding: var(--sjs2-spacing-x100, 8px) 0;
+}
+
+.sa-diverging-bar__statement {
+  width: 30%;
+  padding-inline-end: var(--sjs2-spacing-x200, 16px);
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  tbody & {
+    @include sjs2--typography--default;
+  }
+}
+
+.sa-diverging-bar__number {
+  width: 1%; // The width of the text
+  padding-inline-start: var(--sjs2-spacing-x200, 16px);
+  text-align: end;
+}
+
+.sa-diverging-bar__chart {
+  padding: 0;
+}
+
+.sa-diverging-bar__bar {
+  position: relative;
+  display: flex;
+  height: calc(var(--sjs2-base-unit-size, 8px) * 4);
+
+  // The center line
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: -4px;
+    inset-inline-start: var(--sa-diverging-bar-center);
+    border-inline-start: 1px solid var(--sjs2-color-fg-basic-primary, #1c1b20);
+    pointer-events: none;
+  }
+}
+
+.sa-diverging-bar__space,
+.sa-diverging-bar__part {
+  flex: none;
+  box-sizing: border-box;
+}
+
+.sa-diverging-bar__part {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline: 2px solid var(--sjs2-color-fg-basic-primary, #1c1b20);
+    outline-offset: 1px;
+    z-index: 1;
+  }
+}
+
+button.sa-diverging-bar__part {
+  cursor: pointer;
+}
+
+.sa-diverging-bar__part-text {
+  position: relative; // Above the color
+
+  .sa-diverging-bar__negative.sa-diverging-bar__strongest & {
+    color: var(--sjs2-color-fg-alert-on-primary, #fff);
+  }
+}
+
+// A statement is above its bar
+@container (max-width: 480px) {
+  .sa-diverging-bar__row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    align-items: center;
+  }
+
+  .sa-diverging-bar__statement {
+    grid-column: 1 / -1;
+    width: auto;
+    padding-bottom: 0;
+  }
+
+  .sa-diverging-bar__number {
+    width: calc(var(--sjs2-base-unit-size, 8px) * 6);
+  }
+}

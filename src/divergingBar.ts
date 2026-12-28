@@ -1,3 +1,11 @@
+import { ItemValue } from "survey-core";
+import type { SelectBase } from "./selectBase";
+import { IChartAdapter } from "./visualizerBase";
+import { DocumentHelper } from "./utils/documentHelper";
+import { localization } from "./localizationManager";
+
+import "./divergingBar.scss";
+
 export interface IDivergingBarOptions {
   // The second half of the scale by default
   positiveValues?: Array<any>;
@@ -94,4 +102,154 @@ export function getDivergingRows(counts: Array<Array<number>>, values: Array<any
   const direction = sortStatements === "bestFirst" ? -1 : 1;
   // Statements without answers are the last ones
   return rows.sort((a, b) => Number(a.total === 0) - Number(b.total === 0) || direction * (a.net - b.net) || a.index - b.index);
+}
+
+// Smaller parts have no room for a percentage
+const minPercentWithText = 8;
+
+// Draws an HTML table, so the chart looks the same with all charting engines
+export class DivergingBarAdapter implements IChartAdapter {
+  constructor(private model: SelectBase) {}
+
+  public getChartTypes(): string[] {
+    return ["divergingbar"];
+  }
+
+  public async create(node: HTMLElement): Promise<any> {
+    return this.update(node);
+  }
+
+  public async update(node: HTMLElement): Promise<any> {
+    const { data } = await this.model.getCalculatedValues();
+    // Keyboard users continue from the same part after they filter data
+    const focusedKey = node.contains(document.activeElement) ? document.activeElement.getAttribute("data-key") : null;
+    node.innerHTML = "";
+    this.render(node, data);
+    if(focusedKey !== null) {
+      node.querySelector<HTMLElement>("[data-key=\"" + focusedKey + "\"]")?.focus();
+    }
+  }
+
+  public destroy(node: HTMLElement): void {
+    if(node) {
+      node.innerHTML = "";
+    }
+  }
+
+  private render(node: HTMLElement, data: Array<Array<number>>): void {
+    const options: IDivergingBarOptions = this.model.divergingBarOptions;
+    const choices = this.model.valuesSource(); // In the survey order, unlike getValues()
+    const values = this.model.getValues();
+    const positions = choices.map(({ value }) => values.indexOf(value));
+    const choiceValues = choices.map(({ value }) => value);
+    const texts = choiceValues.map(value => ItemValue.getTextOrHtmlByValue(choices, value));
+    const statements = this.model.getSeriesLabels();
+    const hasStatements = statements.length > 0;
+    const counts = data.map(statementCounts => positions.map(position => statementCounts[position] || 0));
+    const scale = getScale(choiceValues, options);
+    const rows = getDivergingRows(counts, choiceValues, options);
+    if(rows.every(({ total, notApplicable }) => total + notApplicable === 0)) {
+      node.appendChild(DocumentHelper.createElement("p", "sa-no-result", { textContent: localization.getString("noResults") }));
+      return;
+    }
+
+    // All bars have the same scale. Half of neutral answers are on each side of the center line.
+    const getLeftSide = ({ percents }: IDivergingRow) => percents.reduce((sum, percent, i) =>
+      scale[i].group === "negative" ? sum + percent : scale[i].group === "neutral" ? sum + percent / 2 : sum, 0);
+    const maxLeft = Math.max(...rows.map(getLeftSide));
+    const maxRight = Math.max(...rows.map(row => row.total > 0 ? 100 - getLeftSide(row) : 0));
+    const getWidth = (percent: number) => percent / ((maxLeft + maxRight) || 1) * 100 + "%";
+
+    const container = DocumentHelper.createElement("div", "sa-diverging-bar");
+    container.style.setProperty("--sa-diverging-bar-center", getWidth(maxLeft));
+    const legend = DocumentHelper.createElement("ul", "sa-diverging-bar__legend");
+    scale.forEach(answer => {
+      const item = DocumentHelper.createElement("li", "sa-diverging-bar__legend-item");
+      item.appendChild(this.createColoredElement("span", "sa-diverging-bar__legend-marker", answer));
+      item.append(texts[answer.index]);
+      legend.appendChild(item);
+    });
+    container.appendChild(legend);
+
+    const showNetScore = options.showNetScore !== false;
+    const showNotApplicable = options.notApplicableValues?.length > 0;
+    const table = DocumentHelper.createElement("table", "sa-diverging-bar__table");
+    const appendRow = (section: string, cells: Array<HTMLElement>) => {
+      const row = DocumentHelper.createElement("tr", "sa-diverging-bar__row");
+      cells.forEach(cell => row.appendChild(cell));
+      const parent = table.querySelector(section) || table.appendChild(document.createElement(section));
+      parent.appendChild(row);
+    };
+    const createCell = (tagName: string, className: string, textContent = "") => DocumentHelper.createElement(tagName, className, { textContent });
+    const createHeader = (name: string, className: string) => {
+      const header = createCell("th", className, name && localization.getString(name));
+      header.setAttribute("scope", "col");
+      return header;
+    };
+    const numberClass = "sa-diverging-bar__number";
+
+    appendRow("thead", [
+      hasStatements && createHeader("statement", "sa-diverging-bar__statement"),
+      createHeader("", "sa-diverging-bar__chart"),
+      createHeader("positiveShare", numberClass),
+      showNetScore && createHeader("netScore", numberClass),
+      showNotApplicable && createHeader("notApplicable", numberClass)
+    ].filter(cell => !!cell));
+
+    rows.forEach(row => {
+      const bar = DocumentHelper.createElement("div", "sa-diverging-bar__bar");
+      const space = DocumentHelper.createElement("span", "sa-diverging-bar__space");
+      space.style.width = getWidth(maxLeft - getLeftSide(row));
+      bar.appendChild(space);
+      scale.forEach((answer, i) => {
+        if(row.counts[i] > 0) {
+          bar.appendChild(this.createPart(row, i, answer, choices[answer.index], texts[answer.index], getWidth(row.percents[i])));
+        }
+      });
+      const chartCell = createCell("td", "sa-diverging-bar__chart");
+      chartCell.appendChild(bar);
+      const statementCell = createCell("th", "sa-diverging-bar__statement", statements[row.index]);
+      statementCell.setAttribute("scope", "row");
+      appendRow("tbody", [
+        hasStatements && statementCell,
+        chartCell,
+        createCell("td", numberClass, row.positive + "%"),
+        showNetScore && createCell("td", numberClass, (row.net > 0 ? "+" : "") + row.net),
+        showNotApplicable && createCell("td", numberClass, String(row.notApplicable))
+      ].filter(cell => !!cell));
+    });
+    container.appendChild(table);
+    node.appendChild(container);
+  }
+
+  private createColoredElement(tagName: string, className: string, { group, strength }: IScaleAnswer): HTMLElement {
+    const element = DocumentHelper.createElement(tagName, className + " sa-diverging-bar__" + group);
+    if(strength === 1) {
+      element.classList.add("sa-diverging-bar__strongest");
+    }
+    element.style.setProperty("--sa-diverging-bar-strength", String(0.3 + 0.7 * strength));
+    return element;
+  }
+
+  private createPart(row: IDivergingRow, position: number, answer: IScaleAnswer, choice: ItemValue, text: string, width: string): HTMLElement {
+    const canSelect = this.model.supportSelection;
+    const statement = this.model.getSeriesLabels()[row.index];
+    const percent = Math.round(row.percents[position]) + "%";
+    const part = this.createColoredElement(canSelect ? "button" : "span", "sa-diverging-bar__part", answer);
+    part.style.width = width;
+    if(row.percents[position] >= minPercentWithText) {
+      part.appendChild(DocumentHelper.createElement("span", "sa-diverging-bar__part-text", { textContent: percent }));
+    }
+    DocumentHelper.setTooltip(part, (statement === undefined ? "" : statement + ", ") + text + ": " + percent + " (" + row.counts[position] + ")");
+    if(canSelect) {
+      part.setAttribute("type", "button");
+      part.setAttribute("data-key", row.index + "-" + answer.index);
+      part.onclick = () => {
+        const item = statement === undefined ? choice :
+          new ItemValue({ [this.model.getSeriesValues()[row.index]]: choice.value }, statement + ": " + text);
+        this.model.setSelection(item);
+      };
+    }
+    return part;
+  }
 }

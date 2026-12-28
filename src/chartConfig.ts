@@ -12,12 +12,18 @@ export const chartConfig: { [key: string]: IChartConfigOption } = {
   "scatter": { visualizerType: "selectBase", chartType: "scatter" },
   "radar": { visualizerType: "ranking", chartType: "radar" },
   "stackedbar": { visualizerType: "matrix", chartType: "stackedbar" },
+  "divergingbar": { visualizerType: "selectBase", chartType: "divergingbar" },
   "gauge": { visualizerType: "average", chartType: "gauge" },
   "bullet": { visualizerType: "average", chartType: "bullet" },
   "wordcloud": { visualizerType: "wordcloud" },
   "vhistogram": { visualizerType: "histogram", chartType: "vhistogram" },
   "histogram": { visualizerType: "histogram", chartType: "histogram" },
 };
+
+// This type isn't in menus unless a developer specifies it for an item
+export function supportsDivergingBar(visualizerType: string): boolean {
+  return visualizerType === "matrix" || visualizerType === "selectBase";
+}
 
 export function getVisualizerTypes(chartKeys: Array<string>): Array<string> {
   if(!chartKeys) return chartKeys;
