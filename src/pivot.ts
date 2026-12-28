@@ -137,6 +137,8 @@ export class PivotModel extends HistogramModel {
   private _savedSecondaryYAxes: Array<IAxisDescription> = [];
   private questionsY: Array<VisualizerBase> = [];
   private _questionDefinition: Question | null = null;
+  // Summaries set in options, code, or a saved state. The menu lists them even after a user selects another one.
+  private _configuredAggregations: Array<SeriesAggregation> = [];
   private _aggregations: {[index: string]: string | ((acc: number, value: any) => number)} = {
     "count": (acc: number, value: any) => {
       return value !== undefined ? acc + 1 : acc;
@@ -252,6 +254,9 @@ export class PivotModel extends HistogramModel {
       } else {
         this.primaryYAxes.push(axis);
       }
+      if(this._configuredAggregations.indexOf(axis.aggregation) === -1) {
+        this._configuredAggregations.push(axis.aggregation);
+      }
     });
   }
 
@@ -272,7 +277,8 @@ export class PivotModel extends HistogramModel {
   private getAggregationOptions(current: SeriesAggregation) {
     const { allowChangeAggregation, availableAggregations } = this.options;
     const types: Array<SeriesAggregation> = allowChangeAggregation ? (availableAggregations || aggregationTypes) : ["count", "sum"];
-    return getAggregationItems(types, this.options, current);
+    const configuredTypes = this._configuredAggregations.filter(type => types.indexOf(type) === -1);
+    return getAggregationItems([...types, ...configuredTypes], this.options, current);
   }
 
   protected getSummaryName(): string {

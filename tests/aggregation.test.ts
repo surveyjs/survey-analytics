@@ -133,6 +133,18 @@ describe("number visualizers", () => {
     expect(toolbar.querySelector(".sa-dropdown-header")?.textContent).toContain("Sum");
   });
 
+  test.each([["sum", "Sum"], [undefined, "Average"]])("the menu keeps the initial summary after another one is selected: %s", (aggregation, name) => {
+    const visualizer = create({ aggregation, allowChangeAggregation: true, availableAggregations: ["median", "max"] });
+    const toolbar = document.createElement("div");
+    visualizer["createToolbarItems"](toolbar);
+    const menu: any = visualizer["aggregationSelector"];
+    const getOptions = () => Array.from(menu.querySelectorAll("li")).map((item: any) => item.textContent);
+    expect(getOptions()).toStrictEqual(["Median", "Maximum", name]);
+    visualizer.aggregation = "median";
+    menu.__updateSelect();
+    expect(getOptions()).toStrictEqual(["Median", "Maximum", name]);
+  });
+
   test("reset restores a chart without a name and a custom value name", () => {
     const visualizer = create();
     visualizer.aggregation = "median";
@@ -260,6 +272,22 @@ describe("pivot charts", () => {
     expect(getOptions("median")).toStrictEqual(["count", "sum", "median"]);
     expect(getOptions("sum", { allowChangeAggregation: true }).length).toBe(9);
     expect(getOptions("sum", { allowChangeAggregation: true, availableAggregations: ["sum", "average"] })).toStrictEqual(["sum", "average"]);
+  });
+
+  test("the menu keeps the initial summary after another one is selected", () => {
+    const series = [{ seriesField: "amount", aggregation: "median" }];
+    const getOptions = (pivot: any) => {
+      const dropdown = pivot.primaryYAxesSeriesListWidget.render().querySelector(".sa-series-settings__dropdown--aggregation");
+      return Array.from(dropdown.querySelectorAll("li")).map((item: any) => item.textContent);
+    };
+    const pivot: any = create(series);
+    expect(getOptions(pivot)).toStrictEqual(["Count", "Sum", "Median"]);
+    pivot.primaryYAxesSeriesListWidget.setItemAt(0, { aggregation: "sum" });
+    expect(pivot.series[0].aggregation).toBe("sum");
+    expect(getOptions(pivot)).toStrictEqual(["Count", "Sum", "Median"]);
+    const restored = create(series);
+    restored.setState(pivot.getState());
+    expect(getOptions(restored)).toStrictEqual(["Count", "Sum", "Median"]);
   });
 
   test("a summary is saved in the state", async () => {

@@ -108,9 +108,12 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
       this.displayValueName = aggregation;
     }
     if(!allowChangeAggregation) return;
+    // The menu lists the initial summary even after a user selects another one
+    const types = availableAggregations || aggregationTypes;
+    const menuTypes = types.indexOf(this.aggregation) === -1 ? [...types, this.aggregation] : types;
     this.registerToolbarItem("changeAggregation", () => {
       this.aggregationSelector = createDropdown({
-        options: () => getAggregationItems(availableAggregations || aggregationTypes, this.aggregationOptions, this.aggregation),
+        options: () => getAggregationItems(menuTypes, this.aggregationOptions, this.aggregation),
         isSelected: (option: any) => this.aggregation === option.value,
         handler: (value: any) => { this.aggregation = value; }
       });
