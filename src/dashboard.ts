@@ -120,7 +120,7 @@ export interface IDashboardOptions extends IVisualizationPanelOptions {
    * Specifies whether to display the sample size below chart titles.
    *
    * Default value: `false`
-   * 
+   *
    * The sample size shows how many people answered the question out of all survey responses that match the active filters. A chart displays a warning when the number of responses that include an answer is below [`smallSampleThreshold`](#smallSampleThreshold).
    *
    * To override this setting for an individual dashboard item, specify `showSampleSize` in the item's [`visualizer`](https://surveyjs.io/dashboard/documentation/api-reference/idashboarditemoptions#visualizer) configuration.
@@ -130,7 +130,7 @@ export interface IDashboardOptions extends IVisualizationPanelOptions {
    * The cutoff for the small sample warning shown next to the sample size.
    *
    * Default value: 30
-   * 
+   *
    * When [`showSampleSize`](#showSampleSize) is enabled, a chart displays the warning if the number of responses with an answer is below this threshold. Set this property to 0 to disable the warning.
    *
    * To override this threshold for an individual dashboard item, specify `smallSampleThreshold` in the item's [`visualizer`](https://surveyjs.io/dashboard/documentation/api-reference/idashboarditemoptions#visualizer) configuration.
