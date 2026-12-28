@@ -1,6 +1,7 @@
 import { IDataSource, IDataSourceReadResult, ITheme, MatrixDropdownRowModelBase, mergeObjects, Question, QuestionFilterModel, QuestionMatrixDynamicModel, SurveyModel } from "survey-core";
 import { localization } from "../localizationManager";
 import { placeEmbeddedLicenseBannerLast } from "../utils";
+import { svgTemplate } from "../svgbundle";
 import { DocumentHelper } from "../utils/documentHelper";
 import { IColumn, IColumnData, ITableState, QuestionLocation } from "./config";
 import { DataGridRow, getExtensionActions, getVisibleExtensions, releaseActions, searchExtension, warnAboutColumnExtensions } from "./datagrid-adapters";
@@ -29,6 +30,14 @@ interface IViewState {
 }
 
 // Table's constructor calls initialize(), so the fields must not have initializers: they would overwrite its results
+// Icons of the license banner. The table itself uses the icons of survey-core
+if(typeof document !== "undefined") {
+  const templateHolder = document.createElement("div");
+  templateHolder.style.display = "none";
+  templateHolder.innerHTML = svgTemplate;
+  document.head.appendChild(templateHolder);
+}
+
 export class DataGrid extends Table {
   // Set by the bundle entry
   public static renderSurvey: (survey: SurveyModel, element: HTMLElement) => void;
@@ -54,7 +63,7 @@ export class DataGrid extends Table {
 
   constructor(survey: SurveyModel, data: Array<any> | IDataSource | GetDataFn, options?: IDataGridOptions, columnsData: Array<IColumnData> = []) {
     super(survey, <Array<any> | GetDataFn>data, { ...options, pageSize: options?.pageSize || 10 }, columnsData);
-    this.paginationSizeSelector = [5, 10, 25, 50];
+    this.paginationSizeSelector = [5, 10, 25];
   }
 
   public get gridSurvey(): SurveyModel {
@@ -217,6 +226,12 @@ export class DataGrid extends Table {
       if(options.changedProperty === "filter") {
         this.stateChanged();
       }
+    });
+    survey.onAfterRenderSurvey.add((_, { htmlElement }) => {
+      // render() shows the banner outside of the survey. An application can render the survey itself, without render()
+      if(this.gridContainer?.contains(htmlElement) || htmlElement.querySelector(":scope > .sa-commercial, :scope > .sa-embedded-banner-host")) return;
+      this.renderLicenseBanner(htmlElement);
+      placeEmbeddedLicenseBannerLast(htmlElement);
     });
     this.addExtensions(survey);
     return survey;

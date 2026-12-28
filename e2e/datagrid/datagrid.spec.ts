@@ -162,6 +162,25 @@ test.describe("datagrid", () => {
     await check();
   });
 
+  test("license banner is visible if an application renders gridSurvey", async ({ page }) => {
+    const renderGridSurvey = (licenseKey: string) => page.evaluate(([json, data, licenseKey]) => {
+      const { Survey, SurveyUI, SurveyAnalyticsDataGrid } = window as any;
+      Survey.setLicenseKey(licenseKey);
+      const element = document.createElement("div");
+      document.body.replaceChildren(element);
+      SurveyUI.renderSurvey(new SurveyAnalyticsDataGrid.DataGrid(new Survey.Model(json), data).gridSurvey, element);
+    }, [json, data, licenseKey] as any);
+    // a click fails if something covers the element
+    await renderGridSurvey("embedded-none");
+    await page.locator(".sa-commercial").click({ trial: true, position: { x: 5, y: 5 } });
+
+    await renderGridSurvey("embedded-wordpress");
+    const closeButton = page.locator(".sa-embedded-banner__close");
+    expect(await closeButton.locator("use").evaluate(icon => (icon as SVGUseElement).getBoundingClientRect().width)).toBeGreaterThan(0);
+    await closeButton.click();
+    await expect(page.locator(".sa-embedded-banner")).toHaveCount(0);
+  });
+
   test("screenshot: default view", async ({ page }) => {
     await initDataGrid(page, json, data, options);
     await compareScreenshot(page, container, "datagrid-default.png");

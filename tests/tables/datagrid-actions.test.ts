@@ -122,7 +122,7 @@ test("page size menu", () => {
   const grid = createGrid();
   const menu = getMenu(grid, "showentries");
   expect(menu.title).toBe("Entries on Page: 10");
-  expect(getItems(grid, "showentries").map(item => item.title)).toEqual(["5", "10", "25", "50"]);
+  expect(getItems(grid, "showentries").map(item => item.title)).toEqual(["5", "10", "25"]);
   expect(getSelected(grid, "showentries")).toEqual(["10"]);
 
   choose(grid, "showentries", "25");
@@ -146,12 +146,12 @@ test("page size menu follows setPageSize", () => {
   grid.setPageSize(7);
 
   expect(menu.title).toBe("Entries on Page: 7");
-  expect(getItems(grid, "showentries").map(item => item.title)).toEqual(["5", "7", "10", "25", "50"]);
+  expect(getItems(grid, "showentries").map(item => item.title)).toEqual(["5", "7", "10", "25"]);
   expect(getSelected(grid, "showentries")).toEqual(["7"]);
 });
 
 test("page size menu has the current size and the list of the developer", () => {
-  expect(getItems(createGrid({ pageSize: 75 }), "showentries").map(item => item.title)).toEqual(["5", "10", "25", "50", "75"]);
+  expect(getItems(createGrid({ pageSize: 75 }), "showentries").map(item => item.title)).toEqual(["5", "10", "25", "75"]);
 
   const grid = createGrid();
   grid.paginationSizeSelector = [20, 1];

@@ -9,6 +9,11 @@
   clip-path: inset(50%);
 }
 
+// An application rendered the survey itself, so the banner is in it. Without this, the background of the survey covers the banner
+.sd-root-modern > .sa-commercial {
+  position: relative;
+}
+
 // Lines up the buttons of details with the answers above them
 .sa-datagrid .sd-table__cell--detail-panel .sd-panel__footer {
   padding-inline: 0;

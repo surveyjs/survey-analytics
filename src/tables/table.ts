@@ -126,11 +126,14 @@ export abstract class Table implements ITable {
     targetNode.innerHTML = "";
     // Table buttons get `data-sv-tooltip` while still detached; registering the render target also covers a shadow root host.
     initTooltips(targetNode);
-    if(!this.haveCommercialLicense) {
-      const banner = createLicenseBanner(this.isLicenseBannerClosed, () => { this.isLicenseBannerClosed = true; });
-      if(!!banner) {
-        targetNode.appendChild(banner);
-      }
+    this.renderLicenseBanner(targetNode);
+  }
+
+  protected renderLicenseBanner(container: HTMLElement): void {
+    if(this.haveCommercialLicense) return;
+    const banner = createLicenseBanner(this.isLicenseBannerClosed, () => { this.isLicenseBannerClosed = true; });
+    if(!!banner) {
+      container.insertBefore(banner, container.firstChild);
     }
   }
 
