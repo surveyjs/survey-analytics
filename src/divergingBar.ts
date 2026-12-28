@@ -104,9 +104,6 @@ export function getDivergingRows(counts: Array<Array<number>>, values: Array<any
   return rows.sort((a, b) => Number(a.total === 0) - Number(b.total === 0) || direction * (a.net - b.net) || a.index - b.index);
 }
 
-// Smaller parts have no room for a percentage
-const minPercentWithText = 8;
-
 // Draws an HTML table, so the chart looks the same with all charting engines
 export class DivergingBarAdapter implements IChartAdapter {
   constructor(private model: SelectBase) {}
@@ -237,9 +234,7 @@ export class DivergingBarAdapter implements IChartAdapter {
     const percent = Math.round(row.percents[position]) + "%";
     const part = this.createColoredElement(canSelect ? "button" : "span", "sa-diverging-bar__part", answer);
     part.style.width = width;
-    if(row.percents[position] >= minPercentWithText) {
-      part.appendChild(DocumentHelper.createElement("span", "sa-diverging-bar__part-text", { textContent: percent }));
-    }
+    part.appendChild(DocumentHelper.createElement("span", "sa-diverging-bar__part-text", { textContent: percent }));
     DocumentHelper.setTooltip(part, (statement === undefined ? "" : statement + ", ") + text + ": " + percent + " (" + row.counts[position] + ")");
     if(canSelect) {
       part.setAttribute("type", "button");

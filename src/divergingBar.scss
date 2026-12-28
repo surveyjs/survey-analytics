@@ -31,7 +31,12 @@
     position: absolute;
     inset: 0;
     opacity: var(--sa-diverging-bar-strength);
-    background: var(--sjs2-color-bg-neutral-tertiary-dim, #dcdcdc);
+  }
+
+  // The text color with opacity is visible in light and dark themes
+  &.sa-diverging-bar__neutral::before {
+    opacity: 0.2;
+    background: var(--sjs2-color-fg-basic-primary, #1c1b20);
   }
 
   &.sa-diverging-bar__negative::before {
@@ -53,6 +58,10 @@
   border-collapse: collapse;
 }
 
+.sa-diverging-bar__row {
+  text-align: end;
+}
+
 .sa-diverging-bar__statement,
 .sa-diverging-bar__number {
   padding: var(--sjs2-spacing-x100, 8px) 0;
@@ -72,7 +81,8 @@
 .sa-diverging-bar__number {
   width: 1%; // The width of the text
   padding-inline-start: var(--sjs2-spacing-x200, 16px);
-  text-align: end;
+  text-align: match-parent;
+  unicode-bidi: plaintext; // "-40" instead of "40-" in right-to-left languages
 }
 
 .sa-diverging-bar__chart {
@@ -81,17 +91,18 @@
 
 .sa-diverging-bar__bar {
   position: relative;
+  isolation: isolate;
   display: flex;
   height: calc(var(--sjs2-base-unit-size, 8px) * 4);
 
-  // The center line
+  // The center line. It's behind the bar and doesn't cross percentages.
   &::after {
     content: "";
     position: absolute;
     inset-block: -4px;
     inset-inline-start: var(--sa-diverging-bar-center);
     border-inline-start: 1px solid var(--sjs2-color-fg-basic-primary, #1c1b20);
-    pointer-events: none;
+    z-index: -1;
   }
 }
 
@@ -106,9 +117,10 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
+  container-type: inline-size;
   padding: 0;
   border: none;
-  background: none;
+  background: var(--sjs2-color-bg-basic-primary, #fff); // Hides the center line
   color: inherit;
   font: inherit;
   overflow: hidden;
@@ -126,27 +138,45 @@ button.sa-diverging-bar__part {
 
 .sa-diverging-bar__part-text {
   position: relative; // Above the color
+  display: none;
+
+  // A part has room for the text
+  @container (min-width: 40px) {
+    display: inline;
+  }
 
   .sa-diverging-bar__negative.sa-diverging-bar__strongest & {
     color: var(--sjs2-color-fg-alert-on-primary, #fff);
   }
+
+  .sa-diverging-bar__positive.sa-diverging-bar__strongest & {
+    color: #1c1b20; // White is hard to read on green
+  }
 }
 
-// A statement is above its bar
-@container (max-width: 480px) {
+// A bar is under its statement and numbers
+@container (max-width: 640px) {
   .sa-diverging-bar__row {
-    display: grid;
-    grid-template-columns: 1fr auto auto auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
+    padding-bottom: var(--sjs2-spacing-x100, 8px);
   }
 
   .sa-diverging-bar__statement {
-    grid-column: 1 / -1;
-    width: auto;
-    padding-bottom: 0;
+    flex: 1;
+    padding-inline-end: 0;
   }
 
   .sa-diverging-bar__number {
-    width: calc(var(--sjs2-base-unit-size, 8px) * 6);
+    width: calc(var(--sjs2-base-unit-size, 8px) * 8);
+    padding-inline-start: var(--sjs2-spacing-x100, 8px);
+    overflow-wrap: anywhere;
+  }
+
+  .sa-diverging-bar__chart {
+    order: 1;
+    flex: 0 0 100%;
   }
 }

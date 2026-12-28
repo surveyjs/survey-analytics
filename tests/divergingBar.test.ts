@@ -167,7 +167,7 @@ describe("Chart", () => {
 
   test("the table", async () => {
     await render({ name: "m", type: "divergingbar", visualizer: { notApplicableValues } });
-    expect(getTexts("thead th")).toStrictEqual(["Statement", "", "Positive", "Net score", "Not applicable"]);
+    expect(getTexts("thead th")).toStrictEqual(["Statement", "", "Positive", "Net score", "N/A"]);
     expect(getTexts("tbody th[scope=row]")).toStrictEqual(["Easy to use", "Fast support"]);
     expect(getTexts("tbody .sa-diverging-bar__number")).toStrictEqual(["70%", "+60", "0", "20%", "-40", "1"]);
     expect(getTexts(".sa-diverging-bar__legend li")).toStrictEqual(["Disagree", "Neutral", "Agree"]);
@@ -193,7 +193,7 @@ describe("Chart", () => {
     const answers = [...Array(96).fill("a"), ...Array(4).fill("d")].map(easy => ({ m: { easy } }));
     await render({ name: "m", type: "divergingbar" }, { data: answers });
     expect(getParts().map(part => [part.tagName, part.getAttribute("aria-label"), part.textContent])).toStrictEqual([
-      ["BUTTON", "Easy to use, Disagree: 4% (4)", ""],
+      ["BUTTON", "Easy to use, Disagree: 4% (4)", "4%"],
       ["BUTTON", "Easy to use, Agree: 96% (96)", "96%"]
     ]);
   });

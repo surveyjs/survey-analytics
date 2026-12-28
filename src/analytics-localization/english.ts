@@ -122,7 +122,7 @@ export var englishStrings = {
   statement: "Statement",
   positiveShare: "Positive",
   netScore: "Net score",
-  notApplicable: "Not applicable",
+  notApplicable: "N/A",
   visualizer_nps: "NPS",
   visualizer_boolean: "Chart",
   visualizer_options: "Table",
