@@ -5,9 +5,10 @@ import { INumericVisualizerOptions, NumberModel } from "./number";
 import { aggregationTypes, getAggregationName } from "./aggregation";
 import { MetricType, calculateMetric } from "./metric";
 import { countAnswered } from "./sampleSize";
+import { toRangeValue } from "./dataProvider";
 import { toPrecision } from "./utils";
 import { IDateRange, endOfDay, startOfDay } from "./utils/calculationDateRanges";
-import { CompareWith, getComparisonRange } from "./utils/comparisonRange";
+import { CompareWith, dayLength, getComparisonRange, moveByDays } from "./utils/comparisonRange";
 import { VisualizationManager } from "./visualizationManager";
 import { localization } from "./localizationManager";
 
@@ -34,7 +35,6 @@ export interface ICardChange {
 }
 
 const maxSparklineParts = 12;
-const dayLength = 24 * 60 * 60 * 1000;
 
 export class CardVisualizerWidget {
   private _renderedTarget: HTMLDivElement = undefined;
@@ -66,18 +66,24 @@ export class CardVisualizerWidget {
     const { value, isGood, range } = change;
     const element = DocumentHelper.createElement("div", "sa-visualizer-card-change");
     const valueElement = DocumentHelper.createElement("span", "sa-visualizer-card-change-value");
-    let meaning = localization.getString("cardNoChange");
+    let tooltip = localization.getString("cardNoChange");
     if(value === 0) {
-      valueElement.textContent = meaning;
+      valueElement.textContent = tooltip;
     } else {
       element.classList.add("sa-visualizer-card-change--" + (isGood ? "good" : "bad"));
-      meaning = localization.getString("card" + (value > 0 ? "Increase" : "Decrease") + (isGood ? "Good" : "Bad"));
+      const direction = localization.getString(value > 0 ? "cardIncrease" : "cardDecrease");
+      const meaning = localization.getString(isGood ? "cardBetter" : "cardWorse");
+      tooltip = direction + ", " + meaning;
       const arrow = DocumentHelper.createElement("span", "", { textContent: value > 0 ? "\u25B2" : "\u25BC" });
       arrow.setAttribute("role", "img");
-      arrow.setAttribute("aria-label", meaning);
+      arrow.setAttribute("aria-label", direction);
       const size = String(Math.abs(value));
       valueElement.appendChild(arrow);
       valueElement.append(" " + (this._model.metric === "share" ? localization.getString("cardPoints").replace("{0}", size) : size));
+      // Otherwise, only the color would show that an increase is bad
+      if(this._model.cardOptions.lowerIsBetter) {
+        valueElement.append(" (" + meaning + ")");
+      }
     }
     const isLastYear = this._model.cardOptions.compareWith === "samePeriodLastYear";
     const label = localization.getString(isLastYear ? "cardSamePeriodLastYear" : "cardPreviousPeriod");
@@ -85,7 +91,7 @@ export class CardVisualizerWidget {
     element.append(" ");
     element.appendChild(DocumentHelper.createElement("span", "", { textContent: label }));
     const dates = [range.start, range.end].map(date => new Date(date).toLocaleDateString()).join(" \u2013 ");
-    DocumentHelper.setTooltip(element, meaning + " (" + dates + ")");
+    DocumentHelper.setTooltip(element, tooltip + " (" + dates + ")");
     container.appendChild(element);
   }
 
@@ -137,7 +143,7 @@ export class CardVisualizerWidget {
     if(progress !== undefined) {
       const bar = DocumentHelper.createElement("div", "sa-visualizer-card-target-bar");
       const barValue = DocumentHelper.createElement("div", "sa-visualizer-card-target-value");
-      barValue.style.width = Math.round(progress * 100) + "%";
+      barValue.style.width = Math.floor(progress * 100) + "%";
       bar.appendChild(barValue);
       element.appendChild(bar);
     }
@@ -195,24 +201,26 @@ export class CardVisualizer extends NumberModel {
   }
 
   public get metric(): MetricType | undefined {
-    return this.cardOptions.metric;
+    const { metric } = this.cardOptions;
+    return metric === "nps" || metric === "share" ? metric : undefined;
   }
 
   public get valueName(): string {
     return this.metric || this.displayValueName;
   }
 
-  // Returns null if nobody answered
+  // Returns null if nobody answered, or if an answer isn't a number
   private getValue(data: Array<any>): number | null {
     if(this.metric) {
       const answers = this.getRecords(data).map(record => record?.[this.dataNames[0]]);
       const value = calculateMetric(answers, this.metric, this.cardOptions.metricValues);
       return value === null ? null : toPrecision(value, this.precision);
     }
-    const count = this.valueName === "count" ? data.length : countAnswered(data, this.dataNames, this.dataPath);
-    if(count === 0) return null;
+    if(this.valueName === "count") return data.length;
+    if(countAnswered(data, this.dataNames, this.dataPath) === 0) return null;
     const statistics = this.calculateStatistics(data);
-    return statistics.data[0][statistics.values.indexOf(this.valueName)];
+    const value = statistics.data[0][statistics.values.indexOf(this.valueName)];
+    return Number.isFinite(value) ? value : null;
   }
 
   protected calculateStatistics(data: Array<any>): ICalculationResult {
@@ -225,10 +233,11 @@ export class CardVisualizer extends NumberModel {
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
-    if(this.metric && (externalData.values || []).indexOf(this.metric) === -1) {
+    if(!this.metric) return super.convertFromExternalData(externalData);
+    if((externalData.values || []).indexOf(this.metric) === -1) {
       throw new Error("The server didn't return the \"" + this.metric + "\" value");
     }
-    return super.convertFromExternalData(externalData);
+    return externalData;
   }
 
   public getChange(): ICardChange | undefined {
@@ -236,37 +245,40 @@ export class CardVisualizer extends NumberModel {
     if(!compareWith || this.dataProvider.dataFn) return undefined;
     const range = getComparisonRange(this.dataProvider.dateRange, compareWith, this.dataProvider.dateFilter?.period);
     if(!range) return undefined;
+    const earlierData = this.dataProvider.getDataForRange(range);
+    if(earlierData.length === 0) return undefined;
     const current = this.getValue(this.surveyData);
-    const previous = this.getValue(this.dataProvider.getDataForRange(range));
+    const previous = this.getValue(earlierData);
     if(current === null || previous === null) return undefined;
     const value = toPrecision(current - previous, this.precision);
     return { value, isGood: value === 0 ? undefined : (value > 0) !== !!lowerIsBetter, range };
   }
 
-  // A range without a start or an end continues to the first or last response
-  private getSparklineRange(): IDateRange | undefined {
-    const range = this.dataProvider.dateRange;
-    if(!range) return undefined;
-    const field = this.dataProvider.dateFilter.field;
-    const dates = this.surveyData.map(({ [field]: date }) => typeof date === "number" ? date : Date.parse(date)).filter(date => !isNaN(date));
-    if(dates.length === 0) return undefined;
-    return {
-      start: range.start ?? startOfDay(new Date(dates.reduce((min, date) => Math.min(min, date)))).getTime(),
-      end: range.end ?? endOfDay(new Date(dates.reduce((max, date) => Math.max(max, date)))).getTime()
-    };
-  }
-
-  // Returns values for equal parts of the date range, and null for parts without answers
+  // Returns values for parts of the date range, and null for parts without answers.
+  // All parts have the same number of whole days. Otherwise, response counts can't be compared.
   public getSparkline(): Array<number | null> {
-    if(!this.cardOptions.showSparkline || this.dataProvider.dataFn) return [];
-    const range = this.getSparklineRange();
-    if(!range) return [];
-    const length = range.end - range.start;
-    const count = Math.min(maxSparklineParts, Math.max(1, Math.round(length / dayLength)));
-    const getBoundary = (index: number) => range.start + length * index / count;
-    const values = Array.from({ length: count }, (_, i) =>
-      this.getValue(this.dataProvider.getDataForRange({ start: getBoundary(i), end: getBoundary(i + 1) }))
-    );
+    const range = this.dataProvider.dateRange;
+    if(!this.cardOptions.showSparkline || this.dataProvider.dataFn || !range) return [];
+    const field = this.dataProvider.dateFilter.field;
+    const responses = this.surveyData.map(response => ({ response, date: toRangeValue(response[field]) })).filter(({ date }) => !isNaN(date));
+    if(responses.length === 0) return [];
+
+    // A range without a start or an end continues to the first or last response
+    const start = range.start ?? startOfDay(new Date(responses.reduce((min, { date }) => Math.min(min, date), Infinity))).getTime();
+    const end = range.end ?? endOfDay(new Date(responses.reduce((max, { date }) => Math.max(max, date), -Infinity))).getTime();
+    const days = Math.max(1, Math.round((end - start) / dayLength));
+    const partDays = Math.ceil(days / maxSparklineParts);
+    // The first days are skipped if they don't make a whole part
+    const partCount = Math.floor(days / partDays);
+    const partEnds = Array.from({ length: partCount }, (_, i) => moveByDays(new Date(end), (partCount - 1 - i) * partDays));
+    const firstStart = moveByDays(new Date(end), partCount * partDays);
+    const parts: Array<Array<any>> = partEnds.map(() => []);
+    responses.forEach(({ response, date }) => {
+      if(date >= firstStart) {
+        parts[partEnds.findIndex(partEnd => date < partEnd)]?.push(response);
+      }
+    });
+    const values = parts.map(part => this.getValue(part));
     return values.filter(value => value !== null).length > 1 ? values : [];
   }
 

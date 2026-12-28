@@ -218,6 +218,13 @@ function questionValueContainsValue(questionValue: any, filterValue: any) {
   return true;
 }
 
+// Returns a number or a timestamp, or NaN if a value can't be compared with a range
+export function toRangeValue(value: any): number {
+  if(typeof value === "number") return value;
+  const date = Date.parse(value);
+  return isNaN(date) ? parseFloat(value) : date;
+}
+
 export function isExcludedByFilter(item: any, key: string, filterValue: any): boolean {
   let filterValueType: string = typeof filterValue;
   if(filterValueType === "object" && "start" in filterValue && "end" in filterValue) {
@@ -245,12 +252,9 @@ export function isExcludedByFilter(item: any, key: string, filterValue: any): bo
       return false;
     }
 
-    let continioiusValue = typeof questionValue === "number" ? questionValue : Date.parse(questionValue);
+    const continioiusValue = toRangeValue(questionValue);
     if(isNaN(continioiusValue)) {
-      continioiusValue = parseFloat(questionValue);
-      if(isNaN(continioiusValue)) {
-        return true;
-      }
+      return true;
     }
     if(filterValue.start !== undefined && filterValue.end !== undefined) {
       return continioiusValue < filterValue.start || continioiusValue >= filterValue.end;

@@ -89,14 +89,23 @@ describe("Change", () => {
     expect(card).toBeInstanceOf(ResponseCountVisualizer);
     expect(card.getChange().value).toBe(1);
   });
+
+  test("a drop to zero responses is shown, but growth from zero isn't", () => {
+    expect(createCard([inOctober(1), inOctober(1)], {}, {}, "responsecount").getChange()).toMatchObject({ value: -2, isGood: false });
+    expect(createCard([inNovember(1)], {}, {}, "responsecount").getChange()).toBeUndefined();
+  });
+
+  test("there is no change if an answer isn't a number", () => {
+    expect(createCard([inOctober(4), inOctober("n/a"), inNovember(5)]).getChange()).toBeUndefined();
+  });
 });
 
 describe("Mini chart", () => {
   const byDay = (day: number, q: any) => ({ date: new Date(2026, 10, day, 12).toISOString(), q });
 
-  test("has up to 12 parts, and gaps", () => {
+  test("has up to 12 parts with the same number of days, and gaps", () => {
     const values = createCard([byDay(1, 1), byDay(2, 3), byDay(30, 5)], { showSparkline: true }).getSparkline();
-    expect(values).toStrictEqual([2, ...Array(10).fill(null), 5]);
+    expect(values).toStrictEqual([2, ...Array(8).fill(null), 5]);
   });
 
   test("has a part for each day of a short range", () => {
@@ -107,6 +116,33 @@ describe("Mini chart", () => {
   test("covers all dates if no range is selected", () => {
     const data = [byDay(1, 1), byDay(2, 2), byDay(3, 5), { q: 100 }, { date: "unknown", q: 100 }];
     expect(createCard(data, { showSparkline: true }, { dateRange: undefined }).getSparkline()).toStrictEqual([1, 2, 5]);
+  });
+
+  test("steady response counts give a flat line", () => {
+    const getCounts = (lastDay: number) => {
+      const data = [].concat(...Array.from({ length: 30 }, (_, i) => [byDay(i + 1, 1), byDay(i + 1, 1)]));
+      const dateRange = [new Date(2026, 10, 1), new Date(2026, 10, lastDay)];
+      return createCard(data, { showSparkline: true }, { dateRange }, "responsecount").getSparkline();
+    };
+    expect(getCounts(30)).toStrictEqual(Array(10).fill(6));
+    expect(getCounts(29)).toStrictEqual(Array(9).fill(6)); // The first two days don't make a whole part
+    expect(getCounts(12)).toStrictEqual(Array(12).fill(2));
+  });
+
+  test("a day without responses is 0, not a gap, for response counts", () => {
+    const dateRange = [new Date(2026, 10, 1), new Date(2026, 10, 3)];
+    expect(createCard([byDay(1, 1), byDay(3, 1)], { showSparkline: true }, { dateRange }, "responsecount").getSparkline()).toStrictEqual([1, 0, 1]);
+  });
+
+  test("a part with an answer that isn't a number is a gap", () => {
+    const dateRange = [new Date(2026, 10, 1), new Date(2026, 10, 3)];
+    expect(createCard([byDay(1, 1), byDay(2, "n/a"), byDay(3, 5)], { showSparkline: true }, { dateRange }).getSparkline()).toStrictEqual([1, null, 5]);
+  });
+
+  test("supports timestamps stored as text, like filters do", () => {
+    const data = [1, 2, 3].map(day => ({ date: String(new Date(2026, 10, day, 12).getTime()), q: day }));
+    expect(createCard(data, { showSparkline: true }, { dateRange: undefined }).getSparkline()).toStrictEqual([1, 2, 3]);
+    expect(createCard(data, { showSparkline: true }, { dateRange: [new Date(2026, 10, 1), new Date(2026, 10, 3)] }).getSparkline()).toStrictEqual([1, 2, 3]);
   });
 
   test("is empty if there is nothing to draw", () => {
@@ -158,6 +194,14 @@ describe("Metric", () => {
     const load = (values: Array<string>) => createCard(() => Promise.resolve({ data: [[55]], values }) as any, { metric: "nps" });
     expect(await getCardValue(load(["nps"]))).toBe(55);
     await expect(load(["average"]).getCalculatedValues()).rejects.toThrow("nps");
+    const card = load(["nps"]);
+    card.setState({ aggregation: "median" });
+    expect(await getCardValue(card)).toBe(55);
+  });
+
+  test("ignores unknown values, for example, options of a question named \"metric\"", async () => {
+    expect(await getCardValue(createCard([inNovember(5)], {}, { metric: { allowChangeType: false } }))).toBe(5);
+    expect(await getCardValue(createCard([inNovember(5)], { metric: "unknown" }))).toBe(5);
   });
 });
 
@@ -196,15 +240,16 @@ describe("Look of the card", () => {
   });
 
   test("the meaning doesn't depend on color", async () => {
-    const getName = async (data: any, lowerIsBetter: boolean) => {
-      const arrow = getChange(await render(data, { lowerIsBetter })).querySelector("[role=img]");
-      return arrow.getAttribute("aria-label");
+    const getTexts = async (data: any, lowerIsBetter: boolean) => {
+      const change = getChange(await render(data, { lowerIsBetter }));
+      return [change.querySelector("[role=img]").getAttribute("aria-label"), change.textContent, change.getAttribute("title").split(" (")[0]];
     };
     const fall = [inOctober(5), inNovember(4)];
-    expect(await getName(growth, false)).toBe("Increase, better");
-    expect(await getName(growth, true)).toBe("Increase, worse");
-    expect(await getName(fall, false)).toBe("Decrease, worse");
-    expect(await getName(fall, true)).toBe("Decrease, better");
+    expect(await getTexts(growth, false)).toStrictEqual(["Increase", "\u25B2 0.5 vs previous period", "Increase, better"]);
+    expect(await getTexts(fall, false)).toStrictEqual(["Decrease", "\u25BC 1 vs previous period", "Decrease, worse"]);
+    // The arrow direction doesn't explain the meaning
+    expect(await getTexts(growth, true)).toStrictEqual(["Increase", "\u25B2 0.5 (worse) vs previous period", "Increase, worse"]);
+    expect(await getTexts(fall, true)).toStrictEqual(["Decrease", "\u25BC 1 (better) vs previous period", "Decrease, better"]);
   });
 
   test("equal values", async () => {
@@ -240,6 +285,8 @@ describe("Look of the card", () => {
     const container = await render([inNovember(4.2)], { target: 4.5 });
     expect(container.querySelector(".sa-visualizer-card-target").textContent).toBe("Target 4.5");
     expect((container.querySelector(".sa-visualizer-card-target-value") as HTMLElement).style.width).toBe("93%");
+    const almost = await render([inNovember(4.49)], { target: 4.5 });
+    expect((almost.querySelector(".sa-visualizer-card-target-value") as HTMLElement).style.width).toBe("99%");
     const zero = await render([inNovember(4.2)], { target: 0 });
     expect(zero.querySelector(".sa-visualizer-card-target").textContent).toBe("Target 0");
     expect(zero.querySelector(".sa-visualizer-card-target-value")).toBeNull();

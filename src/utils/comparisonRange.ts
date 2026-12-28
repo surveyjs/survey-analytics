@@ -5,7 +5,7 @@ export type CompareWith = "previousPeriod" | "samePeriodLastYear";
 
 const periodMonths: { [period in DatePeriodEnum]?: number } = { lastMonth: 1, mtd: 1, lastQuarter: 3, qtd: 3, lastYear: 12, ytd: 12 };
 const weekPeriods: Array<DatePeriodEnum> = ["lastWeekMon", "lastWeekSun", "wtdMon", "wtdSun"];
-const dayLength = 24 * 60 * 60 * 1000;
+export const dayLength = 24 * 60 * 60 * 1000;
 
 function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
@@ -26,7 +26,7 @@ function moveByMonths(date: Date, months: number, toLastDay = false): number {
   return result.getTime();
 }
 
-function moveByDays(date: Date, days: number): number {
+export function moveByDays(date: Date, days: number): number {
   const result = new Date(date);
   result.setDate(result.getDate() - days);
   return result.getTime();
