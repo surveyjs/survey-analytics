@@ -115,18 +115,20 @@ describe("number visualizers", () => {
     }
   });
 
-  test("a card names its summary", async () => {
+  test("a card names its summary if showAggregationName is true", async () => {
     const getText = async (options: any) => {
       const container = document.createElement("div");
       create(options, data, CardVisualizer).render(container);
       await wait();
       return container.querySelector(".sa-visualizer__summary-name")?.textContent;
     };
-    expect(await getText({ aggregation: "median" })).toBe("Median");
-    expect(await getText({ aggregation: "percentile", percentile: 75 })).toBe("Percentile 75");
-    expect(await getText({})).toBeUndefined();
-    // The menu already shows the name
-    expect(await getText({ aggregation: "median", allowChangeAggregation: true })).toBeUndefined();
+    expect(await getText({ aggregation: "median" })).toBeUndefined();
+    expect(await getText({ aggregation: "median", showAggregationName: false })).toBeUndefined();
+    expect(await getText({ aggregation: "median", showAggregationName: true })).toBe("Median");
+    expect(await getText({ aggregation: "percentile", percentile: 75, showAggregationName: true })).toBe("Percentile 75");
+    expect(await getText({ showAggregationName: true })).toBe("Average");
+    // An option of a dashboard item
+    expect(await getText({ amount: { aggregation: "median", showAggregationName: true } })).toBe("Median");
   }, 30000); // Rendering is slow in jsdom
 
   test("server data", async () => {

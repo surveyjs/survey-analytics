@@ -11,6 +11,7 @@ import { IAggregationOptions, aggregationTypes, getAggregationItems, getAggregat
 export interface INumericVisualizerOptions extends IAggregationOptions {
   displayValueName: string;
   aggregation?: AggregationType;
+  showAggregationName?: boolean;
 }
 
 export class NumberModel extends VisualizerBase implements INumericVisualizerOptions {
@@ -98,7 +99,7 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
 
   private aggregationSelector: HTMLElement;
 
-  private get aggregationOptions(): IAggregationOptions & { aggregation?: AggregationType } {
+  protected get aggregationOptions(): Partial<INumericVisualizerOptions> {
     return { ...this.options, ...this.questionOptions };
   }
 
