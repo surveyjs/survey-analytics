@@ -113,8 +113,32 @@ export interface IDashboardOptions extends IVisualizationPanelOptions {
   showAnswerCount?: boolean;
   // Returns the number of filtered responses if data is a function that loads summaries from a server
   getResponseCount?: GetResponseCountFn;
-  // Users can select summaries, such as the median, in gauges, bullet charts, cards, and pivot charts
+  /**
+   * Allows users to change the aggregation function in the toolbar of [gauges](https://surveyjs.io/dashboard/documentation/chart-types#gauge-chart) and [bullet charts](https://surveyjs.io/dashboard/documentation/chart-types#bullet-chart) and in [pivot chart](https://surveyjs.io/dashboard/documentation/chart-types#pivot-chart) series settings.
+   *
+   * Default value: `false`
+   * @see availableAggregations
+   */
   allowChangeAggregation?: boolean;
+  /**
+   * An array of aggregation functions available for user selection. Applies when [`allowChangeAggregation`](#allowChangeAggregation) is enabled.
+   *
+   * Default value: `undefined` (all supported aggregation functions)
+   *
+   * Possible values:
+   *
+   * - `"count"` &ndash; Count
+   * - `"sum"` &ndash; Sum
+   * - `"avg"` &ndash; Average
+   * - `"median"` &ndash; Median
+   * - `"min"` &ndash; Minimum
+   * - `"max"` &ndash; Maximum
+   * - `"percentile"` &ndash; Percentile (90th percentile by default)
+   * - `"stdDev"` &ndash; Sample standard deviation
+   * - `"distinctCount"` &ndash; Distinct count
+   *
+   * To override this list for an individual dashboard item, specify `availableAggregations` in the item's [`visualizer`](https://surveyjs.io/dashboard/documentation/api-reference/idashboarditemoptions#visualizer) configuration.
+   */
   availableAggregations?: Array<AggregationType>;
 }
 
