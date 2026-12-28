@@ -109,6 +109,9 @@ export interface IDashboardOptions extends IVisualizationPanelOptions {
    */
   showDatePanel?: boolean;
   showAnswerCount?: boolean;
+  // Each chart displays how many people answered, and a note if there are fewer answers than the threshold
+  showSampleSize?: boolean;
+  smallSampleThreshold?: number;
 }
 
 /**

@@ -115,9 +115,6 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
   // Users can select summaries, such as the median, in gauges, bullet charts, cards, and pivot charts
   allowChangeAggregation?: boolean;
   availableAggregations?: Array<AggregationType>;
-  // Each chart displays how many people answered, and a note if there are fewer answers than the threshold
-  showSampleSize?: boolean;
-  smallSampleThreshold?: number;
   /**
    * Enables users to hide individual dashboard items. Adds a **Hide** button to each item.
    *
