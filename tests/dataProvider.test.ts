@@ -811,3 +811,26 @@ test("getCount: the count is unknown without a count function", async () => {
   const provider = new DataProvider((() => Promise.resolve([])) as any);
   expect(await provider.getCount()).toBe(undefined);
 });
+
+test("getDataForRange replaces the date range and keeps other filters", () => {
+  const data = [
+    { date: "2026-10-05", department: "Sales" },
+    { date: "2026-10-06", department: "HR" },
+    { date: "2026-11-05", department: "Sales" },
+    { date: "2026-11-06", department: "HR" }
+  ];
+  const october = { start: new Date(2026, 9, 1).getTime(), end: new Date(2026, 10, 1).getTime() };
+  const november = { start: new Date(2026, 10, 1).getTime(), end: new Date(2026, 11, 1).getTime() };
+  const dataProvider = new DataProvider(data);
+  dataProvider.setSystemFilter("date", november);
+  expect(dataProvider.dateRange).toBeUndefined();
+
+  dataProvider.dateFilter = { field: "date" };
+  dataProvider.setFilter("department", "Sales");
+  expect(dataProvider.dateRange).toStrictEqual(november);
+  expect(dataProvider.getDataForRange(october)).toStrictEqual([data[0]]);
+  expect(dataProvider.filteredData).toStrictEqual([data[2]]);
+
+  dataProvider.setFilter("date", "2026-11-05");
+  expect(dataProvider.dateRange).toBeUndefined();
+});

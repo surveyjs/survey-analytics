@@ -204,10 +204,12 @@ export class Dashboard extends VisualizationPanel<DashboardItem> {
       onDateRangeChanged: (dateRange: IDateRange, datePeriod: DatePeriodEnum) => {
         const options = <IDateRangeChangedOptions>{ datePeriod, dateRange };
         this.onDateRangeChanged.fire(this, options);
+        this.dataProvider.dateFilter = { field: this._options.dateFieldName, period: datePeriod };
         this.dataProvider.setSystemFilter(this._options.dateFieldName, options.dateRange);
       }
     };
     this._dateRangeModel = new DateRangeModel(config);
+    this.dataProvider.dateFilter = { field: this._options.dateFieldName, period: this._dateRangeModel.currentDatePeriod };
     this.dataProvider.setSystemFilter(this._options.dateFieldName, this._dateRangeModel.currentDateRange);
     if(this._options.showDatePanel !== false) {
       this._dateRangeWidget = new DateRangeWidget(this._dateRangeModel, config);
