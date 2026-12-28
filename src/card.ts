@@ -39,19 +39,109 @@ const dayLength = 24 * 60 * 60 * 1000;
 export class CardVisualizerWidget {
   private _renderedTarget: HTMLDivElement = undefined;
 
-  constructor(private _model: NumberModel, private _data: ICalculationResult) {
+  constructor(private _model: CardVisualizer, private _data: ICalculationResult) {
   }
 
   public render(target: HTMLDivElement): void {
     this._renderedTarget = target;
-    let value = this._data.data[0][this._data.values.indexOf(this._model.displayValueName || "value")];
+    const value = this._data.data[0][this._data.values.indexOf(this._model.valueName || "value")];
     const element = DocumentHelper.createElement("div", "sa-visualizer-card");
     const cardContainer = DocumentHelper.createElement("div", "sa-visualizer-card-content");
-    const cardValueElement = DocumentHelper.createElement("div", "sa-visualizer-card-value");
-    cardValueElement.innerText = "" + value;
-    cardContainer.appendChild(cardValueElement);
+    const textContent = value === null ? "\u2013" : this.formatValue(value);
+    cardContainer.appendChild(DocumentHelper.createElement("div", "sa-visualizer-card-value", { textContent }));
+    this.renderChange(cardContainer);
+    this.renderSparkline(cardContainer);
+    this.renderTarget(cardContainer, value);
     element.appendChild(cardContainer);
     target.appendChild(element);
+  }
+
+  private formatValue(value: number): string {
+    return value + (this._model.metric === "share" ? "%" : "");
+  }
+
+  private renderChange(container: HTMLElement): void {
+    const change = this._model.getChange();
+    if(!change) return;
+    const { value, isGood, range } = change;
+    const element = DocumentHelper.createElement("div", "sa-visualizer-card-change");
+    const valueElement = DocumentHelper.createElement("span", "sa-visualizer-card-change-value");
+    let meaning = localization.getString("cardNoChange");
+    if(value === 0) {
+      valueElement.textContent = meaning;
+    } else {
+      element.classList.add("sa-visualizer-card-change--" + (isGood ? "good" : "bad"));
+      meaning = localization.getString("card" + (value > 0 ? "Increase" : "Decrease") + (isGood ? "Good" : "Bad"));
+      const arrow = DocumentHelper.createElement("span", "", { textContent: value > 0 ? "\u25B2" : "\u25BC" });
+      arrow.setAttribute("role", "img");
+      arrow.setAttribute("aria-label", meaning);
+      const size = String(Math.abs(value));
+      valueElement.appendChild(arrow);
+      valueElement.append(" " + (this._model.metric === "share" ? localization.getString("cardPoints").replace("{0}", size) : size));
+    }
+    const isLastYear = this._model.cardOptions.compareWith === "samePeriodLastYear";
+    const label = localization.getString(isLastYear ? "cardSamePeriodLastYear" : "cardPreviousPeriod");
+    element.appendChild(valueElement);
+    element.append(" ");
+    element.appendChild(DocumentHelper.createElement("span", "", { textContent: label }));
+    const dates = [range.start, range.end].map(date => new Date(date).toLocaleDateString()).join(" \u2013 ");
+    DocumentHelper.setTooltip(element, meaning + " (" + dates + ")");
+    container.appendChild(element);
+  }
+
+  private renderSparkline(container: HTMLElement): void {
+    const values = this._model.getSparkline();
+    if(values.length === 0) return;
+    const width = 200;
+    const height = 32;
+    const padding = 3; // Leaves space for the line width and dots
+    const numbers = values.filter(value => value !== null);
+    const min = Math.min(...numbers);
+    const max = Math.max(...numbers);
+    const getX = (index: number) => padding + index / (values.length - 1) * (width - 2 * padding);
+    const getY = (value: number) => max === min ? height / 2 : padding + (max - value) / (max - min) * (height - 2 * padding);
+
+    // Lines between gaps
+    const lines: Array<Array<[number, number]>> = [[]];
+    values.forEach((value, index) => {
+      if(value === null) {
+        lines.push([]);
+      } else {
+        lines[lines.length - 1].push([getX(index), getY(value)]);
+      }
+    });
+
+    const createSvgElement = (tagName: string, attributes: { [name: string]: any }) => {
+      const element = document.createElementNS("http://www.w3.org/2000/svg", tagName);
+      Object.keys(attributes).forEach(name => element.setAttribute(name, String(attributes[name])));
+      return element;
+    };
+    const svg = createSvgElement("svg", { class: "sa-visualizer-card-sparkline", viewBox: `0 0 ${width} ${height}`, "aria-hidden": true });
+    lines.forEach(points => {
+      if(points.length === 1) {
+        svg.appendChild(createSvgElement("circle", { cx: points[0][0], cy: points[0][1], r: 2 }));
+      } else if(points.length > 1) {
+        svg.appendChild(createSvgElement("polyline", { points: points.map(point => point.join(",")).join(" ") }));
+      }
+    });
+    container.appendChild(svg);
+  }
+
+  private renderTarget(container: HTMLElement, value: number | null): void {
+    const { target } = this._model.cardOptions;
+    if(typeof target !== "number") return;
+    const element = DocumentHelper.createElement("div", "sa-visualizer-card-target");
+    const textContent = localization.getString("cardTarget").replace("{0}", this.formatValue(target));
+    element.appendChild(DocumentHelper.createElement("span", "", { textContent }));
+    const progress = this._model.getTargetProgress(value);
+    if(progress !== undefined) {
+      const bar = DocumentHelper.createElement("div", "sa-visualizer-card-target-bar");
+      const barValue = DocumentHelper.createElement("div", "sa-visualizer-card-target-value");
+      barValue.style.width = Math.round(progress * 100) + "%";
+      bar.appendChild(barValue);
+      element.appendChild(bar);
+    }
+    container.appendChild(element);
   }
 
   public dispose(): void {

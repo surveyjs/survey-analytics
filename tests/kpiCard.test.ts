@@ -1,5 +1,6 @@
-import { CardVisualizer, ResponseCountVisualizer } from "../src/card";
+import { CardVisualizer, CardVisualizerWidget, ResponseCountVisualizer } from "../src/card";
 import { Dashboard } from "../src/dashboard";
+import { PostponeHelper } from "../src/visualizerBase";
 export * from "../src/card";
 export * from "../src/number";
 export * from "../src/selectBase";
@@ -158,4 +159,109 @@ describe("Metric", () => {
     expect(await getCardValue(load(["nps"]))).toBe(55);
     await expect(load(["average"]).getCalculatedValues()).rejects.toThrow("nps");
   });
+});
+
+describe("Look of the card", () => {
+  async function render(...params: Parameters<typeof createDashboard>): Promise<HTMLElement> {
+    const card = createCard(...params);
+    const container = document.createElement("div");
+    new CardVisualizerWidget(card, await card.getCalculatedValues()).render(container);
+    return container;
+  }
+  const getChange = (container: HTMLElement) => container.querySelector(".sa-visualizer-card-change");
+  const growth = [inOctober(4), inNovember(4.5)];
+
+  test("a card without new options keeps its HTML", async () => {
+    const container = await render(growth, { compareWith: undefined });
+    expect(container.innerHTML).toBe('<div class="sa-visualizer-card"><div class="sa-visualizer-card-content"><div class="sa-visualizer-card-value">4.5</div></div></div>');
+  });
+
+  test("the change", async () => {
+    const change = getChange(await render(growth));
+    expect(change.textContent).toBe("\u25B2 0.5 vs previous period");
+    expect(change.classList.contains("sa-visualizer-card-change--good")).toBe(true);
+    const fall = getChange(await render([inOctober(4.5), inNovember(4)], { compareWith: "samePeriodLastYear" }));
+    expect(fall).toBeNull();
+    expect(getChange(await render([inOctober(4.5), inNovember(4)])).textContent).toBe("\u25BC 0.5 vs previous period");
+    const lastYear = [{ date: "2025-11-15T12:00:00", q: 5 }, inNovember(4)];
+    expect(getChange(await render(lastYear, { compareWith: "samePeriodLastYear" })).textContent).toBe("\u25BC 1 vs same period last year");
+  });
+
+  test("a share", async () => {
+    const answers = (yes: number, create: any) => Array.from({ length: 100 }, (_, i) => create(i < yes ? "yes" : "no"));
+    const container = await render([...answers(47, inOctober), ...answers(50, inNovember)], { metric: "share", metricValues: ["yes"], target: 80 });
+    expect(container.querySelector(".sa-visualizer-card-value").textContent).toBe("50%");
+    expect(getChange(container).textContent).toBe("\u25B2 3 pts vs previous period");
+    expect(container.querySelector(".sa-visualizer-card-target").textContent).toBe("Target 80%");
+  });
+
+  test("the meaning doesn't depend on color", async () => {
+    const getName = async (data: any, lowerIsBetter: boolean) => {
+      const arrow = getChange(await render(data, { lowerIsBetter })).querySelector("[role=img]");
+      return arrow.getAttribute("aria-label");
+    };
+    const fall = [inOctober(5), inNovember(4)];
+    expect(await getName(growth, false)).toBe("Increase, better");
+    expect(await getName(growth, true)).toBe("Increase, worse");
+    expect(await getName(fall, false)).toBe("Decrease, worse");
+    expect(await getName(fall, true)).toBe("Decrease, better");
+  });
+
+  test("equal values", async () => {
+    const change = getChange(await render([inOctober(4), inNovember(4)]));
+    expect(change.textContent).toBe("No change vs previous period");
+    expect(change.className).toBe("sa-visualizer-card-change");
+    expect(change.querySelector("[role=img]")).toBeNull();
+  });
+
+  test("a metric without answers", async () => {
+    const container = await render([inOctober(5)], { metric: "nps" });
+    expect(container.querySelector(".sa-visualizer-card-value").textContent).toBe("\u2013");
+  });
+
+  test("the mini chart has gaps", async () => {
+    const byDay = [1, 2, undefined, 3, 4, undefined, 5].map((q, i) => ({ date: new Date(2026, 10, i + 1, 12).toISOString(), q }));
+    const dateRange = [new Date(2026, 10, 1), new Date(2026, 10, 7)];
+    const svg = (await render(byDay, { showSparkline: true }, { dateRange })).querySelector(".sa-visualizer-card-sparkline");
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(svg.querySelectorAll("polyline").length).toBe(2);
+    expect(svg.querySelectorAll("circle").length).toBe(1);
+  });
+
+  test("equal values give a horizontal mini chart", async () => {
+    const data = [1, 2].map(day => ({ date: new Date(2026, 10, day, 12).toISOString(), q: 5 }));
+    const svg = (await render(data, { showSparkline: true }, { dateRange: [new Date(2026, 10, 1), new Date(2026, 10, 2)] })).querySelector(".sa-visualizer-card-sparkline");
+    const [first, second] = svg.querySelector("polyline").getAttribute("points").split(" ").map(point => Number(point.split(",")[1]));
+    expect(first).toBe(second);
+    expect(first).toBeGreaterThan(0);
+  });
+
+  test("the target", async () => {
+    const container = await render([inNovember(4.2)], { target: 4.5 });
+    expect(container.querySelector(".sa-visualizer-card-target").textContent).toBe("Target 4.5");
+    expect((container.querySelector(".sa-visualizer-card-target-value") as HTMLElement).style.width).toBe("93%");
+    const zero = await render([inNovember(4.2)], { target: 0 });
+    expect(zero.querySelector(".sa-visualizer-card-target").textContent).toBe("Target 0");
+    expect(zero.querySelector(".sa-visualizer-card-target-value")).toBeNull();
+  });
+
+  test("the card follows the date range", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() { } unobserve() { } disconnect() { } });
+    const postponeFunction = PostponeHelper.postponeFunction;
+    PostponeHelper.postponeFunction = fn => fn();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const dashboard = createDashboard([{ date: "2026-09-15T12:00:00", q: 1 }, inOctober(4), inNovember(4.5)]);
+    try {
+      dashboard.render(container);
+      await vi.waitFor(() => expect(getChange(container)?.textContent).toContain("\u25B2 0.5"), 10000);
+      (dashboard as any)._dateRangeModel.setFilter(new Date(2026, 9, 1).getTime(), new Date(2026, 9, 31, 23, 59, 59, 999).getTime(), true);
+      await vi.waitFor(() => expect(getChange(container)?.textContent).toContain("\u25B2 3"), 10000);
+    } finally {
+      dashboard.destroy();
+      container.remove();
+      PostponeHelper.postponeFunction = postponeFunction;
+      vi.unstubAllGlobals();
+    }
+  }, 30000); // Rendering is slow in jsdom
 });

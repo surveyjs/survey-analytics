@@ -26,3 +26,60 @@
 
   @include sjs2--typography--large-strong;
 }
+
+.sa-visualizer-card-change,
+.sa-visualizer-card-target {
+  @include sjs2--typography--default;
+  color: var(--sjs2-color-fg-basic-secondary);
+}
+
+.sa-visualizer-card-change-value {
+  @include sjs2--typography--default-strong;
+  color: var(--sjs2-color-fg-basic-primary, #1c1b20);
+}
+
+.sa-visualizer-card-change--good .sa-visualizer-card-change-value {
+  color: var(--sjs2-color-fg-positive-primary, #19b394);
+}
+
+.sa-visualizer-card-change--bad .sa-visualizer-card-change-value {
+  color: var(--sjs2-color-fg-alert-primary, #e60a3e);
+}
+
+.sa-visualizer-card-sparkline {
+  width: 100%;
+  max-width: 200px;
+  color: var(--sjs2-color-fg-brand-primary, #19b394);
+
+  polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  circle {
+    fill: currentColor;
+  }
+}
+
+.sa-visualizer-card-target {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--sjs2-spacing-x100, 8px);
+}
+
+.sa-visualizer-card-target-bar {
+  flex: 1;
+  height: var(--sjs2-base-unit-size, 8px);
+  border-radius: var(--sjs2-base-unit-size, 8px);
+  background: var(--sjs2-color-bg-brand-tertiary-dim, rgba(25, 179, 148, 0.1));
+  overflow: hidden;
+}
+
+.sa-visualizer-card-target-value {
+  height: 100%;
+  background: var(--sjs2-color-bg-brand-primary, #19b394);
+}
