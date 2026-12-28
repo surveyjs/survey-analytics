@@ -1,10 +1,13 @@
+import { IAction } from "survey-core";
 import { Table } from "../table";
 
 export interface ITableExtension {
   location: string;
   name: string;
   visibleIndex: number;
-  render: (table: Table, opt: any) => HTMLElement;
+  render?: (table: Table, opt: any) => HTMLElement;
+  // Used by DataGrid instead of render, Tabulator ignores it
+  getAction?: (table: Table, opt: any) => IAction;
   destroy?: () => void;
 }
 
@@ -65,8 +68,10 @@ export class TableExtensions {
       return;
     }
     if(!!location) {
-      const extension = TableExtensions.findExtension(location, actionName);
-      TableExtensions.removeExtension(extension);
+      // in ES modules Tabulator and DataGrid share the registry, so a name can have an extension for each of them
+      const named = TableExtensions.getExtensions(location).filter(({ name }) => name === actionName);
+      TableExtensions.removeExtension(named.filter(({ getAction }) => !!getAction)[0]);
+      TableExtensions.removeExtension(named.filter(({ getAction }) => !getAction)[0]);
     } else {
       Object.keys(this.extensions).forEach((location:string) => TableExtensions.unregisterExtension(location, actionName));
     }

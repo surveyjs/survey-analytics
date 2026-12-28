@@ -1,7 +1,9 @@
 import { GetDataFn, Table, TableRow } from "./table";
 import { ITableOptions } from "./table-interfaces";
-import { SurveyModel, Event, Question, ItemValue, ITheme, mergeObjects, surveyLocalization } from "survey-core";
+import { SurveyModel, Event, Question, ITheme, mergeObjects, surveyLocalization } from "survey-core";
 import { ColumnDataType, IColumn, IColumnData, QuestionLocation } from "./config";
+import { escapeCellFormula } from "./datagrid-csv";
+import { formatNestedRows, getNestedCellDisplayValue, getNestedCellText, getNestedColumns, INestedColumn } from "./nested-text";
 import { DocumentHelper } from "../utils/documentHelper";
 import { placeEmbeddedLicenseBannerLast, stripHtml } from "../utils";
 import { localization } from "../localizationManager";
@@ -92,15 +94,6 @@ const isRtlLocale = (locale: string): boolean => {
   const directions = surveyLocalization.localeDirections;
   if(directions[normalized] === "rtl" || directions[language] === "rtl") return true;
   return rtlLanguages.indexOf(language) !== -1;
-};
-
-const escapeCellFormula = (field: string) => {
-  const formulaPrefix = ["=", "+", "-", "@", String.fromCharCode(0x09), String.fromCharCode(0x0d)];
-  if(formulaPrefix.some(prefix => field.startsWith(prefix))) {
-    return "'" + field;
-  } else {
-    return field;
-  }
 };
 
 const decodeHtmlEntities = (text: string): string => {
@@ -452,7 +445,7 @@ export class Tabulator extends Table {
 
   private columnMovedCallback = (column: any, columns: any[]) => {
     var from = this._columns.indexOf(this.getColumnByName(column.getField()));
-    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0);
+    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0 && !!e.render);
     var to = columns.indexOf(column) - rowExtensions.length;
     this.moveColumn(from, to);
     this.disableColumnReorder();
@@ -479,54 +472,15 @@ export class Tabulator extends Table {
   };
 
   private getNestedCellDisplayValue(question: Question, field: string, value: any): any {
-    if(value === undefined || value === null) return value;
-    let choices: any[];
-    const questionType = question.getType();
-    if(questionType === "paneldynamic") {
-      const panelQuestion = question as any;
-      const templateQuestion = panelQuestion.template.questions.find((q: any) => q.name === field);
-      if(templateQuestion) {
-        choices = templateQuestion.choices;
-      }
-    } else if(questionType === "matrixdynamic" || questionType === "matrixdropdown") {
-      const matrixQuestion = question as any;
-      const column = matrixQuestion.columns.find((col: any) => col.name === field);
-      if(column) {
-        choices = column.choices;
-      }
-    }
-    if(choices && choices.length > 0) {
-      if(Array.isArray(value)) {
-        return value.map((v: any) => {
-          const item = ItemValue.getItemByValue(choices, v);
-          return item ? item.locText.textOrHtml : v;
-        });
-      }
-      const item = ItemValue.getItemByValue(choices, value);
-      if(item) {
-        return item.locText.textOrHtml;
-      }
-    }
-    return value;
+    return getNestedCellDisplayValue(question, field, value);
   }
 
-  // Text of a nested table cell as it is rendered: choice texts instead of values, objects as JSON
   private getNestedCellText(question: Question, field: string, rawValue: any): string {
-    const value = question ? this.getNestedCellDisplayValue(question, field, rawValue) : rawValue;
-    return value !== undefined && value !== null ? (typeof value === "object" ? JSON.stringify(value) : String(value)) : "";
+    return getNestedCellText(question, field, rawValue);
   }
 
-  private getNestedTableColumns(question: Question): Array<{ title: string, field: string }> {
-    let items: any[] = [];
-    if(question.getType() === "matrixdynamic") {
-      items = (question as any).columns;
-    } else if(question.getType() === "paneldynamic") {
-      items = (question as any).template.questions;
-    }
-    return items.map((item: any) => ({
-      title: this.processTitle(item.title || item.name),
-      field: item.name,
-    }));
+  private getNestedTableColumns(question: Question): Array<INestedColumn> {
+    return getNestedColumns(question).map(col => ({ title: this.processTitle(col.title), field: col.field }));
   }
 
   private isNestedTableColumn(columnName: string): boolean {
@@ -681,23 +635,8 @@ export class Tabulator extends Table {
   }
 
   private formatNestedDataForExport(nestedData: any[], column: IColumn): string {
-    if(!Array.isArray(nestedData) || nestedData.length === 0) {
-      return "";
-    }
-
     const question = this._survey.getQuestionByName(column.name);
-    if(!question) {
-      return "";
-    }
-
-    const nestedColumns = this.getNestedTableColumns(question);
-
-    const header = nestedColumns.map(col => col.title).join(" | ");
-    const rows = nestedData.map(rowData => {
-      return nestedColumns.map(col => this.getNestedCellText(question, col.field, rowData[col.field])).join(" | ");
-    });
-
-    return `[${header}]\n${rows.join("\n")}`;
+    return question ? formatNestedRows(this.getNestedTableColumns(question), question, nestedData) : "";
   }
 
   private accessorDownload = (cellData: any, rowData: any, reason: string, _: any, columnComponent: any, rowComponent: any) => {
@@ -817,7 +756,7 @@ export class Tabulator extends Table {
 
       return columnDef;
     });
-    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0);
+    const rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0 && !!e.render);
     // const detailsExtension = TableExtensions.getExtensions("details").filter(e => e.visibleIndex >= 0);
     // const hasRowColumns = this.columns.some(c => c.location === QuestionLocation.Row);
     // if(rowExtensions.length > 1 || detailsExtension.length > 0
@@ -1055,7 +994,7 @@ export class TabulatorRow extends TableRow {
   }
 
   public render() {
-    let rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0);
+    let rowExtensions = TableExtensions.getExtensions("row").filter(e => e.visibleIndex >= 0 && !!e.render);
     rowExtensions = this.extensions.sortExtensions(rowExtensions);
     rowExtensions.forEach((rowExt, index) => {
       const cellAction = this.innerRow.getCells()[index].getElement();

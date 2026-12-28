@@ -15,6 +15,12 @@ export var arabicStrings = {
   showColumn: "اظهار",
   // [Auto-translated] "Columns"
   columns: "الأعمدة",
+  // [Auto-translated] "In the table"
+  columnInTable: "في الجدول",
+  // [Auto-translated] "In details"
+  columnInDetails: "في التفاصيل",
+  // [Auto-translated] "Hidden"
+  columnHidden: "مخفي",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "لا توجد أعمدة للعرض.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var arabicStrings = {
   xlsxDownloadHint: "تصدير كإكسل",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "التصدير ك CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "فشل التصدير.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "فشل تحميل البيانات.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "تنزيل بصيغة png",
   // [Auto-translated] "response(s)"

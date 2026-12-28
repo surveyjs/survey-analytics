@@ -15,10 +15,11 @@ export class Details {
       "table",
       "sa-table__detail-table"
     );
-    this.table.onColumnsLocationChanged.add(() => {
-      this.close();
-    });
+    this.table.onColumnsLocationChanged.add(this.onColumnsLocationChangedCallback);
   }
+  private onColumnsLocationChangedCallback = () => {
+    this.close();
+  };
   private detailsTable: HTMLElement;
   protected location = "details";
 
@@ -76,6 +77,10 @@ export class Details {
 
     return button;
   };
+
+  public destroy(): void {
+    this.table.onColumnsLocationChanged.remove(this.onColumnsLocationChangedCallback);
+  }
 
   public close() {
     if(!!this.detailsTable.parentNode) {

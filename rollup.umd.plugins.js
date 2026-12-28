@@ -146,6 +146,10 @@ function emitNonSourceFiles(options) {
   }
 
   packageData.peerDependencies["survey-core"] = packageData.version;
+  // only the datagrid bundle needs it
+  delete packageData.devDependencies["survey-js-ui"];
+  packageData.peerDependencies["survey-js-ui"] = packageData.version;
+  packageData.peerDependenciesMeta["survey-js-ui"] = { optional: true };
   packageData.exports = {
     ".": {
       types: "./survey.analytics.d.ts",
@@ -182,6 +186,11 @@ function emitNonSourceFiles(options) {
       types: "./survey.analytics.tabulator.d.ts",
       import: "./fesm/survey.analytics.tabulator.mjs",
       require: "./survey.analytics.tabulator.js"
+    },
+    "./survey.analytics.datagrid": {
+      types: "./survey.analytics.datagrid.d.ts",
+      import: "./fesm/survey.analytics.datagrid.mjs",
+      require: "./survey.analytics.datagrid.js"
     }
   };
 

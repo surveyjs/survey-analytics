@@ -5,14 +5,15 @@ const { createIconsPlugin, createRemoveScssImportsPlugin, createCssPlugin, creat
 const src = (...p) => path.resolve(__dirname, "src", ...p);
 const entry = (file) => path.resolve(__dirname, "src", "entries", file);
 
-const external = ["survey-core", "plotly.js-dist-min", "tabulator-tables", "apexcharts", "chart.js", "mongodb"];
+const external = ["survey-core", "plotly.js-dist-min", "tabulator-tables", "apexcharts", "chart.js", "mongodb", "survey-js-ui"];
 const globals = {
   "survey-core": "Survey",
   "plotly.js-dist-min": "Plotly",
   "tabulator-tables": "Tabulator",
   apexcharts: "ApexCharts",
   "chart.js": "Chart",
-  mongodb: "MongoDB"
+  mongodb: "MongoDB",
+  "survey-js-ui": "SurveyUI"
 };
 
 const sharedScss = [
@@ -36,6 +37,7 @@ const entries = [
   { key: "survey.analytics.core",       globalName: "SurveyAnalyticsCore",       inputFile: entry("summary.core.ts"),  cssFiles: sharedScss,                                                                  external, globals },
   { key: "survey.analytics.mongo",      globalName: "SurveyAnalyticsMongo",      inputFile: entry("mongo.ts"),         cssFiles: [],                                                                          external, globals },
   { key: "survey.analytics.tabulator",  globalName: "SurveyAnalyticsTabulator",  inputFile: { umd: entry("tabulator-umd.ts"), es: entry("tabulator-es.ts") },  cssFiles: [src("tables", "table.scss"), src("tables", "tabulator.scss")],  emitFontlessAlias: true,  external, globals },
+  { key: "survey.analytics.datagrid",   globalName: "SurveyAnalyticsDataGrid",   inputFile: entry("datagrid.ts"),      cssFiles: [src("tables", "datagrid.scss")],                  emitFontlessAlias: true,  external, globals },
   { key: "survey.analytics.apexcharts", globalName: "SurveyAnalyticsApexcharts", inputFile: entry("apexcharts.ts"),    cssFiles: [...sharedScss, src("apexcharts", "styles.scss")], emitFontlessAlias: true,  external, globals },
   { key: "survey.analytics.chartjs",    globalName: "SurveyAnalyticsChartjs",    inputFile: entry("chartjs.ts"),       cssFiles: [...sharedScss, src("chartjs", "styles.scss")],    emitFontlessAlias: true,  external, globals },
   { key: "survey.analytics.plotly",     globalName: "SurveyAnalyticsPlotly",     inputFile: entry("plotly.ts"),        cssFiles: sharedScss,                                        emitFontlessAlias: true,  external, globals },

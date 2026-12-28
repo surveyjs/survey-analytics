@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>DataGrid Example</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="stylesheet" type="text/css" href="../node_modules/survey-core/survey-core.css" />
+  <!-- Neither survey-core nor survey-analytics embeds an @font-face rule; the page supplies Open Sans itself. -->
+  <link rel="stylesheet" type="text/css" href="../fonts.css" />
+  <link rel="stylesheet" type="text/css" href="../build/survey.analytics.datagrid.css" />
+  <script src="../node_modules/survey-core/survey.core.js"></script>
+  <script src="../node_modules/survey-core/survey.i18n.js"></script>
+  <script src="../node_modules/survey-js-ui/survey-js-ui.js"></script>
+  <script src="../build/survey.analytics.datagrid.js"></script>
+  <script src="../node_modules/survey-core/themes/index.js"></script>
+</head>
+
+<body>
+  <label for="theme-selector">Theme</label>
+  <select id="theme-selector"></select>
+  <br><br>
+  <div id="dataGridContainer"></div>
+  <script src="./data_multi_lang.js"></script>
+  <script src="./theme-selector.js"></script>
+  <script src="./datagrid.js"></script>
+</body>
+
+</html>
