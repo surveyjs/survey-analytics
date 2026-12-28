@@ -15,6 +15,12 @@ export var swedishStrings = {
   showColumn: "Visa kolumn",
   // [Auto-translated] "Columns"
   columns: "Kolumner",
+  // [Auto-translated] "In the table"
+  columnInTable: "I tabellen",
+  // [Auto-translated] "In details"
+  columnInDetails: "I detaljer",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Dold",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Inga kolumner att visa.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var swedishStrings = {
   xlsxDownloadHint: "Exportera som Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Exportera som CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "Exporten misslyckades.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Det gick inte att läsa in data.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Ladda ner diagram som PNG-fil",
   // [Auto-translated] "response(s)"

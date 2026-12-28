@@ -15,6 +15,12 @@ export var frenchStrings = {
   showColumn: "Afficher la colonne",
   // [Auto-translated] "Columns"
   columns: "Colonnes",
+  // [Auto-translated] "In the table"
+  columnInTable: "Dans le tableau",
+  // [Auto-translated] "In details"
+  columnInDetails: "Dans les détails",
+  // [Auto-translated] "Hidden"
+  columnHidden: "Masquée",
   // [Auto-translated] "No columns to display."
   noVisibleColumns: "Pas de colonnes à afficher.",
   // "Make column private"
@@ -131,6 +137,10 @@ export var frenchStrings = {
   xlsxDownloadHint: "Exporter sous Excel",
   // [Auto-translated] "Export as CSV"
   csvDownloadHint: "Exportation en CSV",
+  // [Auto-translated] "The export failed."
+  exportError: "L'exportation a échoué.",
+  // [Auto-translated] "Failed to load the data."
+  loadError: "Échec du chargement des données.",
   // "Download plot as a PNG file"
   saveDiagramAsPNG: "Sauvegarder en PNG",
   // [Auto-translated] "response(s)"
