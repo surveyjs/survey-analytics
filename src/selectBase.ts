@@ -256,7 +256,8 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     if(this.getSeriesValues().length > 0 && this.chartTypes.indexOf("stackedbar") === -1) {
       this.chartTypes.push(this.type == "histogram" ? "stackedhistogram" : "stackedbar");
     }
-    if(this.questionOptions?.chartType === "divergingbar" && supportsDivergingBar(this.type) && this.chartTypes.indexOf("divergingbar") === -1) {
+    const { chartType, availableTypes } = this.questionOptions || {} as any;
+    if([chartType].concat(availableTypes).indexOf("divergingbar") !== -1 && supportsDivergingBar(this.type) && this.chartTypes.indexOf("divergingbar") === -1) {
       this.chartTypes.push("divergingbar");
     }
 

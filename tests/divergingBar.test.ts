@@ -160,6 +160,15 @@ describe("Chart", () => {
       expect(getVisualizer().chartType).toBe("divergingbar");
     });
 
+    test("can be allowed at run time", () => {
+      ["m", "r"].forEach(name => {
+        const item = create({ name }).items[0];
+        item.availableTypes = ["bar", "divergingbar"];
+        item.type = "divergingbar";
+        expect(getVisualizer().chartType).toBe("divergingbar");
+      });
+    });
+
     test("doesn't throw without a question", () => {
       expect(() => new Dashboard({ data, items: [{ name: "r", type: "divergingbar" }] })).not.toThrow();
     });
@@ -248,5 +257,18 @@ describe("Chart", () => {
     expect(getParts().map(part => part.title)).toStrictEqual([
       "Easy to use, Disagree: 13% (1)", "Easy to use, Agree: 88% (7)", "Fast support, Disagree: 75% (6)", "Fast support, Agree: 25% (2)"
     ]);
+  });
+
+  test("the built-in None choice can be not applicable", async () => {
+    const question = { type: "radiogroup", name: "q", choices: ["no", "yes"], showNoneItem: true };
+    const answers = ["yes", "yes", "no", "none", "none"].map(q => ({ q }));
+    await render({ name: "q", type: "divergingbar", visualizer: { notApplicableValues: ["none"] } }, { data: answers }, [question]);
+    expect(getTexts("tbody .sa-diverging-bar__number")).toStrictEqual(["67%", "+34", "2"]);
+    expect(getTexts(".sa-diverging-bar__legend li")).toStrictEqual(["no", "yes"]);
+  });
+
+  test("a statement without answers has no numbers", async () => {
+    await render({ name: "m", type: "divergingbar" }, { data: [{ m: { easy: "a" } }] });
+    expect(getTexts("tbody .sa-diverging-bar__number")).toStrictEqual(["100%", "+100", "\u2013", "\u2013"]);
   });
 });

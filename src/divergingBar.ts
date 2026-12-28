@@ -135,7 +135,9 @@ export class DivergingBarAdapter implements IChartAdapter {
 
   private render(node: HTMLElement, data: Array<Array<number>>): void {
     const options: IDivergingBarOptions = this.model.divergingBarOptions;
-    const choices = this.model.valuesSource(); // In the survey order, unlike getValues()
+    const { hasNone, noneItem } = this.model.question as any;
+    // In the survey order, unlike getValues(). The None choice isn't a part of a scale.
+    const choices = this.model.valuesSource().concat(hasNone && includesValue(options.notApplicableValues, noneItem.value) ? noneItem : []);
     const values = this.model.getValues();
     const positions = choices.map(({ value }) => values.indexOf(value));
     const choiceValues = choices.map(({ value }) => value);
@@ -210,8 +212,8 @@ export class DivergingBarAdapter implements IChartAdapter {
       appendRow("tbody", [
         hasStatements && statementCell,
         chartCell,
-        createCell("td", numberClass, row.positive + "%"),
-        showNetScore && createCell("td", numberClass, (row.net > 0 ? "+" : "") + row.net),
+        createCell("td", numberClass, row.total > 0 ? row.positive + "%" : "\u2013"),
+        showNetScore && createCell("td", numberClass, row.total > 0 ? (row.net > 0 ? "+" : "") + row.net : "\u2013"),
         showNotApplicable && createCell("td", numberClass, String(row.notApplicable))
       ].filter(cell => !!cell));
     });
