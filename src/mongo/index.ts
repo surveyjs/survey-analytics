@@ -120,7 +120,8 @@ export class MongoDbAdapter {
     if(aggregation !== undefined) checkAggregation(aggregation);
     const result = await this.retrieveQuestionSummary(collectionName, surveyId, questionId, questionType, visualizerType, filter, options);
     const isNumberSummary = (transformers[visualizerType] || transformers[questionType]) === transformers.number;
-    if(isNumberSummary && aggregation !== undefined && result.values.indexOf(aggregation) === -1) {
+    // The result always contains the average under the "average" name
+    if(isNumberSummary && aggregation !== undefined && aggregation !== "avg" && result.values.indexOf(aggregation) === -1) {
       const [summary] = await this.calculateSummary(collectionName, matchStage, { field: checkField(questionId), aggregation, percentile });
       result.values.push(aggregation);
       result.data[0].push(roundSummary(summary?.value));

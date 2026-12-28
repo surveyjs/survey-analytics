@@ -3,6 +3,8 @@ import { VisualizerBase } from "./visualizerBase";
 import { IVisualizationPanelOptions, VisualizationPanel } from "./visualizationPanel";
 import { DashboardItem, IDashboardItemOptions } from "./dashboard-item";
 import { VisualizerFactory } from "./visualizerFactory";
+import { GetResponseCountFn } from "./dataProvider";
+import { AggregationType } from "./query/query";
 import { IVisualizerPanelElement } from "./config";
 import { DatePeriodEnum, DateRangeWidget, IDateRangeWidgetOptions } from "./utils/dateRangeWidget";
 import { IDateRange } from "./utils/calculationDateRanges";
@@ -109,6 +111,11 @@ export interface IDashboardOptions extends IVisualizationPanelOptions {
    */
   showDatePanel?: boolean;
   showAnswerCount?: boolean;
+  // Returns the number of filtered responses if data is a function that loads summaries from a server
+  getResponseCount?: GetResponseCountFn;
+  // Users can select summaries, such as the median, in gauges, bullet charts, cards, and pivot charts
+  allowChangeAggregation?: boolean;
+  availableAggregations?: Array<AggregationType>;
   // Each chart displays how many people answered, and a note if there are fewer answers than the threshold
   showSampleSize?: boolean;
   smallSampleThreshold?: number;

@@ -21,12 +21,12 @@ const dashboard = new window[dashboardLibrary].Dashboard({
   questions: survey.getAllQuestions(),
   data,
   items: [
-    { name: "average", type: "card", dataField: "waiting", title: "Average waiting time", visualizer: { aggregation: "average", allowChangeType: false } },
+    { name: "average", type: "card", dataField: "waiting", title: "Average waiting time", visualizer: { aggregation: "avg", allowChangeType: false } },
     { name: "median", type: "card", dataField: "waiting", title: "Median waiting time", visualizer: { aggregation: "median", allowChangeType: false } },
     { name: "companies", type: "card", dataField: "company", title: "Companies", visualizer: { aggregation: "distinctCount" } },
     {
       name: "gauge", type: "gauge", dataField: "waiting", title: "Waiting time (users can change the summary)",
-      visualizer: { aggregation: "percentile", percentile: 95, allowChangeAggregation: true, availableAggregations: ["average", "median", "percentile", "max"] }
+      visualizer: { aggregation: "percentile", percentile: 95, allowChangeAggregation: true, availableAggregations: ["avg", "median", "percentile", "max"] }
     },
     { name: "bullet", type: "bullet", dataField: "waiting", title: "Waiting time", visualizer: { aggregation: "stdDev" } },
     {
@@ -34,7 +34,7 @@ const dashboard = new window[dashboardLibrary].Dashboard({
       visualizer: {
         questions: survey.getAllQuestions(),
         categoryField: "channel",
-        series: [{ seriesField: "waiting", aggregation: "average" }, { seriesField: "waiting", aggregation: "median" }],
+        series: [{ seriesField: "waiting", aggregation: "avg" }, { seriesField: "waiting", aggregation: "median" }],
         allowChangeAggregation: true
       }
     },

@@ -479,6 +479,7 @@ export class ApexChartsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -539,6 +540,8 @@ export class ApexChartsSetup {
         formatter: function(val: number) { return formatLargeNumber(Number(val)); }
       },
     };
+
+    if(valuesTitle) xaxis.title.text = valuesTitle;
 
     const yaxis: any = {
       ...ApexChartsSetup.defaultAxisConfig(model.theme),
@@ -607,6 +610,7 @@ export class ApexChartsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -652,6 +656,7 @@ export class ApexChartsSetup {
 
     const yaxis: any = model.getYAxisInfo().map(info => {
       const setting: any = Object.assign(ApexChartsSetup.defaultAxisConfig(model.theme), info);
+      if(valuesTitle && !setting.title.text) setting.title = { text: valuesTitle };
       setting.title.style = {
         ...ApexChartsSetup.defaultAxisTitleFont(model.theme),
       };
@@ -724,6 +729,7 @@ export class ApexChartsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -768,6 +774,7 @@ export class ApexChartsSetup {
 
     const yaxis: any = model.getYAxisInfo().map(info => {
       const setting: any = Object.assign(ApexChartsSetup.defaultAxisConfig(model.theme), info);
+      if(valuesTitle && !setting.title.text) setting.title = { text: valuesTitle };
       setting.title.style = {
         ...ApexChartsSetup.defaultAxisTitleFont(model.theme),
       };
@@ -827,6 +834,7 @@ export class ApexChartsSetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -884,6 +892,8 @@ export class ApexChartsSetup {
         formatter: function(val: number) { return formatLargeNumber(Number(val)); }
       },
     };
+
+    if(valuesTitle) xaxis.title.text = valuesTitle;
 
     const yaxis: any = {
       ...ApexChartsSetup.defaultAxisConfig(model.theme)

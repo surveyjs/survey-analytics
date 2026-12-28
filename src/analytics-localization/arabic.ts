@@ -235,6 +235,8 @@ export var arabicStrings = {
   visualizer_boolean: "جدول",
   // [Auto-translated] "Table"
   visualizer_options: "جدول",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "بطاقة المقياس",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // [Auto-translated] "Promoters"

@@ -7,7 +7,7 @@ export interface IQueryDimension {
   includeMissing?: boolean;
 }
 
-export type AggregationType = "count" | "sum" | "average" | "median" | "min" | "max" | "percentile" | "stdDev" | "distinctCount";
+export type AggregationType = "count" | "sum" | "avg" | "median" | "min" | "max" | "percentile" | "stdDev" | "distinctCount";
 
 export interface IQueryMeasure {
   name: string;
@@ -122,7 +122,7 @@ export function calculateMeasure(records: Array<any>, measure: Omit<IQueryMeasur
   const sum = numbers.reduce((total, value) => total + value, 0);
   switch(measure.type) {
     case "sum": return sum;
-    case "average": return sum / numbers.length;
+    case "avg": return sum / numbers.length;
     case "median": return getPercentile(numbers, 50);
     case "percentile": return getPercentile(numbers, measure.percentile ?? 90);
     case "stdDev": return getStandardDeviation(numbers, sum / numbers.length);

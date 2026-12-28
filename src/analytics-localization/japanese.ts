@@ -235,6 +235,8 @@ export var japaneseStrings = {
   visualizer_boolean: "チャート",
   // [Auto-translated] "Table"
   visualizer_options: "テーブル",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "メトリックカード",
   // [Auto-translated] "NPS"
   npsScore: "NPSの",
   // [Auto-translated] "Promoters"

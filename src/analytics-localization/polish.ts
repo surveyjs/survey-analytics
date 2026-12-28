@@ -235,6 +235,8 @@ export var plStrings = {
   visualizer_boolean: "Wykres",
   // [Auto-translated] "Table"
   visualizer_options: "Stół",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Karta wskaźnika",
   // [Auto-translated] "NPS"
   npsScore: "Wskaźnik NPS",
   // [Auto-translated] "Promoters"
