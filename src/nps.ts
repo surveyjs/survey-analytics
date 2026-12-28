@@ -114,8 +114,8 @@ export class NpsVisualizer extends VisualizerBase {
     return this.calculateGroups(values.map((value, index) => ({ value, count: Number(externalData.data[0][index]) || 0 })));
   }
 
-  private calculateGroups(answers: Array<{ value: any, count: number }>): ICalculationResult {
-    let result = {
+  public static countGroups(answers: Array<{ value: any, count: number }>): { detractors: number, passive: number, promoters: number, total: number } {
+    const result = {
       detractors: 0,
       passive: 0,
       promoters: 0,
@@ -135,7 +135,11 @@ export class NpsVisualizer extends VisualizerBase {
         result.total += count;
       }
     });
+    return result;
+  }
 
+  private calculateGroups(answers: Array<{ value: any, count: number }>): ICalculationResult {
+    const result = NpsVisualizer.countGroups(answers);
     return {
       data: [Object.keys(result).map(k => result[k])],
       values: Object.keys(result)
