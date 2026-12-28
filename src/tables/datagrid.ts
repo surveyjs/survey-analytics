@@ -313,7 +313,7 @@ export class DataGrid extends Table {
         rowCount: 0,
         allowAddRows: false,
         allowRemoveRows: false,
-        allowSort: true,
+        allowSort: this.allowSorting,
         maxSortLevel: 3,
         alternateRows: true,
         pageSize: this.isPagingEnabled ? this.currentPageSize : 0,

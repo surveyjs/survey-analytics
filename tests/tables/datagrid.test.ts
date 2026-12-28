@@ -49,6 +49,19 @@ test("numbers sort as numbers", () => {
   expect(getValues(grid, "age")).toEqual([9, 25, 100]);
 });
 
+test("allowSorting: false turns off sorting for users, but not in code", () => {
+  expect(getMatrix(createGrid()).allowSort).toBe(true);
+  expect(getMatrix(createGrid({ allowSorting: true })).allowSort).toBe(true);
+
+  const grid = createGrid({ allowSorting: false });
+  expect(getMatrix(grid).allowSort).toBe(false);
+  grid.setColumnVisibility("car", false);
+  expect(getMatrix(grid).allowSort).toBe(false);
+
+  grid.sortByColumn("age", "asc");
+  expect(getValues(grid, "age")).toEqual([9, 25, 100]);
+});
+
 test("nested matrix is in details by default", () => {
   const grid = createGrid();
   expect(getColumnNames(grid)).toEqual(["age", "car"]);
