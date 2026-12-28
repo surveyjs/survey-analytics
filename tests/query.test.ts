@@ -66,7 +66,7 @@ describe("runQuery gives the same numbers as charts", () => {
     const [average, min, max] = (await new NumberModel(question("amount"), data).getCalculatedValues()).data[0] as any;
     const { rows } = runQuery(data, {
       dimensions: [],
-      measures: [{ name: "average", type: "average", field: "amount" }, { name: "min", type: "min", field: "amount" }, { name: "max", type: "max", field: "amount" }]
+      measures: [{ name: "average", type: "avg", field: "amount" }, { name: "min", type: "min", field: "amount" }, { name: "max", type: "max", field: "amount" }]
     });
     expect(rows).toStrictEqual([{ average: 21.9375, min, max }]);
     expect(average).toBe(21.94);
@@ -139,7 +139,7 @@ describe("runQuery rules", () => {
   const measures: Array<IQueryMeasure> = [
     { name: "answers", type: "count", field: "n" },
     { name: "sum", type: "sum", field: "n" },
-    { name: "average", type: "average", field: "n" },
+    { name: "average", type: "avg", field: "n" },
     { name: "min", type: "min", field: "n" },
     { name: "max", type: "max", field: "n" }
   ];

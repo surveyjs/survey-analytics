@@ -26,7 +26,7 @@ const singleSeriesTypes = ["text", "rating", "expression", "range"];
 const accumulators: { [aggregation: string]: Document } = {
   count: { $sum: { $cond: [{ $eq: [{ $type: "$value" }, "missing"] }, 0, 1] } },
   sum: { $sum: "$value" },
-  average: { $avg: "$value" },
+  avg: { $avg: "$value" },
   min: { $min: "$value" },
   max: { $max: "$value" },
   stdDev: { $stdDevSamp: "$value" },

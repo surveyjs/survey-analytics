@@ -14,6 +14,11 @@ export interface INumericVisualizerOptions extends IAggregationOptions {
   showAggregationName?: boolean;
 }
 
+// Chart settings and server data call this value "average"
+function getValueName(aggregation: AggregationType): string {
+  return aggregation === "avg" ? "average" : aggregation;
+}
+
 export class NumberModel extends VisualizerBase implements INumericVisualizerOptions {
   private _statistics: ICalculationResult;
 
@@ -106,7 +111,7 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
   private initAggregation(): void {
     const { aggregation, allowChangeAggregation, availableAggregations } = this.aggregationOptions;
     if(aggregationTypes.indexOf(aggregation) !== -1) {
-      this.displayValueName = aggregation;
+      this.displayValueName = getValueName(aggregation);
     }
     if(!allowChangeAggregation) return;
     // The menu lists the initial summary even after a user selects another one
@@ -123,12 +128,12 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
   }
 
   public get aggregation(): AggregationType {
-    return this.displayValueName as AggregationType;
+    return (this.displayValueName === "average" ? "avg" : this.displayValueName) as AggregationType;
   }
   public set aggregation(value: AggregationType) {
     const initialValue = this.getDefaultState().aggregation;
-    if(this.displayValueName === value || (aggregationTypes.indexOf(value) === -1 && value !== initialValue)) return;
-    this.displayValueName = value;
+    if(this.aggregation === value || (aggregationTypes.indexOf(value) === -1 && value !== initialValue)) return;
+    this.displayValueName = getValueName(value);
     (this.aggregationSelector as any)?.setValue(value);
     this.onDataChanged();
     this.stateChanged("aggregation", value);
@@ -149,7 +154,7 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
-    const isNewSummary = aggregationTypes.indexOf(this.aggregation) !== -1 && ["average", "min", "max", "count"].indexOf(this.aggregation) === -1;
+    const isNewSummary = aggregationTypes.indexOf(this.aggregation) !== -1 && ["avg", "min", "max", "count"].indexOf(this.aggregation) === -1;
     if(isNewSummary && (externalData.values || []).indexOf(this.aggregation) === -1) {
       throw new Error("The server didn't return the \"" + this.aggregation + "\" value");
     }
@@ -237,11 +242,11 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
   protected getCalculatedValuesCore(): ICalculationResult {
     if(this._statistics === undefined) {
       this._statistics = mathStatisticsCalculator(this.surveyData, this);
-      if(aggregationTypes.indexOf(this.aggregation) !== -1 && this._statistics.values.indexOf(this.aggregation) === -1) {
+      if(aggregationTypes.indexOf(this.aggregation) !== -1 && this._statistics.values.indexOf(this.displayValueName) === -1) {
         const records: Array<any> = [];
         this.surveyData.forEach(row => getNestedDataRows(row, this.dataPath).forEach(record => records.push(record)));
         const value = calculateMeasure(records, { type: this.aggregation, field: this.dataNames[0], percentile: this.aggregationOptions.percentile });
-        this._statistics.values.push(this.aggregation);
+        this._statistics.values.push(this.displayValueName);
         this._statistics.data[0].push(toPrecision(value ?? 0) as any);
       }
     }

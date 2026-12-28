@@ -7,7 +7,7 @@ export const defaultPercentile = 90;
 const aggregationNames: { [type in AggregationType]: string } = {
   count: "aggregationCount",
   sum: "aggregationSum",
-  average: "aggregationAverage",
+  avg: "aggregationAverage",
   median: "aggregationMedian",
   min: "aggregationMin",
   max: "aggregationMax",

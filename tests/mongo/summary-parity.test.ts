@@ -74,7 +74,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
     const getValue = async (Visualizer: any, name: string, data: any, options: any) => {
       const visualizer = new Visualizer(survey.getQuestionByName(name), data, options);
       const { data: [numbers], values } = await visualizer.getCalculatedValues();
-      return numbers[values.indexOf(visualizer.aggregation)];
+      return numbers[values.indexOf(visualizer.displayValueName)];
     };
 
     test.each(["sum", "median", "percentile", "stdDev", "distinctCount"])("%s", async (aggregation) => {
@@ -91,7 +91,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
     });
 
     test("a card", async () => {
-      expect(await getValue(CardVisualizer, "stars", loadSummary, { aggregation: "average" })).toBe(3);
+      expect(await getValue(CardVisualizer, "stars", loadSummary, { aggregation: "avg" })).toBe(3);
       expect(await getValue(CardVisualizer, "amount", loadSummary, { aggregation: "median" })).toBe(11.25);
     });
 
@@ -100,6 +100,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
     });
 
     test("existing requests return the same result", async () => {
+      expect(await retrieve({ aggregation: "avg" }, "stars")).toStrictEqual({ data: [[3, 1, 5, 6]], values: ["average", "min", "max", "count"] });
       expect(await retrieve(undefined, "stars")).toStrictEqual({ data: [[3, 1, 5, 6]], values: ["average", "min", "max", "count"] });
       expect(await retrieve({ aggregation: "max" }, "stars")).toStrictEqual(await retrieve(undefined, "stars"));
       const choices = [undefined, { aggregation: "median" }].map(options => adapter.retrieveSummary("test", "s", "plan", "radiogroup", "selectBase", [], options));
@@ -129,9 +130,9 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
     });
 
     test.each<[string, any, any?]>([
-      ["several summaries of one question", { series: ["average", "median", "count"].map(aggregation => ({ seriesField: "amount", aggregation })) }],
+      ["several summaries of one question", { series: ["avg", "median", "count"].map(aggregation => ({ seriesField: "amount", aggregation })) }],
       ["one choice question in several series", { series: ["median", "max"].map(aggregation => ({ seriesField: "plan", valueField: "amount", aggregation })) }],
-      ["different questions", { series: [{ seriesField: "plan" }, { seriesField: "stars", aggregation: "average" }, { seriesField: "solved" }] }],
+      ["different questions", { series: [{ seriesField: "plan" }, { seriesField: "stars", aggregation: "avg" }, { seriesField: "solved" }] }],
       ["two axes", { series: [{ seriesField: "stars", aggregation: "median", yAxis: "secondary" }, { seriesField: "plan" }] }],
       ["several answers in a series", { series: [{ seriesField: "tags", valueField: "amount", aggregation: "median" }] }],
       ["several answers in a category", { categoryField: "tags", series: [{ seriesField: "amount", aggregation: "median" }, { seriesField: "tags" }] }],
