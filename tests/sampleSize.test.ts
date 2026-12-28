@@ -48,7 +48,8 @@ describe("countAnswered", () => {
 });
 
 describe("Sample size line", () => {
-  const note = "Small sample: treat with caution";
+  const getNote = (threshold: number) => ` \u00B7 Fewer than ${threshold} answers. Interpret results with caution.`;
+  const note = getNote(30);
   const adapterType = VisualizerBase.chartAdapterType;
   const postponeFunction = PostponeHelper.postponeFunction;
   let container: HTMLElement;
@@ -74,7 +75,6 @@ describe("Sample size line", () => {
     return dashboard;
   }
   const getLines = () => Array.from(container.querySelectorAll(".sa-visualizer__sample-size")).map(el => el.textContent);
-  const hasNote = () => !!container.querySelector(".sa-visualizer__sample-size-note");
   // The first responses have an answer to q1
   const createData = (total: number, answered: number) => Array.from({ length: total }, (_, i) => i < answered ? { q1: "a" } : {});
 
@@ -113,8 +113,7 @@ describe("Sample size line", () => {
     [40, 35, 36, true]
   ])("%i responses, %i answers, threshold %s: note is %s", (total, answered, smallSampleThreshold, expected) => {
     render([q1], createData(total, answered), { smallSampleThreshold });
-    expect(container.querySelector(".sa-visualizer__sample-size").textContent).toContain(`${answered} of ${total} people answered`);
-    expect(hasNote()).toBe(expected);
+    expect(getLines()).toStrictEqual([`${answered} of ${total} people answered` + (expected ? getNote(smallSampleThreshold ?? 30) : "")]);
   });
 
   test("an item overrides the dashboard", () => {
@@ -156,7 +155,7 @@ describe("Sample size line", () => {
       // Dashboard doesn't support composite questions
       const questions = new SurveyModel({ elements: [{ type: "samplesize", name: "c" }] }).getAllQuestions();
       const data = [{ c: { q1: "a", q2: "x" } }, { c: { q1: "a" } }, {}];
-      new VisualizationPanel(questions, data, { showSampleSize: true }).render(container);
+      new VisualizationPanel(questions, data, { showSampleSize: true } as any).render(container);
       expect(getLines()).toStrictEqual(["2 of 3 people answered" + note, "1 of 3 people answered" + note]);
     } finally {
       ComponentCollection.Instance.clear();
@@ -210,11 +209,11 @@ describe("Sample size line", () => {
 
   test("the line is translated", () => {
     const locale = localization.currentLocale;
-    localization.locales["test"] = { sampleSize: "{1}: {0}", smallSample: "!" };
+    localization.locales["test"] = { sampleSize: "{1}: {0}", smallSample: "< {0}!" };
     try {
       const dashboard = render([q1], createData(3, 2));
       dashboard.locale = "test";
-      expect(getLines()).toStrictEqual(["3: 2!"]);
+      expect(getLines()).toStrictEqual(["3: 2 \u00B7 < 30!"]);
     } finally {
       localization.currentLocale = locale;
       delete localization.locales["test"];

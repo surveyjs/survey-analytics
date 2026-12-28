@@ -829,8 +829,11 @@ export class VisualizerBase implements IDataInfo {
     const answered = countAnswered(this.surveyData, this.dataNames, this.dataPath);
     const text = localization.getString("sampleSize").replace("{0}", String(answered)).replace("{1}", String(total));
     container.appendChild(DocumentHelper.createElement("span", "", { textContent: text }));
-    if(answered > 0 && answered < (this.getSampleSizeOption("smallSampleThreshold") ?? 30)) {
-      container.appendChild(DocumentHelper.createElement("span", "sa-visualizer__sample-size-note", { textContent: localization.getString("smallSample") }));
+    const threshold = this.getSampleSizeOption("smallSampleThreshold") ?? 30;
+    if(answered > 0 && answered < threshold) {
+      const note = localization.getString("smallSample").replace("{0}", String(threshold));
+      container.insertAdjacentHTML("beforeend", " &middot; "); // An entity is displayed correctly on pages without a charset
+      container.appendChild(DocumentHelper.createElement("span", "sa-visualizer__sample-size-note", { textContent: note }));
     }
   }
 

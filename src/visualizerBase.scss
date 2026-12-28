@@ -16,18 +16,16 @@
 
 .sa-visualizer__sample-size {
   @include sjs2--typography--default;
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--sjs2-spacing-x200, 16px);
   color: var(--sjs2-color-fg-basic-secondary);
 
   &:not(:empty) {
+    margin-top: calc(-1 * var(--sjs2-spacing-x100, 8px)); // Closer to the title than to the toolbar
     margin-bottom: var(--sjs2-spacing-x200, 16px);
   }
 }
 
 .sa-visualizer__sample-size-note {
-  @include sjs2--typography--default-strong;
+  color: var(--sjs2-color-fg-basic-primary);
 }
 
 .sa-visualizer__header {

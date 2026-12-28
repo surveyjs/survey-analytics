@@ -10,6 +10,6 @@ test.describe("Sample size line", () => {
     await expect(line).toHaveText("97 of 116 people answered");
 
     await page.evaluate("dashboard.setFilter('department', 'HR')");
-    await expect(line).toHaveText("9 of 11 people answeredSmall sample: treat with caution");
+    await expect(line).toHaveText("9 of 11 people answered \u00B7 Fewer than 30 answers. Interpret results with caution.");
   });
 });
