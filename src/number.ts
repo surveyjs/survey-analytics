@@ -241,16 +241,25 @@ export class NumberModel extends VisualizerBase implements INumericVisualizerOpt
 
   protected getCalculatedValuesCore(): ICalculationResult {
     if(this._statistics === undefined) {
-      this._statistics = mathStatisticsCalculator(this.surveyData, this);
-      if(aggregationTypes.indexOf(this.aggregation) !== -1 && this._statistics.values.indexOf(this.displayValueName) === -1) {
-        const records: Array<any> = [];
-        this.surveyData.forEach(row => getNestedDataRows(row, this.dataPath).forEach(record => records.push(record)));
-        const value = calculateMeasure(records, { type: this.aggregation, field: this.dataNames[0], percentile: this.aggregationOptions.percentile });
-        this._statistics.values.push(this.displayValueName);
-        this._statistics.data[0].push(toPrecision(value ?? 0) as any);
-      }
+      this._statistics = this.calculateStatistics(this.surveyData);
     }
     return this._statistics;
+  }
+
+  protected getRecords(data: Array<any>): Array<any> {
+    const records: Array<any> = [];
+    data.forEach(row => getNestedDataRows(row, this.dataPath).forEach(record => records.push(record)));
+    return records;
+  }
+
+  protected calculateStatistics(data: Array<any>): ICalculationResult {
+    const statistics = mathStatisticsCalculator(data, this);
+    if(aggregationTypes.indexOf(this.aggregation) !== -1 && statistics.values.indexOf(this.displayValueName) === -1) {
+      const value = calculateMeasure(this.getRecords(data), { type: this.aggregation, field: this.dataNames[0], percentile: this.aggregationOptions.percentile });
+      statistics.values.push(this.displayValueName);
+      statistics.data[0].push(toPrecision(value ?? 0) as any);
+    }
+    return statistics;
   }
 
   public getValues(): Array<any> {
