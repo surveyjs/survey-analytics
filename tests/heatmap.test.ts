@@ -1,6 +1,13 @@
 import { SurveyModel } from "survey-core";
+import { ChartJsAdapter } from "../src/chartjs/chart-adapter";
+import { Dashboard } from "../src/dashboard";
 import { PivotModel } from "../src/pivot";
+import { PostponeHelper, VisualizerBase } from "../src/visualizerBase";
 import { getHeatmapCells, IHeatmapData, IHeatmapOptions } from "../src/heatmap";
+export * from "../src/histogram";
+export * from "../src/matrix";
+export * from "../src/number";
+export * from "../src/selectBase";
 
 function createData(values: Array<Array<number | null>>, groups?: Array<number>, isAnswerCount: Array<boolean> = []): IHeatmapData {
   return {
@@ -102,5 +109,183 @@ describe("Pivot summaries without values", () => {
     const result = await getResult([{ seriesField: "amount", aggregation: "avg" }], () => Promise.resolve(response));
     expect(result.data).toStrictEqual([[0, 4, 0]]);
     expect(Object.keys(result)).not.toContain("hasValues");
+  });
+});
+
+describe("Chart", () => {
+  let dashboard: Dashboard;
+  let container: HTMLElement;
+  const oldAdapter = VisualizerBase.chartAdapterType;
+  const postponeFunction = PostponeHelper.postponeFunction;
+
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() { } unobserve() { } disconnect() { } });
+    PostponeHelper.postponeFunction = fn => fn();
+    VisualizerBase.chartAdapterType = ChartJsAdapter;
+    container = document.createElement("div");
+    document.body.appendChild(container);
+  });
+  afterEach(() => {
+    dashboard?.destroy();
+    dashboard = undefined;
+    vi.unstubAllGlobals();
+    container.remove();
+    PostponeHelper.postponeFunction = postponeFunction;
+    VisualizerBase.chartAdapterType = oldAdapter;
+  });
+
+  const elements: Array<any> = [
+    {
+      type: "matrix", name: "m",
+      columns: [{ value: "n", text: "No" }, { value: "p", text: "Partly" }, { value: "y", text: "Yes" }],
+      rows: [{ value: "pay", text: "Pay" }, { value: "tools", text: "Equipment" }]
+    },
+    { type: "dropdown", name: "department", title: "Department", choices: [{ value: "s", text: "Sales" }, { value: "w", text: "Warehouse" }, { value: "i", text: "IT" }] },
+    { type: "radiogroup", name: "happy", choices: [{ value: "y", text: "Yes" }, { value: "n", text: "No" }] },
+    { type: "rating", name: "score", title: "Score" },
+    { type: "text", inputType: "number", name: "age" }
+  ];
+  const data: Array<any> = [
+    { m: { pay: "y", tools: "y" }, department: "s", happy: "y", score: 5, age: 20 },
+    { m: { pay: "y", tools: "n" }, department: "w", happy: "n", score: 2, age: 35 },
+    { m: { pay: "p", tools: "n" }, department: "w", happy: "y", score: 1, age: 41 },
+    { m: { pay: "n", tools: "n" }, department: "w", happy: "n", age: 60 }
+  ];
+  const pivot = { name: "p", type: "heatmap", visualizer: { categoryField: "department", series: [{ seriesField: "happy" }] } };
+
+  function create(item: any, options: any = {}, questions = elements): any {
+    dashboard?.destroy();
+    dashboard = new Dashboard({ questions: new SurveyModel({ elements: questions }).getAllQuestions(), data, items: [].concat(item), ...options });
+    return dashboard.items[0];
+  }
+  const count = (types: Array<string>) => types.filter(type => type === "heatmap").length;
+  const getMenu = (item: any): Array<string> => [].concat(...(item.visualizerInstance.getVisualizers?.() || [item.visualizer]).map((visualizer: any) => visualizer.chartTypes || []));
+  const waitFor = (selector: string, length = 1) => vi.waitFor(() => expect(container.querySelectorAll(selector).length).toBe(length), 10000);
+
+  test("isn't offered by default", () => {
+    ["m", "score"].forEach(name => {
+      const item = create({ name });
+      expect(item.availableTypes).not.toContain("heatmap");
+      expect(getMenu(item)).not.toContain("heatmap");
+    });
+    expect(getMenu(create({ ...pivot, type: "pivot" }))).not.toContain("heatmap");
+  });
+
+  test("a matrix", () => {
+    const item = create({ name: "m", type: "heatmap" });
+    expect(item.type).toBe("heatmap");
+    expect(item.visualizer.chartType).toBe("heatmap");
+    expect(count(getMenu(item))).toBe(1);
+    expect(getMenu(item)).toContain("stackedbar");
+  });
+
+  test("a pivot", () => {
+    const item = create(pivot);
+    expect(item.type).toBe("heatmap");
+    expect(item.visualizer).toBeInstanceOf(PivotModel);
+    expect(item.visualizer.chartType).toBe("heatmap");
+    expect(count(getMenu(item))).toBe(1);
+    expect(getMenu(item)).toContain("vbar");
+  });
+
+  test("a pivot menu", async () => {
+    const { visualizer } = create({ ...pivot, type: "pivot", visualizer: { ...pivot.visualizer, availableTypes: ["vbar", "heatmap"] } });
+    dashboard.render(container);
+    expect(visualizer.chartType).toBe("vbar");
+    await waitFor("canvas");
+    visualizer.chartType = "heatmap";
+    await waitFor("table");
+    expect(container.querySelectorAll("canvas").length).toBe(0);
+    visualizer.chartType = "vbar";
+    await waitFor("canvas");
+    expect(container.querySelectorAll("table").length).toBe(0);
+  }, 30000);
+
+  test("a matrix with several types", async () => {
+    const item = create({ name: "m", availableTypes: ["bar", "divergingbar", "heatmap"] });
+    dashboard.render(container);
+    expect(item.availableTypes).toStrictEqual(["bar", "divergingbar", "heatmap"]);
+    await waitFor("canvas");
+    item.type = "divergingbar";
+    await waitFor(".sa-diverging-bar");
+    item.type = "heatmap";
+    await waitFor(".sa-heatmap");
+    expect(container.querySelectorAll(".sa-diverging-bar, canvas").length).toBe(0);
+  }, 30000);
+
+  test("other questions don't support it", () => {
+    const item = create({ name: "score", type: "heatmap" });
+    expect(getMenu(item)).not.toContain("heatmap");
+  });
+
+  test("a saved state", () => {
+    const pivotMenu = { ...pivot, type: "pivot", visualizer: { ...pivot.visualizer, availableTypes: ["vbar", "heatmap"] } };
+    const cases: Array<[any, string]> = [
+      [{ name: "m", availableTypes: ["bar", "heatmap"] }, "heatmap"],
+      [{ name: "m", type: "heatmap" }, "bar"],
+      [pivotMenu, "heatmap"],
+      [pivot, "vbar"]
+    ];
+    cases.forEach(([options, type]) => {
+      const { visualizer } = create(options);
+      visualizer.chartType = type;
+      const state = JSON.parse(JSON.stringify(visualizer.getState()));
+      const restored = create(options).visualizer;
+      restored.setState(state);
+      expect(restored.chartType, JSON.stringify(options)).toBe(type);
+    });
+  });
+
+  test("a dashboard state", () => {
+    const options = { name: "m", availableTypes: ["bar", "heatmap"] };
+    create(options).type = "heatmap";
+    const state = JSON.parse(JSON.stringify(dashboard.getState()));
+    const item = create(options);
+    dashboard.state = state;
+    expect(item.type).toBe("heatmap");
+    expect(item.visualizer.chartType).toBe("heatmap");
+  });
+
+  test("matrix data", async () => {
+    expect(await create({ name: "m", type: "heatmap" }).visualizer.getHeatmapData()).toStrictEqual({
+      rows: ["Pay", "Equipment"],
+      columns: ["No", "Partly", "Yes"].map(title => ({ title, group: 0, isAnswerCount: true })),
+      values: [[1, 1, 2], [3, 0, 1]]
+    });
+  });
+
+  test("pivot data", async () => {
+    const series = [{ seriesField: "happy" }, { seriesField: "score", aggregation: "avg" }];
+    expect(await create({ ...pivot, visualizer: { categoryField: "department", series } }).visualizer.getHeatmapData()).toStrictEqual({
+      rows: ["Sales", "Warehouse", "IT"],
+      columns: [
+        { title: "Yes", group: 0, isAnswerCount: true },
+        { title: "No", group: 0, isAnswerCount: true },
+        { title: "Score (Average)", group: 1, isAnswerCount: false }
+      ],
+      values: [[1, 0, 5], [1, 2, 1.5], [0, 0, null]]
+    });
+  });
+
+  test("a number category", async () => {
+    const intervals = [{ start: 0, end: 40, label: "Under 40" }, { start: 40, end: 100, label: "40+" }];
+    const { rows, values } = await create({ ...pivot, visualizer: { ...pivot.visualizer, categoryField: "age", intervals } }).visualizer.getHeatmapData();
+    expect(rows).toStrictEqual(["Under 40", "40+"]);
+    expect(values).toStrictEqual([[1, 1], [1, 1]]);
+  });
+
+  test("a pivot without series", async () => {
+    const { columns, values } = await create({ ...pivot, visualizer: { categoryField: "department" } }).visualizer.getHeatmapData();
+    expect(columns).toStrictEqual([{ title: "Responses", group: 0, isAnswerCount: false }]);
+    expect(values).toStrictEqual([[1], [3], [0]]);
+  });
+
+  test("the transpose button is hidden", async () => {
+    const { visualizer } = create({ name: "m", availableTypes: ["bar", "heatmap"], visualizer: { allowTransposeData: true } });
+    dashboard.render(container);
+    await waitFor("canvas");
+    expect(visualizer["transposeDataBtn"].style.display).toBe("inline");
+    visualizer.chartType = "heatmap";
+    expect(visualizer["transposeDataBtn"].style.display).toBe("none");
   });
 });

@@ -3,6 +3,8 @@ import { SelectBase } from "./selectBase";
 import { IAnswersData, ICalculationResult, VisualizerBase } from "./visualizerBase";
 import { localization } from "./localizationManager";
 import { VisualizationManager } from "./visualizationManager";
+import { getOptInChartTypes } from "./chartConfig";
+import { IHeatmapData } from "./heatmap";
 import { HistogramModel } from "./histogram";
 import { EditableSeriesListWidget } from "./utils/editableSeriesListWidget";
 import { IAxisDescription, SeriesAggregation } from "./axisDescription";
@@ -487,10 +489,49 @@ export class PivotModel extends HistogramModel {
       this.applySeriesOptions(this.options.series);
     }
 
+    this.applyRequestedChartType();
     this.registerSideBarItems();
     this.moveToolbarItemsToSidebar();
 
     this.setupPivot();
+  }
+
+  // The base constructor doesn't know the name of a dashboard item and can't find its chart type
+  private get requestedChartType(): string | undefined {
+    const { chartType } = this.options[this._questionDefinition?.name] || {} as any;
+    return getOptInChartTypes(this.type, [chartType])[0];
+  }
+
+  private applyRequestedChartType(): void {
+    const type = this.requestedChartType;
+    if(!type) return;
+    if(this.chartTypes.indexOf(type) === -1) {
+      this.chartTypes.push(type);
+    }
+    this._chartType = type;
+    this.updateChartAdapter();
+  }
+
+  public getDefaultState(): any {
+    const state = super.getDefaultState();
+    return this.requestedChartType ? { ...state, chartType: this.requestedChartType } : state;
+  }
+
+  // Categories are rows, and series are columns
+  public async getHeatmapData(): Promise<IHeatmapData> {
+    const { data, hasValues } = await this.getCalculatedValues();
+    const axisIndexes = this.getSeriesAxisIndexes();
+    const titles = axisIndexes.length > 0 ? this.getSeriesLabels() : [localization.getString("responses")];
+    return {
+      rows: this.getLabels(),
+      columns: titles.map((title, index) => {
+        const axisIndex = axisIndexes[index] ?? 0;
+        const isAnswer = axisIndexes.length > 0 && this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
+        return { title, group: axisIndex, isAnswerCount: isAnswer && (this.yAxes[axisIndex].aggregation || "count") === "count" };
+      }),
+      values: this.getLabels().map((_, row) => titles.map((_, column) =>
+        hasValues && !hasValues[column]?.[row] ? null : data[column]?.[row] ?? 0))
+    };
   }
 
   private moveToolbarItemsToSidebar(): void {

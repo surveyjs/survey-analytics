@@ -13,6 +13,7 @@ export const chartConfig: { [key: string]: IChartConfigOption } = {
   "radar": { visualizerType: "ranking", chartType: "radar" },
   "stackedbar": { visualizerType: "matrix", chartType: "stackedbar" },
   "divergingbar": { visualizerType: "selectBase", chartType: "divergingbar" },
+  "heatmap": { visualizerType: "pivot", chartType: "heatmap" },
   "gauge": { visualizerType: "average", chartType: "gauge" },
   "bullet": { visualizerType: "average", chartType: "bullet" },
   "wordcloud": { visualizerType: "wordcloud" },
@@ -20,9 +21,15 @@ export const chartConfig: { [key: string]: IChartConfigOption } = {
   "histogram": { visualizerType: "histogram", chartType: "histogram" },
 };
 
-// This type isn't in menus unless a developer specifies it for an item
-export function supportsDivergingBar(visualizerType: string): boolean {
-  return visualizerType === "matrix" || visualizerType === "selectBase";
+// These types aren't in menus unless a developer specifies them for an item
+const optInChartTypes: { [visualizerType: string]: Array<string> } = {
+  "selectBase": ["divergingbar"],
+  "matrix": ["divergingbar", "heatmap"],
+  "pivot": ["heatmap"]
+};
+
+export function getOptInChartTypes(visualizerType: string, requestedTypes: Array<string>): Array<string> {
+  return (optInChartTypes[visualizerType] || []).filter(type => requestedTypes.indexOf(type) !== -1);
 }
 
 export function getVisualizerTypes(chartKeys: Array<string>): Array<string> {

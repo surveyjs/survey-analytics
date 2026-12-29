@@ -1,3 +1,7 @@
+import type { SelectBase } from "./selectBase";
+import { IChartAdapter } from "./visualizerBase";
+import { DocumentHelper } from "./utils/documentHelper";
+
 export interface IHeatmapOptions {
   // "percentage" by default. Pivot summaries other than counts of answers are displayed as they are.
   cellValue?: "percentage" | "count";
@@ -78,4 +82,37 @@ export function getHeatmapCells(data: IHeatmapData, options: IHeatmapOptions): A
     }));
   });
   return cells;
+}
+
+// Draws an HTML table, so the chart looks the same with all charting engines
+export class HeatmapAdapter implements IChartAdapter {
+  constructor(private model: SelectBase) {}
+
+  public getChartTypes(): string[] {
+    return ["heatmap"];
+  }
+
+  public async create(node: HTMLElement): Promise<any> {
+    return this.update(node);
+  }
+
+  public async update(node: HTMLElement): Promise<any> {
+    const data = await this.model.getHeatmapData();
+    node.innerHTML = "";
+    const container = DocumentHelper.createElement("div", "sa-heatmap");
+    const table = DocumentHelper.createElement("table", "sa-heatmap__table");
+    getHeatmapCells(data, this.model.heatmapOptions).forEach(cells => {
+      const row = DocumentHelper.createElement("tr", "sa-heatmap__row");
+      cells.forEach(({ text }) => row.appendChild(DocumentHelper.createElement("td", "sa-heatmap__cell", { textContent: text })));
+      table.appendChild(row);
+    });
+    container.appendChild(table);
+    node.appendChild(container);
+  }
+
+  public destroy(node: HTMLElement): void {
+    if(node) {
+      node.innerHTML = "";
+    }
+  }
 }

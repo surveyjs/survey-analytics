@@ -4,8 +4,9 @@ import { localization } from "./localizationManager";
 import { DataHelper } from "./utils/index";
 import { DocumentHelper } from "./utils/documentHelper";
 import { VisualizationManager } from "./visualizationManager";
-import { supportsDivergingBar } from "./chartConfig";
+import { getOptInChartTypes } from "./chartConfig";
 import { DivergingBarAdapter, IDivergingBarOptions } from "./divergingBar";
+import { HeatmapAdapter, IHeatmapData, IHeatmapOptions } from "./heatmap";
 import { ToggleWidget } from "./utils/toggle";
 import { FilterInfo } from "./filterInfo";
 import { createDropdown } from "./utils/dropdownWidget";
@@ -17,6 +18,12 @@ function getPositions(expected: Array<any>, received: any): Array<number> | unde
   const positions = expected.map(item => keys.indexOf(String(item)));
   return keys.length === 0 || positions.some(position => position !== -1) ? positions : undefined;
 }
+
+// These charts don't use a charting engine
+const htmlChartAdapters = {
+  "divergingbar": DivergingBarAdapter,
+  "heatmap": HeatmapAdapter
+};
 
 export interface ISelectBaseVisualizerOptions {
   /**
@@ -257,9 +264,11 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
       this.chartTypes.push(this.type == "histogram" ? "stackedhistogram" : "stackedbar");
     }
     const { chartType, availableTypes } = this.questionOptions || {} as any;
-    if([chartType].concat(availableTypes).indexOf("divergingbar") !== -1 && supportsDivergingBar(this.type) && this.chartTypes.indexOf("divergingbar") === -1) {
-      this.chartTypes.push("divergingbar");
-    }
+    getOptInChartTypes(this.type, [chartType].concat(availableTypes)).forEach(type => {
+      if(this.chartTypes.indexOf(type) === -1) {
+        this.chartTypes.push(type);
+      }
+    });
 
     if(this.chartTypes?.length > 0) {
       [this.questionOptions?.chartType, this.options.defaultChartType].some(type => {
@@ -280,14 +289,32 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     return { ...this.options, ...this.questionOptions };
   }
 
-  // Diverging bars don't use a charting engine
-  private updateChartAdapter(): void {
-    const isDivergingBar = this._chartType === "divergingbar";
-    if(isDivergingBar === this._chartAdapter instanceof DivergingBarAdapter) return;
+  public get heatmapOptions(): IHeatmapOptions {
+    return { ...this.options, ...this.questionOptions };
+  }
+
+  // Series are rows, and answers are columns
+  public async getHeatmapData(): Promise<IHeatmapData> {
+    const { data } = await this.getCalculatedValues();
+    const choices = this.valuesSource(); // In the survey order, unlike getValues()
+    const values = this.getValues();
+    const positions = choices.map(({ value }) => values.indexOf(value));
+    return {
+      rows: this.getSeriesLabels(),
+      columns: choices.map(({ value }) => ({ title: ItemValue.getTextOrHtmlByValue(choices, value), group: 0, isAnswerCount: true })),
+      values: data.map(row => positions.map(position => row[position] || 0))
+    };
+  }
+
+  protected updateChartAdapter(): void {
+    const htmlAdapter = htmlChartAdapters[this._chartType];
+    const isHtmlChart = Object.keys(htmlChartAdapters).some(type => this._chartAdapter instanceof htmlChartAdapters[type]);
+    if(htmlAdapter ? this._chartAdapter instanceof htmlAdapter : !isHtmlChart) return;
     if(this.contentContainer) {
       this.destroyContent(this.contentContainer); // The new adapter can't destroy the current chart
     }
-    this._chartAdapter = isDivergingBar ? new DivergingBarAdapter(this) : VisualizerBase.chartAdapterType && new VisualizerBase.chartAdapterType(this);
+    const adapterType = htmlAdapter || VisualizerBase.chartAdapterType;
+    this._chartAdapter = adapterType && new adapterType(this);
   }
 
   constructor(
@@ -461,7 +488,7 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
   private updateTransposeDataBtn() {
     if(!!this.transposeDataBtn) {
       (this.transposeDataBtn as any).setText(localization.getString(this.transposeData ? "showPerColumns" : "showPerValues"));
-      if(this.getSeriesValues().length > 0 && this.chartType !== "divergingbar") {
+      if(this.getSeriesValues().length > 0 && !htmlChartAdapters[this.chartType]) {
         this.transposeDataBtn.style.display = "inline";
       } else {
         this.transposeDataBtn.style.display = "none";

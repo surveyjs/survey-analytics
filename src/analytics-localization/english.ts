@@ -34,6 +34,7 @@ export var englishStrings = {
   chartType_vbar: "Vertical Bar",
   chartType_stackedbar: "Stacked Bar",
   chartType_divergingbar: "Diverging Bar",
+  chartType_heatmap: "Heatmap",
   chartType_doughnut: "Doughnut",
   chartType_pie: "Pie",
   chartType_scatter: "Scatter",
