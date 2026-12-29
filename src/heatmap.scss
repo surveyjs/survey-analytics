@@ -47,7 +47,7 @@
 }
 
 .sa-heatmap__title--row {
-  min-width: 80px;
+  min-width: min(30cqi, 112px); // Short titles stay on one line
   max-width: 35cqi; // Leaves room for cells in narrow cards
   padding-inline-start: 0;
   text-align: start;
@@ -73,7 +73,7 @@
     position: absolute;
     inset: 1px;
     z-index: -1;
-    opacity: calc(var(--sa-heatmap-strength) * 0.55);
+    opacity: calc(var(--sa-heatmap-strength) * 0.5);
     background: var(--sjs2-color-bg-brand-primary, #19b394);
   }
 
