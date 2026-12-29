@@ -543,6 +543,7 @@ export class PivotModel extends HistogramModel {
 
   protected getContinuousValues() {
     if(this._cachedValues === undefined) {
+      if(this.dataProvider.dataFn) return []; // Answers aren't loaded yet
       this._pivotContinuousData = [];
       if(this.valueType === "enum") {
         this._cachedValues = [];
@@ -565,6 +566,28 @@ export class PivotModel extends HistogramModel {
 
   protected isSupportAnswersOrder(): boolean {
     return false;
+  }
+
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    return super.convertFromExternalData(this.groupExternalData(externalData));
+  }
+
+  // A server returns a number for each date or number, and a chart displays intervals
+  private groupExternalData(externalData: any): any {
+    if(this.getSeriesValues().length === 0 || !this.hasUngroupedValues(externalData)) return externalData;
+    const answers = externalData.values.map((value: any, index: number) => ({ original: value, continuous: this.getContinuousValue(value), index }))
+      .filter(({ continuous }) => !isNaN(continuous))
+      .sort((a, b) => a.continuous - b.continuous);
+    this._cachedValues = answers;
+    this._cachedIntervals = undefined;
+    const intervals = this.intervals;
+    const groups = intervals.map(({ start, end }, i) =>
+      answers.filter(({ continuous }) => start <= continuous && (continuous < end || i === intervals.length - 1)));
+    return {
+      ...externalData,
+      values: this.getValues(),
+      data: externalData.data.map((row: Array<number>) => groups.map(group => group.reduce((sum, { index }) => sum + (row[index] || 0), 0)))
+    };
   }
 
   public getSeriesValues(): Array<string> {
