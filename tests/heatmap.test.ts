@@ -288,4 +288,115 @@ describe("Chart", () => {
     visualizer.chartType = "heatmap";
     expect(visualizer["transposeDataBtn"].style.display).toBe("none");
   });
+
+  describe("Table", () => {
+    const getTexts = (selector: string) => Array.from(container.querySelectorAll(selector)).map(el => el.textContent);
+    const getValues = () => Array.from(container.querySelectorAll<HTMLElement>(".sa-heatmap__value"));
+    const getNames = () => getValues().map(value => value.getAttribute("aria-label") || value.title);
+    const getFilters = () => (dashboard as any).dataProvider.getFilters();
+    async function render(item: any, options: any = {}, questions?: Array<any>): Promise<void> {
+      create(item, options, questions);
+      dashboard.render(container);
+      await vi.waitFor(() => expect(container.querySelector(".sa-heatmap, .sa-no-result")).toBeTruthy(), 10000);
+    }
+    const averagePivot = { ...pivot, visualizer: { categoryField: "department", series: [{ seriesField: "score", aggregation: "avg" }] } };
+
+    test("titles and numbers", async () => {
+      await render({ name: "m", type: "heatmap" });
+      expect(getTexts("thead th[scope=col]")).toStrictEqual(["No", "Partly", "Yes"]);
+      expect(getTexts("tbody th[scope=row]")).toStrictEqual(["Pay", "Equipment"]);
+      expect(getTexts("tbody td")).toStrictEqual(["25%", "25%", "50%", "75%", "0%", "25%"]);
+    });
+
+    test.each<[any, Array<string>]>([
+      [{}, ["Percentages of each row"]],
+      [{ percentageBase: "column" }, ["Percentages of each column"]],
+      [{ percentageBase: "total" }, ["Percentages of all answers"]],
+      [{ cellValue: "count" }, []]
+    ])("the percentage base: %j", async (visualizer, expected) => {
+      await render({ name: "m", type: "heatmap", visualizer });
+      expect(getTexts(".sa-heatmap__note")).toStrictEqual(expected);
+    });
+
+    test("no percentage base for averages", async () => {
+      await render(averagePivot);
+      expect(getTexts(".sa-heatmap__note")).toStrictEqual([]);
+    });
+
+    test("names of cells", async () => {
+      await render({ name: "m", type: "heatmap" });
+      expect(getNames().slice(3)).toStrictEqual(["Equipment, No: 75% (3)", "Equipment, Partly: 0% (0)", "Equipment, Yes: 25% (1)"]);
+      container.innerHTML = "";
+      await render({ name: "m", type: "heatmap", visualizer: { cellValue: "count" } });
+      expect(getNames()[3]).toBe("Equipment, No: 3");
+      container.innerHTML = "";
+      await render(averagePivot);
+      expect(getNames()).toStrictEqual(["Sales, Score (Average): 5", "Warehouse, Score (Average): 1.5", "IT, Score (Average): \u2013"]);
+    });
+
+    test("colors", async () => {
+      await render({ ...averagePivot, visualizer: { ...averagePivot.visualizer, colorScale: "diverging", colorMidpoint: 3 } });
+      const cells = Array.from(container.querySelectorAll<HTMLElement>("tbody td"));
+      expect(cells.map(cell => cell.style.getPropertyValue("--sa-heatmap-strength"))).toStrictEqual(["1", "0.75", "0"]);
+      expect(cells.map(cell => cell.classList.contains("sa-heatmap__cell--low"))).toStrictEqual([false, true, false]);
+      expect(cells.map(cell => cell.classList.contains("sa-heatmap__cell--high"))).toStrictEqual([true, false, true]);
+    });
+
+    test("a click filters the dashboard", async () => {
+      await render({ name: "m", type: "heatmap" });
+      getValues().find(value => value.title.startsWith("Equipment, Yes")).click();
+      expect(getFilters()).toStrictEqual([{ field: "m", type: "=", value: { tools: "y" } }]);
+      await vi.waitFor(() => expect(getNames().slice(0, 3)).toStrictEqual(["Pay, No: 0% (0)", "Pay, Partly: 0% (0)", "Pay, Yes: 100% (1)"]));
+      dashboard.resetFilter();
+      await vi.waitFor(() => expect(getNames()[2]).toBe("Pay, Yes: 50% (2)"));
+    });
+
+    test("the keyboard focus and scroll position stay", async () => {
+      await render({ name: "m", type: "heatmap" });
+      container.querySelector(".sa-heatmap__grid").scrollLeft = 30;
+      const cell = getValues().find(value => value.title.startsWith("Equipment, Yes"));
+      cell.focus();
+      cell.click();
+      await vi.waitFor(() => expect(getNames()[2]).toBe("Pay, Yes: 100% (1)"));
+      expect((document.activeElement as HTMLElement).title).toBe("Equipment, Yes: 100% (1)");
+      expect(container.querySelector(".sa-heatmap__grid").scrollLeft).toBe(30);
+    });
+
+    test("only cells that filter are buttons", async () => {
+      await render({ name: "m", type: "heatmap" });
+      expect(getValues().map(value => value.tagName)).toStrictEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON", "SPAN", "BUTTON"]);
+      container.innerHTML = "";
+      await render({ name: "m", type: "heatmap" }, { allowSelection: false });
+      expect(container.querySelector("tbody button")).toBeNull();
+      container.innerHTML = "";
+      await render(pivot);
+      expect(container.querySelector("tbody button")).toBeNull();
+    });
+
+    test("no answers", async () => {
+      await render({ name: "m", type: "heatmap" }, { data: [{}] });
+      expect(getTexts(".sa-no-result")).toStrictEqual(["There are no results yet"]);
+      container.innerHTML = "";
+      await render(averagePivot, { data: [{}] });
+      expect(getTexts(".sa-no-result")).toStrictEqual(["There are no results yet"]);
+    });
+
+    test("averages of 0 are results", async () => {
+      await render({ ...pivot, visualizer: { categoryField: "department", series: [{ seriesField: "age", aggregation: "avg" }] } }, { data: [{ department: "s", age: 0 }] });
+      expect(getTexts("tbody td")).toStrictEqual(["0", "\u2013", "\u2013"]);
+    });
+
+    test("titles are displayed as text", async () => {
+      const title = "<img src=x onerror=alert(1)>";
+      await render({ name: "m", type: "heatmap" }, {}, [{ ...elements[0], rows: [{ value: "pay", text: title }] }]);
+      expect(getTexts("tbody th")).toStrictEqual([title]);
+      expect(container.querySelector("img")).toBeNull();
+    });
+
+    test("server data in a different order", async () => {
+      const result = { data: [[1, 3], [2, 1]], values: ["y", "n"], series: ["tools", "pay"] };
+      await render({ name: "m", type: "heatmap", visualizer: { cellValue: "count" } }, { data: () => Promise.resolve(result) });
+      expect(getTexts("tbody td")).toStrictEqual(["1", "0", "2", "3", "0", "1"]);
+    });
+  });
 });

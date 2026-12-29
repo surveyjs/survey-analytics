@@ -1,6 +1,16 @@
+import { ItemValue } from "survey-core";
 import type { SelectBase } from "./selectBase";
 import { IChartAdapter } from "./visualizerBase";
 import { DocumentHelper } from "./utils/documentHelper";
+import { localization } from "./localizationManager";
+
+import "./heatmap.scss";
+
+const percentageNotes = {
+  row: "heatmapRowPercentages",
+  column: "heatmapColumnPercentages",
+  total: "heatmapTotalPercentages"
+};
 
 export interface IHeatmapOptions {
   // "percentage" by default. Pivot summaries other than counts of answers are displayed as they are.
@@ -98,21 +108,85 @@ export class HeatmapAdapter implements IChartAdapter {
 
   public async update(node: HTMLElement): Promise<any> {
     const data = await this.model.getHeatmapData();
+    // Users continue from the same cell and scroll position after they filter data
+    const focusedKey = node.contains(document.activeElement) ? document.activeElement.getAttribute("data-key") : null;
+    const { scrollLeft = 0, scrollTop = 0 } = node.querySelector(".sa-heatmap__grid") || {};
     node.innerHTML = "";
-    const container = DocumentHelper.createElement("div", "sa-heatmap");
-    const table = DocumentHelper.createElement("table", "sa-heatmap__table");
-    getHeatmapCells(data, this.model.heatmapOptions).forEach(cells => {
-      const row = DocumentHelper.createElement("tr", "sa-heatmap__row");
-      cells.forEach(({ text }) => row.appendChild(DocumentHelper.createElement("td", "sa-heatmap__cell", { textContent: text })));
-      table.appendChild(row);
-    });
-    container.appendChild(table);
-    node.appendChild(container);
+    const isEmpty = data.values.every(row => row.every((value, column) => value === null || data.columns[column].isAnswerCount && value === 0));
+    if(isEmpty) {
+      node.appendChild(DocumentHelper.createElement("p", "sa-no-result", { textContent: localization.getString("noResults") }));
+      return;
+    }
+    const grid = this.render(node, data);
+    grid.scrollLeft = scrollLeft;
+    grid.scrollTop = scrollTop;
+    if(focusedKey !== null) {
+      node.querySelector<HTMLElement>("[data-key=\"" + focusedKey + "\"]")?.focus();
+    }
   }
 
   public destroy(node: HTMLElement): void {
     if(node) {
       node.innerHTML = "";
     }
+  }
+  private render(node: HTMLElement, data: IHeatmapData): HTMLElement {
+    const options = this.model.heatmapOptions;
+    const { rows, columns, values } = data;
+    const container = DocumentHelper.createElement("div", "sa-heatmap");
+    if(options.cellValue !== "count" && columns.some(({ isAnswerCount }) => isAnswerCount)) {
+      const textContent = localization.getString(percentageNotes[options.percentageBase] || percentageNotes.row);
+      container.appendChild(DocumentHelper.createElement("div", "sa-heatmap__note", { textContent }));
+    }
+
+    const createTitle = (textContent: string, scope: "row" | "col") => {
+      const title = DocumentHelper.createElement("th", "sa-heatmap__title sa-heatmap__title--" + scope, { textContent });
+      title.setAttribute("scope", scope);
+      return title;
+    };
+    const grid = DocumentHelper.createElement("div", "sa-heatmap__grid");
+    const table = DocumentHelper.createElement("table", "sa-heatmap__table");
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    headRow.appendChild(DocumentHelper.createElement("td", "sa-heatmap__title sa-heatmap__corner"));
+    columns.forEach(({ title }) => headRow.appendChild(createTitle(title, "col")));
+    head.appendChild(headRow);
+    table.appendChild(head);
+
+    const body = document.createElement("tbody");
+    getHeatmapCells(data, options).forEach((cells, rowIndex) => {
+      const row = document.createElement("tr");
+      row.appendChild(createTitle(rows[rowIndex], "row"));
+      cells.forEach((cell, columnIndex) => {
+        const { isAnswerCount, title } = columns[columnIndex];
+        const count = values[rowIndex][columnIndex];
+        const color = options.colorScale === "diverging" ? cell.side : "single";
+        const element = DocumentHelper.createElement("td", "sa-heatmap__cell sa-heatmap__cell--" + color);
+        element.style.setProperty("--sa-heatmap-strength", String(cell.strength));
+        const canSelect = this.model.supportSelection && count > 0;
+        const value = DocumentHelper.createElement(canSelect ? "button" : "span", "sa-heatmap__value", { textContent: cell.text });
+        const showCount = isAnswerCount && options.cellValue !== "count" && cell.value !== null;
+        DocumentHelper.setTooltip(value, rows[rowIndex] + ", " + title + ": " + cell.text + (showCount ? " (" + count + ")" : ""));
+        if(canSelect) {
+          value.setAttribute("type", "button");
+          value.setAttribute("data-key", rowIndex + "-" + columnIndex);
+          value.onclick = () => this.select(rowIndex, columnIndex, rows[rowIndex] + ": " + title);
+        }
+        element.appendChild(value);
+        row.appendChild(element);
+      });
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    grid.appendChild(table);
+    container.appendChild(grid);
+    node.appendChild(container);
+    return grid;
+  }
+
+  // Only matrices support selection
+  private select(row: number, column: number, text: string): void {
+    const answer = this.model.valuesSource()[column].value;
+    this.model.setSelection(new ItemValue({ [this.model.getSeriesValues()[row]]: answer }, text));
   }
 }
