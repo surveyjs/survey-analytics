@@ -615,11 +615,16 @@ export class PivotModel extends HistogramModel {
 
   protected setChartType(chartType: string) {
     const prev2Dchart = this.isXYChart();
+    // Pie and bar charts remove secondary axes but keep their series until the next setup
+    if(chartType === "heatmap" && this.questionsY.length !== this.yAxes.length) {
+      this.setupPivot();
+    }
     super.setChartType(chartType);
     if(prev2Dchart !== this.isXYChart()) {
       this.updateToolbar();
     }
-    if(!this.allowSecondaryAxis) {
+    // A heatmap has no axes and displays all series
+    if(!this.allowSecondaryAxis && this.chartType !== "heatmap") {
       this.useSecondaryYAxis = false;
     }
     this._sidebarWidget?.destroyPanel();

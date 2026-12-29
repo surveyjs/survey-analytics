@@ -3,6 +3,7 @@ import type { SelectBase } from "./selectBase";
 import { IChartAdapter } from "./visualizerBase";
 import { DocumentHelper } from "./utils/documentHelper";
 import { localization } from "./localizationManager";
+import { toPrecision } from "./utils";
 
 import "./heatmap.scss";
 
@@ -86,7 +87,7 @@ export function getHeatmapCells(data: IHeatmapData, options: IHeatmapOptions): A
     displayedValues.forEach((row, rowIndex) => row.forEach((value, i) => {
       cells[rowIndex][indexes[i]] = {
         value,
-        text: value === null ? "\u2013" : isPercentage ? Math.round(value) + "%" : String(value),
+        text: value === null ? "\u2013" : isPercentage ? Math.round(value) + "%" : String(toPrecision(value)),
         ...getColor(value, isAnswerCount && midpoint === undefined ? 0 : min, max, midpoint)
       };
     }));

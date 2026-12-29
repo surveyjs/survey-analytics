@@ -46,6 +46,10 @@ describe("Cells", () => {
     }));
   });
 
+  test("decimal sums are rounded", () => {
+    expect(getTexts(averages(0.1 + 0.2, 1234.5))).toStrictEqual([["0.3"], ["1234.5"]]);
+  });
+
   test("one color", () => {
     expect(getStrengths(createData([[0], [5], [10]]), { cellValue: "count" })).toStrictEqual([[0], [0.5], [1]]);
     expect(getStrengths(averages(3, 4, 5))).toStrictEqual([[0], [0.5], [1]]);
@@ -265,6 +269,23 @@ describe("Chart", () => {
       ],
       values: [[1, 0, 5], [1, 2, 1.5], [0, 0, null]]
     });
+  });
+
+  test("series on the secondary axis", async () => {
+    const series = [{ seriesField: "score", aggregation: "avg" }, { seriesField: "happy", yAxis: "secondary" }];
+    const { visualizer } = create({ ...pivot, type: "pivot", visualizer: { categoryField: "department", useSecondaryYAxis: true, availableTypes: ["vbar", "pie", "heatmap"], series } });
+    const getTitles = async () => (await visualizer.getHeatmapData()).columns.map(({ title }) => title);
+    visualizer.chartType = "heatmap";
+    expect(await getTitles()).toStrictEqual(["Score (Average)", "Yes", "No"]);
+    dashboard.setFilter("happy", "n");
+    expect((await visualizer.getHeatmapData()).values).toStrictEqual([[null, 0, 0], [2, 0, 2], [null, 0, 0]]);
+    dashboard.resetFilter();
+    visualizer.chartType = "vbar";
+    expect(visualizer.secondaryYAxes.length).toBe(1);
+    // Pie charts remove these series
+    visualizer.chartType = "pie";
+    visualizer.chartType = "heatmap";
+    expect(await getTitles()).toStrictEqual(["Score (Average)"]);
   });
 
   test("a number category", async () => {

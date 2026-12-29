@@ -89,14 +89,18 @@ test.describe("Heatmap", () => {
     });
   });
 
-  test("text is readable on all colors in light and dark themes", async ({ page }) => {
+  test("text is readable on all colors in all themes", async ({ page }) => {
     await open(page);
     expect(await getLowestContrast(page)).toBeGreaterThanOrEqual(4.5);
-    await page.addScriptTag({ url: "../node_modules/survey-core/themes/default-dark.js" });
-    await page.evaluate("dashboard.applyTheme(SurveyTheme.DefaultDark)");
-    await expect(page.locator(".sa-heatmap")).toHaveCount(4);
-    const isLightText = await page.locator(".sa-heatmap").first().evaluate(element => getComputedStyle(element).color);
-    expect(isLightText).not.toBe("rgb(28, 27, 32)");
-    expect(await getLowestContrast(page)).toBeGreaterThanOrEqual(4.5);
+    await page.addScriptTag({ url: "../node_modules/survey-core/themes/index.js" });
+    const themes: Array<string> = await page.evaluate("Object.keys(SurveyTheme).filter(name => SurveyTheme[name].cssVariables)");
+    expect(themes).toContain("DefaultDark");
+    const contrasts: { [theme: string]: number } = {};
+    for(const theme of themes) {
+      await page.evaluate("dashboard.applyTheme(SurveyTheme." + theme + ")");
+      await expect(page.locator(".sa-heatmap")).toHaveCount(4);
+      contrasts[theme] = await getLowestContrast(page);
+    }
+    expect(Object.keys(contrasts).filter(theme => contrasts[theme] < 4.5)).toStrictEqual([]);
   });
 });
