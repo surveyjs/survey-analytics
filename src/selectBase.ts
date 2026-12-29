@@ -258,7 +258,7 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
       this.chartTypes = this._chartAdapter.getChartTypes();
     }
     if(this.options.availableTypes) {
-      this.chartTypes = this.options.availableTypes;
+      this.chartTypes = this.options.availableTypes.slice();
     }
     if(this.getSeriesValues().length > 0 && this.chartTypes.indexOf("stackedbar") === -1) {
       this.chartTypes.push(this.type == "histogram" ? "stackedhistogram" : "stackedbar");
@@ -299,10 +299,12 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     const choices = this.valuesSource(); // In the survey order, unlike getValues()
     const values = this.getValues();
     const positions = choices.map(({ value }) => values.indexOf(value));
+    const counts = data.map(row => positions.map(position => row[position] || 0));
     return {
       rows: this.getSeriesLabels(),
       columns: choices.map(({ value }) => ({ title: ItemValue.getTextOrHtmlByValue(choices, value), group: 0, isAnswerCount: true })),
-      values: data.map(row => positions.map(position => row[position] || 0))
+      values: counts,
+      isEmpty: counts.every(row => row.every(count => count === 0))
     };
   }
 

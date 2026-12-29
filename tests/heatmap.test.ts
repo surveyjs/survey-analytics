@@ -13,7 +13,8 @@ function createData(values: Array<Array<number | null>>, groups?: Array<number>,
   return {
     rows: values.map((_, index) => "row" + index),
     columns: values[0].map((_, index) => ({ title: "column" + index, group: groups?.[index] ?? 0, isAnswerCount: isAnswerCount[index] ?? true })),
-    values
+    values,
+    isEmpty: false
   };
 }
 const averages = (...values: Array<number | null>) => createData(values.map(value => [value]), [0], [false]);
@@ -254,7 +255,8 @@ describe("Chart", () => {
     expect(await create({ name: "m", type: "heatmap" }).visualizer.getHeatmapData()).toStrictEqual({
       rows: ["Pay", "Equipment"],
       columns: ["No", "Partly", "Yes"].map(title => ({ title, group: 0, isAnswerCount: true })),
-      values: [[1, 1, 2], [3, 0, 1]]
+      values: [[1, 1, 2], [3, 0, 1]],
+      isEmpty: false
     });
   });
 
@@ -267,7 +269,8 @@ describe("Chart", () => {
         { title: "No", group: 0, isAnswerCount: true },
         { title: "Score (Average)", group: 1, isAnswerCount: false }
       ],
-      values: [[1, 0, 5], [1, 2, 1.5], [0, 0, null]]
+      values: [[1, 0, 5], [1, 2, 1.5], [0, 0, null]],
+      isEmpty: false
     });
   });
 
@@ -299,6 +302,25 @@ describe("Chart", () => {
     const { columns, values } = await create({ ...pivot, visualizer: { categoryField: "department" } }).visualizer.getHeatmapData();
     expect(columns).toStrictEqual([{ title: "Responses", group: 0, isAnswerCount: false }]);
     expect(values).toStrictEqual([[1], [3], [0]]);
+  });
+
+  test("running totals don't affect it", async () => {
+    const intervals = [{ start: 0, end: 40, label: "Under 40" }, { start: 40, end: 100, label: "40+" }];
+    const { visualizer } = create({ ...pivot, visualizer: { ...pivot.visualizer, categoryField: "age", intervals } });
+    visualizer.showRunningTotals = true;
+    expect((await visualizer.getHeatmapData()).values).toStrictEqual([[1, 1], [1, 1]]);
+    visualizer.chartType = "vbar";
+    expect((await visualizer.getCalculatedValues()).data).toStrictEqual([[1, 2], [1, 2]]);
+  });
+
+  test("available types of a developer don't change", () => {
+    const availableTypes = ["vbar"];
+    const { visualizer } = create({ ...pivot, visualizer: { ...pivot.visualizer, availableTypes } });
+    expect(visualizer.chartTypes).toContain("heatmap");
+    expect(availableTypes).toStrictEqual(["vbar"]);
+    const matrixTypes = ["bar"];
+    create({ name: "m", type: "heatmap", visualizer: { availableTypes: matrixTypes } });
+    expect(matrixTypes).toStrictEqual(["bar"]);
   });
 
   test("the transpose button is hidden", async () => {
@@ -400,6 +422,25 @@ describe("Chart", () => {
       container.innerHTML = "";
       await render(averagePivot, { data: [{}] });
       expect(getTexts(".sa-no-result")).toStrictEqual(["There are no results yet"]);
+    });
+
+    test.each<[string, any]>([
+      ["sums", { series: [{ seriesField: "age", aggregation: "sum" }] }],
+      ["counts of numbers", { series: [{ seriesField: "age" }] }],
+      ["no series", {}]
+    ])("no answers: %s", async (_name, visualizer) => {
+      const item = { ...pivot, visualizer: { categoryField: "department", ...visualizer } };
+      const responses = { data: [[0]], values: ["s"], series: ["age"], seriesIndexes: [0], aggregations: [visualizer.series?.[0].aggregation || "count"] };
+      for(const source of [[], () => Promise.resolve(responses)]) {
+        container.innerHTML = "";
+        await render(item, { data: source });
+        expect(getTexts(".sa-no-result")).toStrictEqual(["There are no results yet"]);
+      }
+    });
+
+    test("sums of 0 are results", async () => {
+      await render({ ...pivot, visualizer: { categoryField: "department", series: [{ seriesField: "age", aggregation: "sum" }] } }, { data: [{ department: "s", age: 0 }] });
+      expect(getTexts("tbody td")).toStrictEqual(["0", "0", "0"]);
     });
 
     test("averages of 0 are results", async () => {

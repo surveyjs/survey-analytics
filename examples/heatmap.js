@@ -1,6 +1,10 @@
 const departments = ["Sales", "Support", "Warehouse", "IT"];
 const topics = ["Pay", "Manager", "Equipment", "Work-life balance", "Training", "Office"];
-const locations = Array.from({ length: 30 }, (_, i) => "Location " + (i + 1));
+const countries = [
+  "Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "Denmark", "Egypt", "Finland",
+  "France", "Germany", "Greece", "India", "Indonesia", "Ireland", "Italy", "Japan", "Mexico", "Netherlands",
+  "Norway", "Poland", "Portugal", "South Africa", "South Korea", "Spain", "Sweden", "Switzerland", "United Kingdom", "United States"
+];
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const survey = new Survey.SurveyModel({
   elements: [
@@ -9,7 +13,7 @@ const survey = new Survey.SurveyModel({
     { type: "radiogroup", name: "recommend", title: "Would you recommend working here?", choices: ["Yes", "Not sure", "No"] },
     { type: "rating", name: "score", title: "Overall score" },
     { type: "rating", name: "workload", title: "Workload" },
-    { type: "dropdown", name: "location", title: "Location", choices: locations },
+    { type: "dropdown", name: "country", title: "Country", choices: countries },
     { type: "dropdown", name: "month", title: "Month", choices: months }
   ]
 });
@@ -32,7 +36,7 @@ const data = Array.from({ length: 600 }, () => {
     recommend: random() < mood ? "Yes" : random() < 0.5 ? "Not sure" : "No",
     score: Math.min(5, 1 + Math.floor(random() * 3 + mood * 3)),
     workload: 1 + Math.floor(random() * 5),
-    location: pick(locations),
+    country: pick(countries),
     month: pick(months)
   };
 });
@@ -58,8 +62,8 @@ const dashboard = new window[dashboardLibrary].Dashboard({
       }
     },
     {
-      name: "responses", type: "heatmap", title: "Responses by location and month",
-      visualizer: { categoryField: "location", series: [{ seriesField: "month" }], cellValue: "count" }
+      name: "responses", type: "heatmap", title: "Responses by country and month",
+      visualizer: { categoryField: "country", series: [{ seriesField: "month" }], cellValue: "count" }
     }
   ]
 });

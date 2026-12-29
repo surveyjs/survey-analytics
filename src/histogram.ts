@@ -555,7 +555,8 @@ export class HistogramModel extends SelectBase {
 
   public async getCalculatedValues(): Promise<ICalculationResult> {
     const result = await super.getCalculatedValues();
-    if(this.showRunningTotals) {
+    // Percentages in a heatmap need separate numbers
+    if(this.showRunningTotals && this.chartType !== "heatmap") {
       const resultData: Array<Array<number>> = JSON.parse(JSON.stringify(result.data));
       for(let i = 0; i < resultData.length; i++) {
         for(let j = 1; j < resultData[i].length; j++) {

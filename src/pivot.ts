@@ -506,7 +506,7 @@ export class PivotModel extends HistogramModel {
     const type = this.requestedChartType;
     if(!type) return;
     if(this.chartTypes.indexOf(type) === -1) {
-      this.chartTypes.push(type);
+      this.chartTypes = this.chartTypes.concat(type);
     }
     this._chartType = type;
     this.updateChartAdapter();
@@ -522,6 +522,14 @@ export class PivotModel extends HistogramModel {
     const { data, hasValues } = await this.getCalculatedValues();
     const axisIndexes = this.getSeriesAxisIndexes();
     const titles = axisIndexes.length > 0 ? this.getSeriesLabels() : [localization.getString("responses")];
+    const values = this.getLabels().map((_, row) => titles.map((_, column) =>
+      hasValues && !hasValues[column]?.[row] ? null : data[column]?.[row] ?? 0));
+    // A sum of 0 is a result if there are responses. Servers don't return their number.
+    const isServerData = !!this.dataProvider.dataFn;
+    const canBeEmpty = titles.map((_, column) => {
+      const aggregation = this.yAxes[axisIndexes[column]]?.aggregation || "count";
+      return aggregation === "count" || aggregation === "sum" && (isServerData || this.data.length === 0);
+    });
     return {
       rows: this.getLabels(),
       columns: titles.map((title, index) => {
@@ -529,8 +537,8 @@ export class PivotModel extends HistogramModel {
         const isAnswer = axisIndexes.length > 0 && this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
         return { title, group: axisIndex, isAnswerCount: isAnswer && (this.yAxes[axisIndex].aggregation || "count") === "count" };
       }),
-      values: this.getLabels().map((_, row) => titles.map((_, column) =>
-        hasValues && !hasValues[column]?.[row] ? null : data[column]?.[row] ?? 0))
+      values,
+      isEmpty: values.every(row => row.every((value, column) => value === null || canBeEmpty[column] && value === 0))
     };
   }
 
@@ -709,13 +717,19 @@ export class PivotModel extends HistogramModel {
     const intervals = this.intervals;
     const groups = intervals.map(({ start, end }, i) =>
       answers.filter(({ continuous }) => start <= continuous && (continuous < end || i === intervals.length - 1)));
-    const { data, seriesIndexes, aggregations } = externalData;
-    return {
+    const { data, hasValues, seriesIndexes, aggregations } = externalData;
+    const getCells = (rowIndex: number, group: Array<{ index: number }>) =>
+      group.map(({ index }) => index).filter(index => !hasValues || hasValues[rowIndex][index]);
+    const result = {
       ...externalData,
       values: this.getValues(),
       data: data.map((row: Array<number>, i: number) => groups.map(group =>
-        this.combineSummaries(group.map(({ index }) => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
+        this.combineSummaries(getCells(i, group).map(index => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
     };
+    if(hasValues) {
+      result.hasValues = data.map((_, i: number) => groups.map(group => getCells(i, group).length > 0 ? 1 : 0));
+    }
+    return result;
   }
 
   private combineSummaries(numbers: Array<number>, aggregation: SeriesAggregation = "count"): number {

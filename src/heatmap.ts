@@ -36,6 +36,8 @@ export interface IHeatmapData {
   columns: Array<IHeatmapColumn>;
   // values[row][column], null if there are no answers
   values: Array<Array<number | null>>;
+  // There are no answers in the whole grid
+  isEmpty: boolean;
 }
 
 export interface IHeatmapCell {
@@ -113,8 +115,7 @@ export class HeatmapAdapter implements IChartAdapter {
     const focusedKey = node.contains(document.activeElement) ? document.activeElement.getAttribute("data-key") : null;
     const { scrollLeft = 0, scrollTop = 0 } = node.querySelector(".sa-heatmap__grid") || {};
     node.innerHTML = "";
-    const isEmpty = data.values.every(row => row.every((value, column) => value === null || data.columns[column].isAnswerCount && value === 0));
-    if(isEmpty) {
+    if(data.isEmpty) {
       node.appendChild(DocumentHelper.createElement("p", "sa-no-result", { textContent: localization.getString("noResults") }));
       return;
     }
