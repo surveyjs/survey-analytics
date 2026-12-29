@@ -126,8 +126,6 @@ export interface IVisualizationPanelOptions extends ISelectBaseVisualizerOptions
    *
    * Default value: `true`
    *
-   * [How to Disable the Layout Engine](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/50a2f6f755193afb4733435e2942f80c98731e84/categories/data-visualization/custom-layout.md (linkStyle))
-   *
    * [Demo: Event Feedback Survey Analysis](https://surveyjs.io/dashboard/examples/event-feedback-survey-analysis/ (linkStyle))
    * @see layoutEngine
    */
