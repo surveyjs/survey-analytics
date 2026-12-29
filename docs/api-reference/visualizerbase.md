@@ -31,8 +31,6 @@ An object with the following properties:
 - `type`: `string`\
 *(Optional)* The visualizer's type.
 
-[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
-
 ## Properties
 
 ### `footerVisualizer`
@@ -142,15 +140,13 @@ Returns calculated values used for visualization. If a user applies a filter, th
 
 To access an array of source survey results, use the [`surveyData`](#surveyData) property.
 
-[Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
-
 ### `getState()`
 
 **Return value:** `any`
 
 Returns an object with properties that describe the current visualizer state. The properties are different for each individual visualizer.
 
-> This method is overriden in classes descendant from `VisualizerBase`.
+> This method is overridden in classes descendant from `VisualizerBase`.
 
 **Related APIs:** [`setState`](#setState), [`resetState`](#resetState), [`onStateChanged`](#onStateChanged)
 
@@ -229,7 +225,7 @@ Renders the visualizer inside a specified container.
 
 Resets the visualizer state.
 
-> This method is overriden in classes descendant from `VisualizerBase`.
+> This method is overridden in classes descendant from `VisualizerBase`.
 
 Available since: v2.3.5
 
@@ -239,7 +235,7 @@ Available since: v2.3.5
 
 Sets the visualizer state.
 
-> This method is overriden in classes descendant from `VisualizerBase`.
+> This method is overridden in classes descendant from `VisualizerBase`.
 
 **Parameters:**
 
