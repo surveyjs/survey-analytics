@@ -32,6 +32,8 @@ export declare type ICalculationResult<T = number> = {
   data: Array<Array<T>>,
   values: Array<string>,
   series?: Array<string>,
+  // For pivot summaries, such as averages: 1 if a number in "data" is a real value, and 0 if there is nothing to summarize
+  hasValues?: Array<Array<number>>,
 };
 
 export interface IAnswersData {

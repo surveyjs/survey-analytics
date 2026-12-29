@@ -1,3 +1,5 @@
+import { SurveyModel } from "survey-core";
+import { PivotModel } from "../src/pivot";
 import { getHeatmapCells, IHeatmapData, IHeatmapOptions } from "../src/heatmap";
 
 function createData(values: Array<Array<number | null>>, groups?: Array<number>, isAnswerCount: Array<boolean> = []): IHeatmapData {
@@ -65,5 +67,40 @@ describe("Cells", () => {
     (["sequential", "diverging"] as const).forEach(colorScale => {
       expect(getStrengths(averages(3, null, 5), { colorScale })[1]).toStrictEqual([0]);
     });
+  });
+});
+
+describe("Pivot summaries without values", () => {
+  const questions = new SurveyModel({
+    elements: [
+      { type: "dropdown", name: "category", choices: ["a", "b", "c"] },
+      { type: "text", inputType: "number", name: "amount" },
+      { type: "dropdown", name: "plan", choices: ["Free", "Pro"] }
+    ]
+  }).getAllQuestions();
+  const data = [{ category: "a", amount: 0, plan: "Pro" }, { category: "b", amount: "text" }];
+  const getResult = (series: Array<any>, source: any = data) => new PivotModel(questions, source, { categoryField: "category", series }).getCalculatedValues();
+
+  test("a real 0 differs from a missing average", async () => {
+    const result = await getResult([{ seriesField: "amount", aggregation: "avg" }]);
+    expect(result.data).toStrictEqual([[0, 0, 0]]);
+    expect(result.hasValues).toStrictEqual([[1, 0, 0]]);
+  });
+
+  test("counts always have values", async () => {
+    const result = await getResult([{ seriesField: "plan" }, { seriesField: "amount", aggregation: "median" }]);
+    expect(result.hasValues).toStrictEqual([[1, 1, 1], [1, 1, 1], [1, 0, 0]]);
+  });
+
+  test("results with only counts and sums don't change", async () => {
+    const result = await getResult([{ seriesField: "plan" }, { seriesField: "amount", aggregation: "sum" }]);
+    expect(Object.keys(result)).not.toContain("hasValues");
+  });
+
+  test("a server that doesn't return this information", async () => {
+    const response = { data: [[4]], values: ["b"], series: ["amount"], seriesIndexes: [0], aggregations: ["avg"] };
+    const result = await getResult([{ seriesField: "amount", aggregation: "avg" }], () => Promise.resolve(response));
+    expect(result.data).toStrictEqual([[0, 4, 0]]);
+    expect(Object.keys(result)).not.toContain("hasValues");
   });
 });

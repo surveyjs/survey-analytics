@@ -117,6 +117,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
       }));
       expect(actual.values).toStrictEqual(expected.values);
       expect(actual.series).toStrictEqual(expected.series);
+      expect(actual.hasValues).toStrictEqual(expected.hasValues);
       expect(actual.data.length).toBe(expected.data.length);
       expected.data.forEach((row, i) => row.forEach((value, j) => expect(actual.data[i][j]).toBeCloseTo(value as any, 8)));
       expect(expected.data.some(row => row.some(value => value as any > 0))).toBe(true);
@@ -157,7 +158,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
 
     test("the required filter applies", async () => {
       const result: any = await retrieve({ requiredFilter: { "json.plan": "Pro" }, categoryField: "region", series: [{ seriesField: "amount", questionType: "text", aggregation: "max" }] });
-      expect(result).toStrictEqual({ data: [[60]], values: ["Asia"], series: ["amount"], seriesIndexes: [0], aggregations: ["max"] });
+      expect(result).toStrictEqual({ data: [[60]], values: ["Asia"], series: ["amount"], seriesIndexes: [0], aggregations: ["max"], hasValues: [[1]] });
     });
   });
 

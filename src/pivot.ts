@@ -775,16 +775,32 @@ export class PivotModel extends HistogramModel {
     return currentValue;
   }
 
-  private calculateSummaries(statistics: Array<Array<number>>): void {
+  // Returns the index of an axis for each series
+  private getSeriesAxisIndexes(): Array<number> {
+    return [].concat(...this.questionsY.map((q, index) =>
+      this.getQuestionValueType(q.question) === "enum" ? q.getValues().map(() => index) : [index]));
+  }
+
+  private isQuerySeries(): Array<boolean> {
+    return this.getSeriesAxisIndexes().map(index => this.isQueryAggregation(this.yAxes[index]?.aggregation));
+  }
+
+  // Returns ICalculationResult.hasValues
+  private calculateSummaries(statistics: Array<Array<number>>): Array<Array<number>> {
+    const isQuerySeries = this.isQuerySeries();
+    const hasValues = statistics.map((row, index) => row.map(() => isQuerySeries[index] ? 0 : 1));
     this._summaries.forEach(({ axis, records }, seriesIndex) => {
       const name = axis.valueName || axis.dataName;
       const field = this.questions.filter(q => q.name === name)[0]?.valueName || name;
       records.forEach((categoryRecords, valueIndex) => {
         const value = calculateMeasure(categoryRecords, { type: axis.aggregation as AggregationType, field, percentile: this.options.percentile });
         statistics[seriesIndex][valueIndex] = toPrecision(value ?? 0);
+        const isEmpty = value === null || axis.aggregation === "distinctCount" && value === 0;
+        hasValues[seriesIndex][valueIndex] = isEmpty ? 0 : 1;
       });
     });
     this._summaries = [];
+    return hasValues;
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
@@ -796,18 +812,26 @@ export class PivotModel extends HistogramModel {
       }
     });
     const groupedData = this.groupExternalData(externalData);
-    const { data, values, series, seriesIndexes } = groupedData;
+    const { data, values, series, seriesIndexes, hasValues } = groupedData;
     if(!seriesIndexes || this.questionsY.length === 0) return super.convertFromExternalData(groupedData);
     // Different series can have the same names, for example, the average and median of one question
     const positions = this.getSeriesValueIndexes();
-    const rows = this.getSeriesValues().map(() => []);
-    data.forEach((row: Array<number>, i: number) => {
-      const axisIndex = seriesIndexes[i];
-      const isEnum = this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
-      const position = positions[this.getSeriesKey(axisIndex) + (isEnum ? "_" + series[i] : "")];
-      if(position !== undefined) rows[position] = row;
-    });
-    return { ...super.convertFromExternalData({ data: rows, values }), series: this.getSeriesValues() };
+    const convertRows = (source: Array<Array<number>>) => {
+      const rows = this.getSeriesValues().map(() => []);
+      source.forEach((row, i) => {
+        const axisIndex = seriesIndexes[i];
+        const isEnum = this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
+        const position = positions[this.getSeriesKey(axisIndex) + (isEnum ? "_" + series[i] : "")];
+        if(position !== undefined) rows[position] = row;
+      });
+      return super.convertFromExternalData({ data: rows, values });
+    };
+    const result: ICalculationResult = { ...convertRows(data), series: this.getSeriesValues() };
+    if(hasValues && this.hasNamedSummaries) {
+      const isQuerySeries = this.isQuerySeries();
+      result.hasValues = convertRows(hasValues).data.map((row, index) => isQuerySeries[index] ? row : row.map(() => 1));
+    }
+    return result;
   }
 
   protected getCalculatedValuesCore(): ICalculationResult {
@@ -861,11 +885,12 @@ export class PivotModel extends HistogramModel {
         }
       });
     }
-    this.calculateSummaries(statistics);
+    const hasValues = this.calculateSummaries(statistics);
     return {
       data: statistics,
       values: this.valueType === "enum" ? this.getValues() : this.intervals.map(i => i.label),
       series: series,
+      ...(this.hasNamedSummaries && { hasValues })
     };
   }
 
