@@ -48,8 +48,6 @@ describe("countAnswered", () => {
 });
 
 describe("Sample size line", () => {
-  const getNote = (threshold: number) => ` \u00B7 Fewer than ${threshold} answers. Interpret results with caution.`;
-  const note = getNote(30);
   const adapterType = VisualizerBase.chartAdapterType;
   const postponeFunction = PostponeHelper.postponeFunction;
   let container: HTMLElement;
@@ -74,7 +72,8 @@ describe("Sample size line", () => {
     dashboard.render(container);
     return dashboard;
   }
-  const getLines = () => Array.from(container.querySelectorAll(".sa-visualizer__sample-size")).map(el => el.textContent);
+  const getLines = () => Array.from(container.querySelectorAll(".sa-visualizer__sample-size")).map(el => el.firstElementChild?.textContent ?? "");
+  const getBadges = () => Array.from(container.querySelectorAll(".sa-visualizer__sample-size-badge")).map(el => el.textContent);
   // The first responses have an answer to q1
   const createData = (total: number, answered: number) => Array.from({ length: total }, (_, i) => i < answered ? { q1: "a" } : {});
 
@@ -84,12 +83,15 @@ describe("Sample size line", () => {
   test("there is no line by default", () => {
     render([q1], createData(3, 2), { showSampleSize: undefined });
     expect(getLines()).toStrictEqual([]);
+    expect(getBadges()).toStrictEqual([]);
   });
 
-  test("the line is above the toolbar and the chart", () => {
+  test("the badge follows the count above the toolbar", () => {
     render([q1], createData(3, 2));
     const line = container.querySelector(".sa-visualizer__sample-size");
     expect(line.nextElementSibling.classList.contains("sa-visualizer__toolbar")).toBe(true);
+    const badge = line.querySelector(".sa-visualizer__sample-size-badge");
+    expect(badge.previousElementSibling.textContent).toBe("2 of 3 people answered");
   });
 
   test("the line follows filters", () => {
@@ -98,9 +100,11 @@ describe("Sample size line", () => {
     const dashboard = render([q1, q2], data);
     expect(getLines()[0]).toBe("35 of 40 people answered");
     dashboard.setFilter("q2", "x");
-    expect(getLines()[0]).toBe("9 of 11 people answered" + note);
+    expect(getLines()[0]).toBe("9 of 11 people answered");
+    expect(getBadges()[0]).toBe("Fewer than 30 answers");
     dashboard.setFilter("q2", "z");
     expect(getLines()[0]).toBe("");
+    expect(getBadges()).toStrictEqual([]);
     dashboard.resetFilter();
     expect(getLines()[0]).toBe("35 of 40 people answered");
   });
@@ -111,16 +115,17 @@ describe("Sample size line", () => {
     [11, 0, undefined, false],
     [40, 29, 0, false],
     [40, 35, 36, true]
-  ])("%i responses, %i answers, threshold %s: note is %s", (total, answered, smallSampleThreshold, expected) => {
+  ])("%i responses, %i answers, threshold %s: badge is %s", (total, answered, smallSampleThreshold, expected) => {
     render([q1], createData(total, answered), { smallSampleThreshold });
-    expect(getLines()).toStrictEqual([`${answered} of ${total} people answered` + (expected ? getNote(smallSampleThreshold ?? 30) : "")]);
+    expect(getLines()).toStrictEqual([`${answered} of ${total} people answered`]);
+    expect(getBadges()).toStrictEqual(expected ? [`Fewer than ${smallSampleThreshold ?? 30} answers`] : []);
   });
 
   test("an item overrides the dashboard", () => {
     const data = [{ q1: "a", q2: "x" }, { q1: "a" }];
     const items = (showSampleSize: boolean) => [{ name: "q1", visualizer: { showSampleSize, smallSampleThreshold: 0 } }, "q2"];
     render([q1, q2], data, { items: items(false) });
-    expect(getLines()).toStrictEqual(["1 of 2 people answered" + note]);
+    expect(getLines()).toStrictEqual(["1 of 2 people answered"]);
     container.innerHTML = "";
     render([q1, q2], data, { items: items(true), showSampleSize: false });
     expect(getLines()).toStrictEqual(["2 of 2 people answered"]);
@@ -129,24 +134,25 @@ describe("Sample size line", () => {
   test("a question with several chart types has one line", () => {
     const dashboard = render([{ type: "rating", name: "q1" }], [{ q1: 3 }, {}]);
     const wrapper: any = dashboard.visualizers[0];
-    const text = "1 of 2 people answered" + note;
+    const text = "1 of 2 people answered";
     expect(wrapper.getVisualizers().length).toBeGreaterThan(1);
     expect(getLines()).toStrictEqual([text]);
     wrapper.getVisualizers().forEach(visualizer => {
       wrapper.setVisualizer(visualizer.type);
       expect(getLines()).toStrictEqual([text]);
+      expect(getBadges()).toStrictEqual(["Fewer than 30 answers"]);
     });
   });
 
   test("questions in dynamic panels have their own lines", () => {
     render([{ type: "paneldynamic", name: "p", templateElements: [q1, q2] }], [{ p: [{ q1: "a" }, { q1: "b", q2: "x" }] }, { p: [{ q1: "a" }] }, {}]);
-    expect(getLines()).toStrictEqual(["2 of 3 people answered" + note, "1 of 3 people answered" + note]);
+    expect(getLines()).toStrictEqual(["2 of 3 people answered", "1 of 3 people answered"]);
   });
 
   test("columns of a matrix with dropdowns have their own lines", () => {
     const columns = [{ name: "c1", cellType: "dropdown", choices: [1, 2] }, { name: "c2", cellType: "dropdown", choices: [3, 4] }];
     render([{ type: "matrixdropdown", name: "m", columns, rows: ["r1", "r2"] }], [{ m: { r1: { c1: 1 }, r2: { c1: 2, c2: 3 } } }, { m: { r2: { c1: 1 } } }, {}]);
-    expect(getLines()).toStrictEqual(["2 of 3 people answered" + note, "1 of 3 people answered" + note]);
+    expect(getLines()).toStrictEqual(["2 of 3 people answered", "1 of 3 people answered"]);
   });
 
   test("composite questions have a line for each inner question", () => {
@@ -156,7 +162,7 @@ describe("Sample size line", () => {
       const questions = new SurveyModel({ elements: [{ type: "samplesize", name: "c" }] }).getAllQuestions();
       const data = [{ c: { q1: "a", q2: "x" } }, { c: { q1: "a" } }, {}];
       new VisualizationPanel(questions, data, { showSampleSize: true } as any).render(container);
-      expect(getLines()).toStrictEqual(["2 of 3 people answered" + note, "1 of 3 people answered" + note]);
+      expect(getLines()).toStrictEqual(["2 of 3 people answered", "1 of 3 people answered"]);
     } finally {
       ComponentCollection.Instance.clear();
     }
@@ -166,9 +172,9 @@ describe("Sample size line", () => {
     const questions = new SurveyModel({ elements: [q1, q2] }).getAllQuestions();
     const items = [{ name: "pivot", type: "pivot", visualizer: { questions, categoryField: "q1", series: [{ seriesField: "q2" }] } }];
     const dashboard = render([q1, q2], [{ q1: "a", q2: "x" }, { q1: "a" }, {}], { items });
-    expect(getLines()).toStrictEqual(["2 of 3 people answered" + note]);
+    expect(getLines()).toStrictEqual(["2 of 3 people answered"]);
     (dashboard.items[0].visualizer as any).categoryField = "q2";
-    expect(getLines()).toStrictEqual(["1 of 3 people answered" + note]);
+    expect(getLines()).toStrictEqual(["1 of 3 people answered"]);
   });
 
   test("a pivot chart without a valid category has no line", () => {
@@ -182,7 +188,7 @@ describe("Sample size line", () => {
   test("the line disappears if data is removed", () => {
     const visualizer = new VisualizerBase(new SurveyModel({ elements: [q1] }).getAllQuestions()[0], createData(3, 2), { showSampleSize: true });
     visualizer.render(container);
-    expect(getLines()).toStrictEqual(["2 of 3 people answered" + note]);
+    expect(getLines()).toStrictEqual(["2 of 3 people answered"]);
     visualizer.updateData(undefined);
     expect(getLines()).toStrictEqual([""]);
   });
@@ -193,13 +199,13 @@ describe("Sample size line", () => {
     [{ type: "matrixdropdown", name: "inner", columns: [{ name: "c", cellType: "dropdown", choices: [1] }], rows: ["r1", "r2"] }, { r1: { c: 1 } }]
   ])("charts two levels deep have no line, because their answers can't be found: %j", (inner, answer) => {
     render([{ type: "paneldynamic", name: "outer", templateElements: [q2, inner] }], [{ outer: [{ q2: "x", inner: answer }] }]);
-    expect(getLines()).toStrictEqual(["1 of 1 people answered" + note]);
+    expect(getLines()).toStrictEqual(["1 of 1 people answered"]);
   });
 
   test("the total responses card and comments have no line", () => {
     render([{ ...q1, showCommentArea: true }], [{ q1: "a", "q1-Comment": "text" }, {}], { items: ["responsecount", "q1"] });
     expect(container.querySelector(".sa-visualizer__footer .sa-visualizer__content")).toBeTruthy();
-    expect(getLines()).toStrictEqual(["1 of 2 people answered" + note]);
+    expect(getLines()).toStrictEqual(["1 of 2 people answered"]);
   });
 
   test("server data has no line", () => {
@@ -209,11 +215,12 @@ describe("Sample size line", () => {
 
   test("the line is translated", () => {
     const locale = localization.currentLocale;
-    localization.locales["test"] = { sampleSize: "{1}: {0}", smallSample: "< {0}!" };
+    localization.locales["test"] = { sampleSize: "{1}: {0}", smallSample: "< {0}" };
     try {
       const dashboard = render([q1], createData(3, 2));
       dashboard.locale = "test";
-      expect(getLines()).toStrictEqual(["3: 2 \u00B7 < 30!"]);
+      expect(getLines()).toStrictEqual(["3: 2"]);
+      expect(getBadges()).toStrictEqual(["< 30"]);
     } finally {
       localization.currentLocale = locale;
       delete localization.locales["test"];
