@@ -238,7 +238,7 @@ export class AlternativeVisualizersWrapper
   /**
    * Returns an object with properties that describe a current visualizer state. The properties are different for each individual visualizer.
    *
-   * > This method is overriden in descendant classes.
+   * > This method is overridden in descendant classes.
    * @see setState
    * @see resetState
    */

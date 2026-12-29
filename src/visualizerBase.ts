@@ -1190,7 +1190,7 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Returns an object with properties that describe the current visualizer state. The properties are different for each individual visualizer.
    *
-   * > This method is overriden in classes descendant from `VisualizerBase`.
+   * > This method is overridden in classes descendant from `VisualizerBase`.
    * @see setState
    * @see resetState
    * @see onStateChanged
@@ -1216,7 +1216,7 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Sets the visualizer state.
    *
-   * > This method is overriden in classes descendant from `VisualizerBase`.
+   * > This method is overridden in classes descendant from `VisualizerBase`.
    * @see getState
    * @see resetState
    * @see onStateChanged
@@ -1236,7 +1236,7 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Resets the visualizer state.
    *
-   * > This method is overriden in classes descendant from `VisualizerBase`.
+   * > This method is overridden in classes descendant from `VisualizerBase`.
    * @see getState
    * @see setState
    * @see onStateChanged
