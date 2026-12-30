@@ -307,6 +307,18 @@ export var swedishStrings = {
   aggregationSum: "Summa",
   // [Auto-translated] "Average"
   aggregationAverage: "Genomsnitt",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Median",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimum",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Maximum",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentil{0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Standardavvikelse",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Särskild räkning",
   // [Auto-translated] "Close"
   close: "Stäng",
   // [Auto-translated] "K"

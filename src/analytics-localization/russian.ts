@@ -307,6 +307,18 @@ export var russianStrings = {
   aggregationSum: "Сумма",
   // [Auto-translated] "Average"
   aggregationAverage: "Средний показатель",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Медиана",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Минимум",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Максимум",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Процентильный {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Стандартное отклонение",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Отдельный граф",
   // [Auto-translated] "Close"
   close: "Закрыть",
   // [Auto-translated] "K"

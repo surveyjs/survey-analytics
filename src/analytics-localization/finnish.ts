@@ -307,6 +307,18 @@ export var finnishStrings = {
   aggregationSum: "Summa",
   // [Auto-translated] "Average"
   aggregationAverage: "Keskiarvo",
+  // [Auto-translated] "Median"
+  aggregationMedian: "mediaani",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimimäärä",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Maksimi",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Prosenttipisteen {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Keskihajonta",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Erillinen lukumäärä",
   // [Auto-translated] "Close"
   close: "Sulje",
   // [Auto-translated] "K"

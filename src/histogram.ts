@@ -530,14 +530,20 @@ export class HistogramModel extends SelectBase {
   }
 
   // A server returns the count of each answer, and answers are grouped into intervals here
-  public convertFromExternalData(externalData: any): ICalculationResult {
+  // Returns false if a server has already grouped answers, or there is nothing to group
+  protected hasUngroupedValues(externalData: any): boolean {
     const values: Array<any> = externalData.values || [];
     const isReadable = value => !isNaN(this.valueType === "date" ? Date.parse(value) : Number(value));
     const isIntervalLabels = values.length === this.customIntervals?.length
       && this.customIntervals.every(interval => values.indexOf(interval.label) !== -1);
-    if(this.valueType === "enum" || this.getSeriesValues().length > 0 || !values.some(isReadable) || isIntervalLabels) {
+    return this.valueType !== "enum" && values.some(isReadable) && !isIntervalLabels;
+  }
+
+  public convertFromExternalData(externalData: any): ICalculationResult {
+    if(this.getSeriesValues().length > 0 || !this.hasUngroupedValues(externalData)) {
       return super.convertFromExternalData(externalData);
     }
+    const values: Array<any> = externalData.values;
     const answers = values
       .map((value, index) => ({ original: value, continuous: this.getContinuousValue(value), count: Number(externalData.data[0][index]) || 0 }))
       .filter(answer => !isNaN(answer.continuous))

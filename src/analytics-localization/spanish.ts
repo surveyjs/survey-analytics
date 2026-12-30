@@ -307,6 +307,18 @@ export var spanishStrings = {
   aggregationSum: "Suma",
   // "Average"
   aggregationAverage: "Promedio",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Mediana",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Mínimo",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Máximo",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentil {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Desviación estándar",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Recuento distinto",
   // "Close"
   close: "Cerrar",
   // [Auto-translated] "K"

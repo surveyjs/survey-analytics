@@ -307,6 +307,18 @@ export var dutchStrings = {
   aggregationSum: "Som",
   // [Auto-translated] "Average"
   aggregationAverage: "Gemiddeld",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Median",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimum",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Maximum",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentiel {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Standaarddeviatie",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Distinctie telling",
   // [Auto-translated] "Close"
   close: "Sluit",
   // [Auto-translated] "K"

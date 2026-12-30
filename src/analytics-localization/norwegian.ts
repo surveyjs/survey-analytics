@@ -307,6 +307,18 @@ export var norwegianStrings = {
   aggregationSum: "Sum",
   // [Auto-translated] "Average"
   aggregationAverage: "Gjennomsnitt",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Median",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimum",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Maksimum",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentil{0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Standardavvik",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Særskilt antall",
   // [Auto-translated] "Close"
   close: "Lukk",
   // [Auto-translated] "K"

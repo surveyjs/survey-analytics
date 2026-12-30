@@ -307,6 +307,18 @@ export var arabicStrings = {
   aggregationSum: "المجموع",
   // [Auto-translated] "Average"
   aggregationAverage: "المتوسط",
+  // [Auto-translated] "Median"
+  aggregationMedian: "الوسيط",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "الحد الأدنى",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "الحد الأقصى",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "{0} النسبة المئوية",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "الانحراف المعياري",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "العد المميز",
   // [Auto-translated] "Close"
   close: "إغلاق",
   // [Auto-translated] "K"
