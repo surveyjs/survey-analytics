@@ -117,7 +117,7 @@ export var englishStrings = {
   responses: "Responses",
   totalResponses: "Total responses",
   sampleSize: "{0} of {1} people answered",
-  smallSample: "Fewer than {0} answers",
+  smallSample: "Fewer than {0} answers. Interpret results with caution.",
   visualizer_nps: "NPS",
   visualizer_boolean: "Chart",
   visualizer_options: "Table",

@@ -101,7 +101,7 @@ describe("Sample size line", () => {
     expect(getLines()[0]).toBe("35 of 40 people answered");
     dashboard.setFilter("q2", "x");
     expect(getLines()[0]).toBe("9 of 11 people answered");
-    expect(getBadges()[0]).toBe("Fewer than 30 answers");
+    expect(getBadges()[0]).toBe("Fewer than 30 answers. Interpret results with caution.");
     dashboard.setFilter("q2", "z");
     expect(getLines()[0]).toBe("");
     expect(getBadges()).toStrictEqual([]);
@@ -118,7 +118,7 @@ describe("Sample size line", () => {
   ])("%i responses, %i answers, threshold %s: badge is %s", (total, answered, smallSampleThreshold, expected) => {
     render([q1], createData(total, answered), { smallSampleThreshold });
     expect(getLines()).toStrictEqual([`${answered} of ${total} people answered`]);
-    expect(getBadges()).toStrictEqual(expected ? [`Fewer than ${smallSampleThreshold ?? 30} answers`] : []);
+    expect(getBadges()).toStrictEqual(expected ? [`Fewer than ${smallSampleThreshold ?? 30} answers. Interpret results with caution.`] : []);
   });
 
   test("an item overrides the dashboard", () => {
@@ -140,7 +140,7 @@ describe("Sample size line", () => {
     wrapper.getVisualizers().forEach(visualizer => {
       wrapper.setVisualizer(visualizer.type);
       expect(getLines()).toStrictEqual([text]);
-      expect(getBadges()).toStrictEqual(["Fewer than 30 answers"]);
+      expect(getBadges()).toStrictEqual(["Fewer than 30 answers. Interpret results with caution."]);
     });
   });
 
