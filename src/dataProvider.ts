@@ -1,4 +1,6 @@
 import { Event } from "survey-core";
+import { IDateRange } from "./utils/calculationDateRanges";
+import { DatePeriodEnum } from "./utils/dateRangeModel";
 
 export type SummaryFilter = { field: string, type: string, value: any };
 export type GetDataUsingCallbackFn = (params: { visualizer: any, filter?: Array<SummaryFilter>, callback?: (response: { data: Array<Object>, error?: any }) => void }) => void;
@@ -43,17 +45,29 @@ export class DataProvider {
 
   public get filteredData(): Array<any> {
     if(this._filteredData === undefined) {
-      const filterValues = this.getFilterValues();
-      let filterKeys = Object.keys(filterValues);
-      if(filterKeys.length > 0) {
-        this._filteredData = this.data.filter((item) => {
-          return !filterKeys.some(key => isExcludedByFilter(item, key, filterValues[key]));
-        });
-      } else {
-        this._filteredData = this.data;
-      }
+      this._filteredData = this.applyFilters(this.getFilterValues());
     }
     return this._filteredData;
+  }
+
+  private applyFilters(filterValues: { [index: string]: any }): Array<any> {
+    const filterKeys = Object.keys(filterValues);
+    if(filterKeys.length === 0) return this.data;
+    return this.data.filter(item => !filterKeys.some(key => isExcludedByFilter(item, key, filterValues[key])));
+  }
+
+  // The field and the predefined period of the date panel
+  public dateFilter?: { field: string, period?: DatePeriodEnum };
+
+  // The range selected in the date panel, unless a user filters the same field in a chart
+  public get dateRange(): IDateRange | undefined {
+    const field = this.dateFilter?.field;
+    return field && this.filterValues[field] === undefined ? this.systemFilterValues[field] : undefined;
+  }
+
+  // Other filters still apply
+  public getDataForRange(range: IDateRange): Array<any> {
+    return this.applyFilters({ ...this.getFilterValues(), [this.dateFilter.field]: range });
   }
 
   private setFilterCore(questionName: string, selectedValue: any, filterObject: any): void {
@@ -204,6 +218,13 @@ function questionValueContainsValue(questionValue: any, filterValue: any) {
   return true;
 }
 
+// Returns a number or a timestamp, or NaN if a value can't be compared with a range
+export function toRangeValue(value: any): number {
+  if(typeof value === "number") return value;
+  const date = Date.parse(value);
+  return isNaN(date) ? parseFloat(value) : date;
+}
+
 export function isExcludedByFilter(item: any, key: string, filterValue: any): boolean {
   let filterValueType: string = typeof filterValue;
   if(filterValueType === "object" && "start" in filterValue && "end" in filterValue) {
@@ -231,12 +252,9 @@ export function isExcludedByFilter(item: any, key: string, filterValue: any): bo
       return false;
     }
 
-    let continioiusValue = typeof questionValue === "number" ? questionValue : Date.parse(questionValue);
+    const continioiusValue = toRangeValue(questionValue);
     if(isNaN(continioiusValue)) {
-      continioiusValue = parseFloat(questionValue);
-      if(isNaN(continioiusValue)) {
-        return true;
-      }
+      return true;
     }
     if(filterValue.start !== undefined && filterValue.end !== undefined) {
       return continioiusValue < filterValue.start || continioiusValue >= filterValue.end;
