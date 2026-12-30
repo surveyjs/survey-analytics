@@ -663,12 +663,15 @@ export class PivotModel extends HistogramModel {
     const intervals = this.intervals;
     const groups = intervals.map(({ start, end }, i) =>
       answers.filter(({ continuous }) => start <= continuous && (continuous < end || i === intervals.length - 1)));
-    const { data, seriesIndexes, aggregations } = externalData;
+    const { data, hasValues, seriesIndexes, aggregations } = externalData;
+    // Dates without answers don't have a minimum, an average, and so on
+    const getCells = (rowIndex: number, group: Array<{ index: number }>) =>
+      group.map(({ index }) => index).filter(index => !hasValues || hasValues[rowIndex][index]);
     return {
       ...externalData,
       values: this.getValues(),
       data: data.map((row: Array<number>, i: number) => groups.map(group =>
-        this.combineSummaries(group.map(({ index }) => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
+        this.combineSummaries(getCells(i, group).map(index => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
     };
   }
 

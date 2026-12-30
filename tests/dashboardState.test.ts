@@ -121,6 +121,16 @@ describe("Pivot charts with dates or numbers as categories and server data", () 
     expect(await getResult(() => Promise.resolve(response), options)).toStrictEqual(await getResult(rows, options));
   });
 
+  test.each(["min", "max", "avg"])("dates without answers don't affect %s", async (aggregation) => {
+    const options: any = { categoryField: "day", series: [{ seriesField: "region", valueField: "amount", aggregation }] };
+    const answers = [{ day: "2024-01-05", amount: -5, region: "a" }, { day: "2024-01-06", amount: 7, region: "b" }, { day: "2024-06-30", amount: 9, region: "a" }];
+    const response = {
+      data: [[-5, 0, 9], [0, 7, 0]], hasValues: [[1, 0, 1], [0, 1, 0]], values: answers.map(({ day }) => day),
+      series: ["a", "b"], seriesIndexes: [0, 0], aggregations: [aggregation]
+    };
+    expect(await getResult(() => Promise.resolve(response), options)).toStrictEqual(await getResult(answers, options));
+  });
+
   test("averages of separate dates can't be combined", async () => {
     const options: any = { categoryField: "day", series: [{ seriesField: "amount", aggregation: "avg" }] };
     const response = { data: [[30, 3, 10, 1]], values: days, series: ["amount"], seriesIndexes: [0], aggregations: ["avg"] };

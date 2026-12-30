@@ -40,15 +40,19 @@ export function transformPivotSummaries(summaries: Array<ISummary>, results: Arr
     values.push(category);
   }));
   const data: Array<Array<number>> = [];
+  // 1 if a number in "data" is a real value, and 0 if there is nothing to summarize
+  const hasValues: Array<Array<number>> = [];
   const series: Array<string> = [];
   const seriesIndexes: Array<number> = [];
   results.forEach((items, index) => {
     const { groupField, requiredField, aggregation } = summaries[index];
-    const rows = new Map<string, Array<number>>();
+    const isCountOrSum = aggregation === "count" || aggregation === "sum";
+    const rows = new Map<string, number>();
     const getRow = (name: string) => {
       if(!rows.has(name)) {
-        rows.set(name, values.map(() => 0));
-        data.push(rows.get(name));
+        rows.set(name, data.length);
+        data.push(values.map(() => 0));
+        hasValues.push(values.map(() => isCountOrSum ? 1 : 0));
         series.push(name);
         seriesIndexes.push(index);
       }
@@ -58,10 +62,15 @@ export function transformPivotSummaries(summaries: Array<ISummary>, results: Arr
     items.forEach(({ category, group, value }) => {
       const name = groupField ? group : requiredField || "";
       if(typeof category !== "string" || typeof name !== "string") return;
-      getRow(name)[valueIndexes.get(category)] = aggregation === "count" || aggregation === "sum" ? value : roundSummary(value);
+      const row = getRow(name);
+      const valueIndex = valueIndexes.get(category);
+      data[row][valueIndex] = isCountOrSum ? value : roundSummary(value);
+      if(value !== null) hasValues[row][valueIndex] = 1;
     });
   });
-  return { data, values, series, seriesIndexes, aggregations: summaries.map(({ aggregation }) => aggregation) };
+  const aggregations = summaries.map(({ aggregation }) => aggregation);
+  const hasOnlyCountsAndSums = aggregations.every(aggregation => aggregation === "count" || aggregation === "sum");
+  return { data, values, series, seriesIndexes, aggregations, ...(!hasOnlyCountsAndSums && { hasValues }) };
 }
 function groupedTransformationPipeline(result: Array<{ _id: { series: any, value: any }, count: number }>) {
   const series: string[] = [];
