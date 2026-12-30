@@ -21,6 +21,7 @@ const sharedScss = [
   src("visualizerBase.scss"),
   src("visualizationPanel.scss"),
   src("card.scss"),
+  src("divergingBar.scss"),
   src("text.scss"),
   src("statistics-table.scss"),
   src("nps.scss"),
@@ -87,4 +88,4 @@ module.exports = async (commandLineArgs) => {
     version: packageJson.version,
     plugins: sharedPlugins
   });
-};
+};

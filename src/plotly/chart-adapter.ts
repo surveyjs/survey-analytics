@@ -82,8 +82,9 @@ export class PlotlyChartAdapter implements IChartAdapter {
 
   public async update(chartNode: HTMLElement): Promise<any> {
     chartNode.className = "sa-visualizer--plotly";
+    const chartType = (this.model as any).chartType; // It can change while data is loading
     const answersData = await this.model.getAnswersData();
-    var plotlyOptions = PlotlySetup.setup((this.model as any).chartType, this.model, answersData as any);
+    var plotlyOptions = PlotlySetup.setup(chartType, this.model, answersData as any);
 
     let config: any = {
       displaylogo: false,

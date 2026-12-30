@@ -6,6 +6,7 @@ vi.mock("plotly.js-dist-min", () => ({ default: { Icons: {}, react: () => { } } 
 
 import { chartTypes, PlotlyChartAdapter } from "../src/plotly/chart-adapter";
 import { QuestionBooleanModel, QuestionDropdownModel, QuestionRatingModel } from "survey-core";
+import { PlotlySetup } from "../src/plotly/setup";
 import { SelectBase } from "../src/selectBase";
 import { BooleanModel } from "../src/boolean";
 import { NumberModel } from "../src/number";
@@ -409,4 +410,15 @@ test("Determine the default charts", () => {
   expect(adapter.getChartTypes()).toStrictEqual(["pie", "bar", "scatter"]);
 
   chartTypes["selectBase"] = originalTypes;
+});
+
+test("a chart type change during loading doesn't affect the previous chart", async () => {
+  const visualizer: any = new SelectBase(new QuestionRatingModel("q1"), [{ q1: 1 }]);
+  const setup = vi.spyOn(PlotlySetup, "setup").mockImplementation(() => { throw new Error("stop"); });
+  const loading = new PlotlyChartAdapter(visualizer).update(document.createElement("div"));
+  const chartType = visualizer.chartType;
+  visualizer._chartType = "divergingbar";
+  await expect(loading).rejects.toThrow("stop");
+  expect(setup.mock.calls[0][0]).toBe(chartType);
+  setup.mockRestore();
 });

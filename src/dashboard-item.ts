@@ -1,6 +1,6 @@
 import { Question } from "survey-core";
 import { VisualizerBase } from "./visualizerBase";
-import { chartConfig, getChartTypes, getVisualizerTypes } from "./chartConfig";
+import { chartConfig, getChartTypes, getVisualizerTypes, supportsDivergingBar } from "./chartConfig";
 import { VisualizationManager } from "./visualizationManager";
 import { IVisualizerPanelRenderedElement, PanelElement } from "./visualizationPanel";
 import { AlternativeVisualizersWrapper } from "./alternativeVizualizersWrapper";
@@ -193,6 +193,9 @@ export class DashboardItem extends PanelElement implements IDashboardItemOptions
     this._availableTypes = {};
     this.visualizerTypes.forEach(vt => {
       let chartTypes = VisualizerBase.chartAdapterType ? VisualizerBase.chartAdapterType.getChartTypesByVisualizerType(vt) : [];
+      if(supportsDivergingBar(vt) && [requestedDashboardItemType].concat(configuredAvailableTypes).indexOf("divergingbar") !== -1) {
+        chartTypes = chartTypes.concat("divergingbar");
+      }
       if(!!configuredAvailableTypes && configuredAvailableTypes.length > 0) {
         chartTypes = chartTypes.filter(chType => configuredAvailableTypes.indexOf(chType) !== -1 || chType === this.options.type);
       }

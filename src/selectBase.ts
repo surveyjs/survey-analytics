@@ -4,6 +4,8 @@ import { localization } from "./localizationManager";
 import { DataHelper } from "./utils/index";
 import { DocumentHelper } from "./utils/documentHelper";
 import { VisualizationManager } from "./visualizationManager";
+import { supportsDivergingBar } from "./chartConfig";
+import { DivergingBarAdapter, IDivergingBarOptions } from "./divergingBar";
 import { ToggleWidget } from "./utils/toggle";
 import { FilterInfo } from "./filterInfo";
 import { createDropdown } from "./utils/dropdownWidget";
@@ -254,6 +256,10 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     if(this.getSeriesValues().length > 0 && this.chartTypes.indexOf("stackedbar") === -1) {
       this.chartTypes.push(this.type == "histogram" ? "stackedhistogram" : "stackedbar");
     }
+    const { chartType, availableTypes } = this.questionOptions || {} as any;
+    if([chartType].concat(availableTypes).indexOf("divergingbar") !== -1 && supportsDivergingBar(this.type) && this.chartTypes.indexOf("divergingbar") === -1) {
+      this.chartTypes.push("divergingbar");
+    }
 
     if(this.chartTypes?.length > 0) {
       [this.questionOptions?.chartType, this.options.defaultChartType].some(type => {
@@ -267,6 +273,21 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     if(!this._chartType) {
       this._chartType = this.questionOptions?.chartType || this.options.defaultChartType || this.chartTypes[0] || "bar";
     }
+    this.updateChartAdapter();
+  }
+
+  public get divergingBarOptions(): IDivergingBarOptions {
+    return { ...this.options, ...this.questionOptions };
+  }
+
+  // Diverging bars don't use a charting engine
+  private updateChartAdapter(): void {
+    const isDivergingBar = this._chartType === "divergingbar";
+    if(isDivergingBar === this._chartAdapter instanceof DivergingBarAdapter) return;
+    if(this.contentContainer) {
+      this.destroyContent(this.contentContainer); // The new adapter can't destroy the current chart
+    }
+    this._chartAdapter = isDivergingBar ? new DivergingBarAdapter(this) : VisualizerBase.chartAdapterType && new VisualizerBase.chartAdapterType(this);
   }
 
   constructor(
@@ -440,7 +461,7 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
   private updateTransposeDataBtn() {
     if(!!this.transposeDataBtn) {
       (this.transposeDataBtn as any).setText(localization.getString(this.transposeData ? "showPerColumns" : "showPerValues"));
-      if(this.getSeriesValues().length > 0) {
+      if(this.getSeriesValues().length > 0 && this.chartType !== "divergingbar") {
         this.transposeDataBtn.style.display = "inline";
       } else {
         this.transposeDataBtn.style.display = "none";
@@ -493,6 +514,7 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
     this.updateOrderSelector();
     this.updateShowPercentageBtn();
     this.updateEmptyAnswersBtn();
+    this.updateTransposeDataBtn();
     this.updateTopNSelector();
     this.stateChanged("chartType", this._chartType);
   }
@@ -503,6 +525,7 @@ export class SelectBase extends VisualizerBase implements IVisualizerWithSelecti
       this._chartType !== chartType
     ) {
       this._chartType = chartType;
+      this.updateChartAdapter();
       this.onChartTypeChanged();
       this.refreshContent();
     }
