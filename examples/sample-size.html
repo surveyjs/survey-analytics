@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Sample Size Example</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="stylesheet" type="text/css" href="../node_modules/survey-core/survey-core.css" />
+  <link rel="stylesheet" type="text/css" href="../build/survey.analytics.css" />
+
+  <script src="../node_modules/survey-core/survey.core.js"></script>
+</head>
+
+<body>
+  <p>
+    Charting engine:
+    <a href="?engine=chartjs">Chart.js</a>
+    <a href="?engine=plotly">Plotly.js</a>
+    <a href="?engine=apexcharts">ApexCharts</a>
+  </p>
+  <div id="summaryContainer"></div>
+  <script>
+    const engines = {
+      chartjs: ["./chart.js/chart.min.js", "../build/survey.analytics.js", "SurveyAnalytics"],
+      plotly: ["./plotly.min.js", "../build/survey.analytics.plotly.js", "SurveyAnalyticsPlotly"],
+      apexcharts: ["./apexcharts/apexcharts.js", "../build/survey.analytics.apexcharts.js", "SurveyAnalyticsApexcharts"]
+    };
+    const [chartScript, dashboardScript, dashboardLibrary] = engines[new URLSearchParams(location.search).get("engine")] || engines.chartjs;
+    [chartScript, dashboardScript, "./sample-size.js"].forEach(src => document.write(`<script src="${src}"><\/script>`));
+  </script>
+</body>
+
+</html>

@@ -652,10 +652,6 @@ export class PivotModel extends HistogramModel {
     return false;
   }
 
-  public convertFromExternalData(externalData: any): ICalculationResult {
-    return super.convertFromExternalData(this.groupExternalData(externalData));
-  }
-
   // A server returns a number for each date or number, and a chart displays intervals
   private groupExternalData(externalData: any): any {
     if(this.getSeriesValues().length === 0 || !this.hasUngroupedValues(externalData)) return externalData;
@@ -667,11 +663,22 @@ export class PivotModel extends HistogramModel {
     const intervals = this.intervals;
     const groups = intervals.map(({ start, end }, i) =>
       answers.filter(({ continuous }) => start <= continuous && (continuous < end || i === intervals.length - 1)));
+    const { data, seriesIndexes, aggregations } = externalData;
     return {
       ...externalData,
       values: this.getValues(),
-      data: externalData.data.map((row: Array<number>) => groups.map(group => group.reduce((sum, { index }) => sum + (row[index] || 0), 0)))
+      data: data.map((row: Array<number>, i: number) => groups.map(group =>
+        this.combineSummaries(group.map(({ index }) => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
     };
+  }
+
+  private combineSummaries(numbers: Array<number>, aggregation: SeriesAggregation = "count"): number {
+    if(!this.isQueryAggregation(aggregation)) return numbers.reduce((sum, value) => sum + value, 0);
+    if(numbers.length <= 1) return numbers[0] || 0;
+    if(aggregation === "min") return Math.min(...numbers);
+    if(aggregation === "max") return Math.max(...numbers);
+    // For example, an average of averages isn't the average of all answers
+    throw new Error("A chart can't combine \"" + aggregation + "\" values of several \"" + this.categoryField + "\" answers. Group the answers on the server");
   }
 
   public getSeriesValues(): Array<string> {
@@ -781,14 +788,16 @@ export class PivotModel extends HistogramModel {
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
-    const { data, values, series, seriesIndexes, aggregations } = externalData;
+    const { aggregations } = externalData;
     this.yAxes.forEach(({ aggregation = "count" }, index) => {
       // Servers that support only count and sum don't return "aggregations"
       if(aggregations ? aggregations[index] !== aggregation : this.isQueryAggregation(aggregation)) {
         throw new Error("The server didn't return the \"" + aggregation + "\" values");
       }
     });
-    if(!seriesIndexes || this.questionsY.length === 0) return super.convertFromExternalData(externalData);
+    const groupedData = this.groupExternalData(externalData);
+    const { data, values, series, seriesIndexes } = groupedData;
+    if(!seriesIndexes || this.questionsY.length === 0) return super.convertFromExternalData(groupedData);
     // Different series can have the same names, for example, the average and median of one question
     const positions = this.getSeriesValueIndexes();
     const rows = this.getSeriesValues().map(() => []);

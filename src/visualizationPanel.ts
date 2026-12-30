@@ -405,6 +405,10 @@ export class VisualizationPanel<P extends PanelElement = PanelElement> extends V
     return headerElement;
   }
 
+  protected get supportsSampleSize(): boolean {
+    return false;
+  }
+
   protected onDataChanged(): void {
     // Do nothing.
   }

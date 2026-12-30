@@ -14,6 +14,32 @@
 .sa-visualizer__toolbar {
 }
 
+.sa-visualizer__sample-size {
+  @include sjs2--typography--default;
+  color: var(--sjs2-color-fg-basic-secondary);
+
+  &:not(:empty) {
+    margin-top: calc(-1 * var(--sjs2-spacing-x100, 8px)); // Closer to the title than to the toolbar
+    margin-bottom: var(--sjs2-spacing-x200, 16px);
+  }
+}
+
+.sa-visualizer__sample-size > span:first-child {
+  margin-inline-end: var(--sjs2-spacing-x050, 4px); // Not on the badge: it should be aligned with the title when it wraps
+}
+
+.sa-visualizer__sample-size-badge {
+  @include sjs2--typography--small-strong;
+  position: relative;
+  inset-block-start: calc(-1 * var(--sjs2-spacing-x025, 2px));
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sjs2-spacing-x025, 2px) var(--sjs2-spacing-x075, 6px);
+  border-radius: var(--sjs2-radius-x050);
+  background-color: var(--sjs2-color-bg-neutral-secondary);
+  color: var(--sjs2-color-fg-neutral-primary-muted);
+}
+
 .sa-visualizer__header {
   @include sjs2--typography--default;
 }

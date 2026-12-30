@@ -9,6 +9,7 @@ import { DashboardTheme } from "./theme";
 import { SidebarWidget } from "./utils/sidebarWidget";
 import { DocumentHelper } from "./utils/documentHelper";
 import { SideBarItemCreators } from "./sideBarItemCreators";
+import { countAnswered } from "./sampleSize";
 
 import "./visualizerBase.scss";
 
@@ -119,6 +120,7 @@ export class VisualizerBase implements IDataInfo {
   public labelTruncateLength: number = 27;
   protected haveCommercialLicense: boolean = false;
   protected renderResult: HTMLElement = undefined;
+  private sampleSizeContainer: HTMLElement = undefined;
   protected toolbarContainer: HTMLElement = undefined;
   protected headerContainer: HTMLElement = undefined;
   protected contentContainer: HTMLElement = undefined;
@@ -376,6 +378,7 @@ export class VisualizerBase implements IDataInfo {
       let visualizerOptions = Object.assign({}, this.options);
       visualizerOptions.renderContent = undefined;
       delete visualizerOptions.allowChangeVisualizerType;
+      delete visualizerOptions.showSampleSize;
       this._footerVisualizer = this.createVisualizer(question, visualizerOptions);
       if(!!this._footerVisualizer) {
         this._footerVisualizer.onUpdate = () => this.invokeOnUpdate();
@@ -565,6 +568,7 @@ export class VisualizerBase implements IDataInfo {
   destroy() {
     if(!!this.renderResult) {
       this.clear();
+      this.sampleSizeContainer = undefined;
       this.toolbarContainer = undefined;
       this.headerContainer = undefined;
       this.contentContainer = undefined;
@@ -587,6 +591,9 @@ export class VisualizerBase implements IDataInfo {
    * Does not remove the visualizer root element from the DOM. Use [`destroy()`](#destroy) to fully dispose of the visualizer.
    */
   public clear() {
+    if(!!this.sampleSizeContainer) {
+      this.sampleSizeContainer.innerHTML = "";
+    }
     if(!!this.toolbarContainer) {
       this.destroyToolbar(this.toolbarContainer);
     }
@@ -797,6 +804,35 @@ export class VisualizerBase implements IDataInfo {
     }
   }
 
+  // Visualizers that only contain other visualizers return false
+  protected get supportsSampleSize(): boolean {
+    return true;
+  }
+
+  private getSampleSizeOption(name: "showSampleSize" | "smallSampleThreshold"): any {
+    return this.questionOptions?.[name] ?? this.options[name];
+  }
+
+  private renderSampleSize(): void {
+    const container = this.sampleSizeContainer;
+    if(!container) return;
+    container.innerHTML = "";
+    if(this.dataProvider.dataFn) return; // A server doesn't return the number of people who answered
+    // A pivot chart has no question until its category is found
+    if(!this.question || !this.surveyData?.length) return;
+
+    const total = this.surveyData.length;
+    const answered = countAnswered(this.surveyData, this.dataNames, this.dataPath);
+    const text = localization.getString("sampleSize").replace("{0}", String(answered)).replace("{1}", String(total));
+    container.appendChild(DocumentHelper.createElement("span", "", { textContent: text }));
+    const threshold = this.getSampleSizeOption("smallSampleThreshold") ?? 30;
+    if(answered > 0 && answered < threshold) {
+      const badgeText = localization.getString("smallSample").replace("{0}", String(threshold));
+      const badge = DocumentHelper.createElement("span", "sa-visualizer__sample-size-badge", { textContent: badgeText });
+      container.append(" ", badge);
+    }
+  }
+
   private _isLoadingErrorShown = false;
 
   private handleLoadingError(container: HTMLElement, error: any): void {
@@ -907,6 +943,11 @@ export class VisualizerBase implements IDataInfo {
     } else {
       container.className = "sa-visualizer";
     }
+    if(this.supportsSampleSize && this.getSampleSizeOption("showSampleSize")) {
+      this.sampleSizeContainer = DocumentHelper.createElement("div", "sa-visualizer__sample-size");
+      container.appendChild(this.sampleSizeContainer);
+      this.renderSampleSize();
+    }
     this.toolbarContainer = DocumentHelper.createElement(
       "div",
       "sa-visualizer__toolbar"
@@ -961,6 +1002,7 @@ export class VisualizerBase implements IDataInfo {
   }
 
   public updateContent(): void {
+    this.renderSampleSize();
     if(this._isLoadingErrorShown || !this.isSupportSoftUpdateContent()) {
       this.hardUpdateContent();
     } else {

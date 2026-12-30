@@ -115,6 +115,18 @@ describe("Pivot charts with dates or numbers as categories and server data", () 
     expect(await getResult(() => Promise.resolve(response), options)).toStrictEqual(await getResult(rows, options));
   });
 
+  test.each([["min", [30, 2, 10, 1]], ["max", [30, 4, 10, 1]]])("%s", async (aggregation, numbers) => {
+    const options: any = { categoryField: "day", series: [{ seriesField: "amount", aggregation }] };
+    const response = { data: [numbers], values: days, series: ["amount"], seriesIndexes: [0], aggregations: [aggregation] };
+    expect(await getResult(() => Promise.resolve(response), options)).toStrictEqual(await getResult(rows, options));
+  });
+
+  test("averages of separate dates can't be combined", async () => {
+    const options: any = { categoryField: "day", series: [{ seriesField: "amount", aggregation: "avg" }] };
+    const response = { data: [[30, 3, 10, 1]], values: days, series: ["amount"], seriesIndexes: [0], aggregations: ["avg"] };
+    await expect(getResult(() => Promise.resolve(response), options)).rejects.toThrow("can't combine \"avg\" values");
+  });
+
   test("a number category", async () => {
     const options = { categoryField: "amount", series: [{ seriesField: "region" }] };
     const response = { data: [[1, 1, 0, 0, 1], [0, 0, 1, 1, 0]], values: amounts, series: ["b", "a"] };
