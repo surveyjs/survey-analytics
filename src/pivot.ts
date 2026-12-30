@@ -3,6 +3,8 @@ import { SelectBase } from "./selectBase";
 import { IAnswersData, ICalculationResult, VisualizerBase } from "./visualizerBase";
 import { localization } from "./localizationManager";
 import { VisualizationManager } from "./visualizationManager";
+import { getOptInChartTypes } from "./chartConfig";
+import { IHeatmapData } from "./heatmap";
 import { HistogramModel } from "./histogram";
 import { EditableSeriesListWidget } from "./utils/editableSeriesListWidget";
 import { IAxisDescription, SeriesAggregation } from "./axisDescription";
@@ -487,10 +489,57 @@ export class PivotModel extends HistogramModel {
       this.applySeriesOptions(this.options.series);
     }
 
+    this.applyRequestedChartType();
     this.registerSideBarItems();
     this.moveToolbarItemsToSidebar();
 
     this.setupPivot();
+  }
+
+  // The base constructor doesn't know the name of a dashboard item and can't find its chart type
+  private get requestedChartType(): string | undefined {
+    const { chartType } = this.options[this._questionDefinition?.name] || {} as any;
+    return getOptInChartTypes(this.type, [chartType])[0];
+  }
+
+  private applyRequestedChartType(): void {
+    const type = this.requestedChartType;
+    if(!type) return;
+    if(this.chartTypes.indexOf(type) === -1) {
+      this.chartTypes = this.chartTypes.concat(type);
+    }
+    this._chartType = type;
+    this.updateChartAdapter();
+  }
+
+  public getDefaultState(): any {
+    const state = super.getDefaultState();
+    return this.requestedChartType ? { ...state, chartType: this.requestedChartType } : state;
+  }
+
+  // Categories are rows, and series are columns
+  public async getHeatmapData(): Promise<IHeatmapData> {
+    const { data, hasValues } = await this.getCalculatedValues();
+    const axisIndexes = this.getSeriesAxisIndexes();
+    const titles = axisIndexes.length > 0 ? this.getSeriesLabels() : [localization.getString("responses")];
+    const values = this.getLabels().map((_, row) => titles.map((_, column) =>
+      hasValues && !hasValues[column]?.[row] ? null : data[column]?.[row] ?? 0));
+    // A sum of 0 is a result if there are responses. Servers don't return their number.
+    const isServerData = !!this.dataProvider.dataFn;
+    const canBeEmpty = titles.map((_, column) => {
+      const aggregation = this.yAxes[axisIndexes[column]]?.aggregation || "count";
+      return aggregation === "count" || aggregation === "sum" && (isServerData || this.data.length === 0);
+    });
+    return {
+      rows: this.getLabels(),
+      columns: titles.map((title, index) => {
+        const axisIndex = axisIndexes[index] ?? 0;
+        const isAnswer = axisIndexes.length > 0 && this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
+        return { title, group: axisIndex, isAnswerCount: isAnswer && (this.yAxes[axisIndex].aggregation || "count") === "count" };
+      }),
+      values,
+      isEmpty: values.every(row => row.every((value, column) => value === null || canBeEmpty[column] && value === 0))
+    };
   }
 
   private moveToolbarItemsToSidebar(): void {
@@ -574,11 +623,16 @@ export class PivotModel extends HistogramModel {
 
   protected setChartType(chartType: string) {
     const prev2Dchart = this.isXYChart();
+    // Pie and bar charts remove secondary axes but keep their series until the next setup
+    if(chartType === "heatmap" && this.questionsY.length !== this.yAxes.length) {
+      this.setupPivot();
+    }
     super.setChartType(chartType);
     if(prev2Dchart !== this.isXYChart()) {
       this.updateToolbar();
     }
-    if(!this.allowSecondaryAxis) {
+    // A heatmap has no axes and displays all series
+    if(!this.allowSecondaryAxis && this.chartType !== "heatmap") {
       this.useSecondaryYAxis = false;
     }
     this._sidebarWidget?.destroyPanel();
@@ -663,13 +717,19 @@ export class PivotModel extends HistogramModel {
     const intervals = this.intervals;
     const groups = intervals.map(({ start, end }, i) =>
       answers.filter(({ continuous }) => start <= continuous && (continuous < end || i === intervals.length - 1)));
-    const { data, seriesIndexes, aggregations } = externalData;
-    return {
+    const { data, hasValues, seriesIndexes, aggregations } = externalData;
+    const getCells = (rowIndex: number, group: Array<{ index: number }>) =>
+      group.map(({ index }) => index).filter(index => !hasValues || hasValues[rowIndex][index]);
+    const result = {
       ...externalData,
       values: this.getValues(),
       data: data.map((row: Array<number>, i: number) => groups.map(group =>
-        this.combineSummaries(group.map(({ index }) => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
+        this.combineSummaries(getCells(i, group).map(index => row[index] || 0), aggregations?.[seriesIndexes?.[i]])))
     };
+    if(hasValues) {
+      result.hasValues = data.map((_, i: number) => groups.map(group => getCells(i, group).length > 0 ? 1 : 0));
+    }
+    return result;
   }
 
   private combineSummaries(numbers: Array<number>, aggregation: SeriesAggregation = "count"): number {
@@ -775,16 +835,32 @@ export class PivotModel extends HistogramModel {
     return currentValue;
   }
 
-  private calculateSummaries(statistics: Array<Array<number>>): void {
+  // Returns the index of an axis for each series
+  private getSeriesAxisIndexes(): Array<number> {
+    return [].concat(...this.questionsY.map((q, index) =>
+      this.getQuestionValueType(q.question) === "enum" ? q.getValues().map(() => index) : [index]));
+  }
+
+  private isQuerySeries(): Array<boolean> {
+    return this.getSeriesAxisIndexes().map(index => this.isQueryAggregation(this.yAxes[index]?.aggregation));
+  }
+
+  // Returns ICalculationResult.hasValues
+  private calculateSummaries(statistics: Array<Array<number>>): Array<Array<number>> {
+    const isQuerySeries = this.isQuerySeries();
+    const hasValues = statistics.map((row, index) => row.map(() => isQuerySeries[index] ? 0 : 1));
     this._summaries.forEach(({ axis, records }, seriesIndex) => {
       const name = axis.valueName || axis.dataName;
       const field = this.questions.filter(q => q.name === name)[0]?.valueName || name;
       records.forEach((categoryRecords, valueIndex) => {
         const value = calculateMeasure(categoryRecords, { type: axis.aggregation as AggregationType, field, percentile: this.options.percentile });
         statistics[seriesIndex][valueIndex] = toPrecision(value ?? 0);
+        const isEmpty = value === null || axis.aggregation === "distinctCount" && value === 0;
+        hasValues[seriesIndex][valueIndex] = isEmpty ? 0 : 1;
       });
     });
     this._summaries = [];
+    return hasValues;
   }
 
   public convertFromExternalData(externalData: any): ICalculationResult {
@@ -796,18 +872,26 @@ export class PivotModel extends HistogramModel {
       }
     });
     const groupedData = this.groupExternalData(externalData);
-    const { data, values, series, seriesIndexes } = groupedData;
+    const { data, values, series, seriesIndexes, hasValues } = groupedData;
     if(!seriesIndexes || this.questionsY.length === 0) return super.convertFromExternalData(groupedData);
     // Different series can have the same names, for example, the average and median of one question
     const positions = this.getSeriesValueIndexes();
-    const rows = this.getSeriesValues().map(() => []);
-    data.forEach((row: Array<number>, i: number) => {
-      const axisIndex = seriesIndexes[i];
-      const isEnum = this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
-      const position = positions[this.getSeriesKey(axisIndex) + (isEnum ? "_" + series[i] : "")];
-      if(position !== undefined) rows[position] = row;
-    });
-    return { ...super.convertFromExternalData({ data: rows, values }), series: this.getSeriesValues() };
+    const convertRows = (source: Array<Array<number>>) => {
+      const rows = this.getSeriesValues().map(() => []);
+      source.forEach((row, i) => {
+        const axisIndex = seriesIndexes[i];
+        const isEnum = this.getQuestionValueType(this.questionsY[axisIndex].question) === "enum";
+        const position = positions[this.getSeriesKey(axisIndex) + (isEnum ? "_" + series[i] : "")];
+        if(position !== undefined) rows[position] = row;
+      });
+      return super.convertFromExternalData({ data: rows, values });
+    };
+    const result: ICalculationResult = { ...convertRows(data), series: this.getSeriesValues() };
+    if(hasValues && this.hasNamedSummaries) {
+      const isQuerySeries = this.isQuerySeries();
+      result.hasValues = convertRows(hasValues).data.map((row, index) => isQuerySeries[index] ? row : row.map(() => 1));
+    }
+    return result;
   }
 
   protected getCalculatedValuesCore(): ICalculationResult {
@@ -861,11 +945,12 @@ export class PivotModel extends HistogramModel {
         }
       });
     }
-    this.calculateSummaries(statistics);
+    const hasValues = this.calculateSummaries(statistics);
     return {
       data: statistics,
       values: this.valueType === "enum" ? this.getValues() : this.intervals.map(i => i.label),
       series: series,
+      ...(this.hasNamedSummaries && { hasValues })
     };
   }
 

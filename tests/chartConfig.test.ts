@@ -44,7 +44,7 @@ describe("getVisualizerTypes", () => {
   test("should handle all chart types from chartConfig", () => {
     const chartKeys = Object.keys(chartConfig);
     const result = getVisualizerTypes(chartKeys);
-    expect(result).toEqual(["selectBase", "ranking", "matrix", "average", "wordcloud", "histogram"]);
+    expect(result).toEqual(["selectBase", "ranking", "matrix", "pivot", "average", "wordcloud", "histogram"]);
   });
 });
 

@@ -32,7 +32,8 @@ const survey = new SurveyModel({
     { type: "checkbox", name: "tags", choices: ["x", "y"] },
     { type: "boolean", name: "solved" },
     { type: "rating", name: "stars" },
-    { type: "text", name: "company" }
+    { type: "text", name: "company" },
+    { type: "text", inputType: "date", name: "day" }
   ]
 });
 
@@ -117,6 +118,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
       }));
       expect(actual.values).toStrictEqual(expected.values);
       expect(actual.series).toStrictEqual(expected.series);
+      expect(actual.hasValues).toStrictEqual(expected.hasValues);
       expect(actual.data.length).toBe(expected.data.length);
       expected.data.forEach((row, i) => row.forEach((value, j) => expect(actual.data[i][j]).toBeCloseTo(value as any, 8)));
       expect(expected.data.some(row => row.some(value => value as any > 0))).toBe(true);
@@ -143,6 +145,38 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
       ["a filter", { series: [{ seriesField: "amount", aggregation: "median" }] }, { plan: "Pro" }],
     ])("%s", async (_name, options, filter) => compare(options, filter));
 
+    describe("intervals of dates and numbers", () => {
+      const answers = [["2024-06-30", 30], ["2024-01-20", 4], ["2024-01-20", 3], ["2024-03-02", 10], ["2024-01-05", 1], ["2024-04-05", undefined]]
+        .map(([day, amount], i) => ({ day, ...(amount !== undefined && { amount }), stars: 1 + i % 5, plan: i % 2 ? "Pro" : "Free" }));
+      const load: any = async ({ visualizer, filter }) => JSON.parse(JSON.stringify(
+        await adapter.retrieveSummary("test", "days", visualizer.name, "text", visualizer.type, filter, getOptions(visualizer))));
+      const getResults = (options: any) => Promise.all([answers, load].map(async source => {
+        const pivot = new PivotModel(survey.getAllQuestions(), source, options);
+        const { data, hasValues } = await pivot.getCalculatedValues();
+        return { data, hasValues, labels: pivot.getLabels() };
+      }));
+      beforeAll(async () => {
+        await client.db("testdb").collection<any>("test").insertMany(answers.map(json => ({ postid: "days", json })));
+      });
+
+      test.each(["count", "sum", "min", "max"])("%s", async (aggregation) => {
+        for(const categoryField of ["day", "amount"]) {
+          const [expected, actual] = await getResults({ categoryField, series: [{ seriesField: "plan", valueField: "amount", aggregation }, { seriesField: "plan" }] });
+          expect(actual).toStrictEqual(expected);
+          expect(expected.labels.length).toBeGreaterThan(1);
+        }
+      });
+
+      test("an average, if each interval has one value", async () => {
+        const [expected, actual] = await getResults({ categoryField: "stars", series: [{ seriesField: "amount", aggregation: "avg" }] });
+        expect(actual).toStrictEqual(expected);
+      });
+
+      test.each(["avg", "median", "distinctCount"])("%s isn't calculated from the values of separate dates", async (aggregation) => {
+        await expect(getResults({ categoryField: "day", series: [{ seriesField: "amount", aggregation }] })).rejects.toThrow("can't combine \"" + aggregation + "\" values");
+      });
+    });
+
     test("answers of different questions aren't mixed up", async () => {
       const questions = new SurveyModel({
         elements: ["x", "y1", "y2"].map(name => ({ type: "dropdown", name, choices: ["Yes", "No"] }))
@@ -157,7 +191,7 @@ describe("Summaries are the same for data in memory and in MongoDB", () => {
 
     test("the required filter applies", async () => {
       const result: any = await retrieve({ requiredFilter: { "json.plan": "Pro" }, categoryField: "region", series: [{ seriesField: "amount", questionType: "text", aggregation: "max" }] });
-      expect(result).toStrictEqual({ data: [[60]], values: ["Asia"], series: ["amount"], seriesIndexes: [0], aggregations: ["max"] });
+      expect(result).toStrictEqual({ data: [[60]], values: ["Asia"], series: ["amount"], seriesIndexes: [0], aggregations: ["max"], hasValues: [[1]] });
     });
   });
 

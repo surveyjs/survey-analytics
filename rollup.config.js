@@ -22,6 +22,7 @@ const sharedScss = [
   src("visualizationPanel.scss"),
   src("card.scss"),
   src("divergingBar.scss"),
+  src("heatmap.scss"),
   src("text.scss"),
   src("statistics-table.scss"),
   src("nps.scss"),
