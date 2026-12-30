@@ -100,8 +100,6 @@ export class PostponeHelper {
  *    Series labels to display. If this property is not set, `seriesValues` are used as labels.
  * - `type`: `string`\
  * *(Optional)* The visualizer's type.
- *
- * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
  */
 export class VisualizerBase implements IDataInfo {
   public static haveCommercialLicense: boolean = false;
@@ -537,8 +535,6 @@ export class VisualizerBase implements IDataInfo {
    * Returns an array of survey result objects used to calculate values for visualization. If a user applies a filter, the array is also filtered.
    *
    * To obtain calculated values, call [`getCalculatedValues()`](#getCalculatedValues).
-   *
-   * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
    */
   protected get surveyData() {
     return this.dataProvider.filteredData;
@@ -1181,8 +1177,6 @@ export class VisualizerBase implements IDataInfo {
    * Returns calculated values used for visualization. If a user applies a filter, the array is also filtered.
    *
    * To access an array of source survey results, use the [`surveyData`](#surveyData) property.
-   *
-   * [Demo: Implement a Custom Data Visualizer](https://github.com/surveyjs/surveyjs-howtos-and-troubleshooting/blob/main/categories/data-visualization/custom-survey-data-visualizer.md#live-demo (linkStyle))
    */
   public getCalculatedValues(): Promise<ICalculationResult> {
     if(!!this.dataProvider.dataFn) {
@@ -1253,7 +1247,7 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Returns an object with properties that describe the current visualizer state. The properties are different for each individual visualizer.
    *
-   * > This method is overriden in classes descendant from `VisualizerBase`.
+   * > This method is overridden in classes descendant from `VisualizerBase`.
    * @see setState
    * @see resetState
    * @see onStateChanged
@@ -1279,7 +1273,7 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Sets the visualizer state.
    *
-   * > This method is overriden in classes descendant from `VisualizerBase`.
+   * > This method is overridden in classes descendant from `VisualizerBase`.
    * @see getState
    * @see resetState
    * @see onStateChanged
@@ -1299,7 +1293,7 @@ export class VisualizerBase implements IDataInfo {
   /**
    * Resets the visualizer state.
    *
-   * > This method is overriden in classes descendant from `VisualizerBase`.
+   * > This method is overridden in classes descendant from `VisualizerBase`.
    * @see getState
    * @see setState
    * @see onStateChanged
