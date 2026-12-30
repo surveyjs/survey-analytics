@@ -6,6 +6,7 @@ import { DataHelper } from "../utils";
 import { NumberModel } from "../number";
 import { DashboardTheme } from "../theme";
 import { isAllZeros, reverseAll, formatLargeNumber, getFormattedValueTicks } from "../utils/utils";
+import { getGaugeScale } from "../aggregation";
 
 export interface PlotlyOptions {
   traces: Array<any>;
@@ -144,6 +145,11 @@ export class PlotlySetup {
     };
   }
 
+  // Without the standoff, the title overlaps axis labels
+  static getValueAxisTitle(theme: DashboardTheme, text: string): any {
+    return text ? { text, standoff: 15, font: PlotlySetup.defaultAxisTitleFont(theme) } : undefined;
+  }
+
   static defaultAxisTitleFont(theme: DashboardTheme) {
     const font = theme.axisTitleFont;
     const result: any = {
@@ -268,6 +274,7 @@ export class PlotlySetup {
       colors,
       texts,
       seriesLabels,
+      valuesTitle,
     } = answersData;
 
     const hasSeries = seriesLabels.length > 1 || model.dataType === "matrix";
@@ -321,7 +328,8 @@ export class PlotlySetup {
             },
             title: {
               position: "bottom center",
-              text: seriesLabels[index],
+              // A single pie already has the common title under it
+              text: hasSeries || !valuesTitle ? seriesLabels[index] : "",
               font: PlotlySetup.defaultTooltipConfig(model.theme),
             }
           })
@@ -500,7 +508,8 @@ export class PlotlySetup {
       layout.yaxis.title = { text: labelsTitle };
     }
     if(valuesTitle) {
-      layout.xaxis.title = { text: valuesTitle };
+      layout.xaxis.title = PlotlySetup.getValueAxisTitle(model.theme, valuesTitle);
+      layout.xaxis.automargin = true;
     }
 
     if(["ar", "fa"].indexOf(localization.currentLocale) !== -1) {
@@ -607,7 +616,7 @@ export class PlotlySetup {
         ...PlotlySetup.defaultAxisYWithGridLineConfig(model.theme),
         rangemode: "nonnegative",
         automargin: true,
-        title: primaryYAxisTitle ? { text: primaryYAxisTitle, font: PlotlySetup.defaultAxisTitleFont(model.theme) } : undefined,
+        title: PlotlySetup.getValueAxisTitle(model.theme, primaryYAxisTitle),
         ...valueAxisTickConfig,
       },
       xaxis: {
@@ -641,7 +650,8 @@ export class PlotlySetup {
         overlaying: "y",
         anchor: "x",
         side: "right",
-        title: secondaryYAxisTitle ? { text: secondaryYAxisTitle, font: PlotlySetup.defaultAxisTitleFont(model.theme) } : undefined,
+        automargin: true,
+        title: PlotlySetup.getValueAxisTitle(model.theme, secondaryYAxisTitle),
         ...valueAxisTickConfig,
       };
     }
@@ -765,6 +775,7 @@ export class PlotlySetup {
       maxValue = rateValues[rateValues.length - 1].value;
       minValue = rateValues[0].value;
     }
+    [minValue, maxValue] = getGaugeScale(model.displayValueName, value, minValue, maxValue);
 
     const colors = model.generateColors(
       maxValue,

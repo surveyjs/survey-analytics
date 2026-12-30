@@ -235,6 +235,8 @@ export var frenchStrings = {
   visualizer_boolean: "Graphique",
   // [Auto-translated] "Table"
   visualizer_options: "Table",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Carte de métrique",
   // [Auto-translated] "NPS"
   npsScore: "Le NPS",
   // [Auto-translated] "Promoters"

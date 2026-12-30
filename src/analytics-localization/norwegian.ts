@@ -235,6 +235,8 @@ export var norwegianStrings = {
   visualizer_boolean: "Sjøkart",
   // [Auto-translated] "Table"
   visualizer_options: "Bord",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "Måltallskort",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // [Auto-translated] "Promoters"

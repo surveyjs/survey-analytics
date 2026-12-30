@@ -47,56 +47,7 @@ export class DataProvider {
       let filterKeys = Object.keys(filterValues);
       if(filterKeys.length > 0) {
         this._filteredData = this.data.filter((item) => {
-          return !filterKeys.some(
-            (key) => {
-              const filterValue = filterValues[key];
-              let filterValueType: string = typeof filterValue;
-              if(filterValueType === "object" && "start" in filterValue && "end" in filterValue) {
-                filterValueType = "range";
-              }
-              const questionValue = item[key];
-              if(Array.isArray(questionValue)) {
-                if(filterValueType === "object") {
-                  return !questionArrayValueContainsValue(questionValue, filterValue);
-                } else {
-                  return questionValue.indexOf(filterValue) == -1;
-                }
-              }
-              if(typeof questionValue === "object") {
-                if(filterValueType !== "object")
-                  return true;
-                return !questionValueContainsValue(questionValue, filterValue);
-              }
-              const seriesValue = item[DataProvider.seriesMarkerKey];
-              if(!!seriesValue && filterValueType === "object") {
-                return questionValue !== filterValue[seriesValue];
-              }
-              if(filterValueType === "range") {
-                if(filterValue.start === undefined && filterValue.end === undefined) {
-                  return false;
-                }
-
-                let continioiusValue = typeof questionValue === "number" ? questionValue : Date.parse(questionValue);
-                if(isNaN(continioiusValue)) {
-                  continioiusValue = parseFloat(questionValue);
-                  if(isNaN(continioiusValue)) {
-                    return true;
-                  }
-                }
-                if(filterValue.start !== undefined && filterValue.end !== undefined) {
-                  return continioiusValue < filterValue.start || continioiusValue >= filterValue.end;
-                }
-                if(filterValue.start === undefined && filterValue.end !== undefined) {
-                  return continioiusValue >= filterValue.end;
-                }
-                if(filterValue.start !== undefined && filterValue.end === undefined) {
-                  return continioiusValue < filterValue.start;
-                }
-                return false;
-              }
-              return item[key] !== filterValues[key];
-            }
-          );
+          return !filterKeys.some(key => isExcludedByFilter(item, key, filterValues[key]));
         });
       } else {
         this._filteredData = this.data;
@@ -251,4 +202,52 @@ function questionValueContainsValue(questionValue: any, filterValue: any) {
   }
 
   return true;
+}
+
+export function isExcludedByFilter(item: any, key: string, filterValue: any): boolean {
+  let filterValueType: string = typeof filterValue;
+  if(filterValueType === "object" && "start" in filterValue && "end" in filterValue) {
+    filterValueType = "range";
+  }
+  const questionValue = item[key];
+  if(Array.isArray(questionValue)) {
+    if(filterValueType === "object") {
+      return !questionArrayValueContainsValue(questionValue, filterValue);
+    } else {
+      return questionValue.indexOf(filterValue) == -1;
+    }
+  }
+  if(typeof questionValue === "object") {
+    if(filterValueType !== "object")
+      return true;
+    return !questionValueContainsValue(questionValue, filterValue);
+  }
+  const seriesValue = item[DataProvider.seriesMarkerKey];
+  if(!!seriesValue && filterValueType === "object") {
+    return questionValue !== filterValue[seriesValue];
+  }
+  if(filterValueType === "range") {
+    if(filterValue.start === undefined && filterValue.end === undefined) {
+      return false;
+    }
+
+    let continioiusValue = typeof questionValue === "number" ? questionValue : Date.parse(questionValue);
+    if(isNaN(continioiusValue)) {
+      continioiusValue = parseFloat(questionValue);
+      if(isNaN(continioiusValue)) {
+        return true;
+      }
+    }
+    if(filterValue.start !== undefined && filterValue.end !== undefined) {
+      return continioiusValue < filterValue.start || continioiusValue >= filterValue.end;
+    }
+    if(filterValue.start === undefined && filterValue.end !== undefined) {
+      return continioiusValue >= filterValue.end;
+    }
+    if(filterValue.start !== undefined && filterValue.end === undefined) {
+      return continioiusValue < filterValue.start;
+    }
+    return false;
+  }
+  return questionValue !== filterValue;
 }

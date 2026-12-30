@@ -5,7 +5,7 @@ export interface IFilterItem { field: string, value: any, type?: string }
 // Same value as DataProvider.seriesMarkerKey. The mongo bundle runs in Node and must not import browser code.
 const seriesMarkerKey = "__sa_series_name";
 
-function isSafeKey(key: any): boolean {
+export function isSafeKey(key: any): boolean {
   return typeof key === "string" && key !== "" && key[0] !== "$" && key.indexOf(".") === -1;
 }
 

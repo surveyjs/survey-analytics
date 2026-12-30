@@ -2,6 +2,7 @@ import { Question } from "survey-core";
 import { ICalculationResult } from "./visualizerBase";
 import { DocumentHelper } from "./utils/documentHelper";
 import { NumberModel } from "./number";
+import { aggregationTypes, getAggregationName } from "./aggregation";
 import { VisualizationManager } from "./visualizationManager";
 import { localization } from "./localizationManager";
 
@@ -68,6 +69,11 @@ export class CardVisualizer extends NumberModel {
     this._chartAdapter = undefined;
   }
 
+  protected getSummaryName(): string {
+    const isKnown = aggregationTypes.indexOf(this.aggregation) !== -1;
+    return this.aggregationOptions.showAggregationName && isKnown ? getAggregationName(this.aggregation, this.aggregationOptions) : "";
+  }
+
   protected destroyContent(container: HTMLElement) {
     this._cardAdapter.destroy(container);
     super.destroyContent(container);
@@ -97,6 +103,11 @@ export class ResponseCountVisualizer extends CardVisualizer {
   ) {
     super(question, data, options, type || "responsecount");
     this.displayValueName = "count";
+    this.unregisterToolbarItem("changeAggregation");
+  }
+
+  protected getSummaryName(): string {
+    return "";
   }
 
   protected getTitle(question: Question): string {

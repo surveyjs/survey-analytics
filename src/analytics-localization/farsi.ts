@@ -235,6 +235,8 @@ export var farsiStrings = {
   visualizer_boolean: "نمودار",
   // [Auto-translated] "Table"
   visualizer_options: "جدول",
+  // [Auto-translated] "Metric Card"
+  visualizer_card: "کارت شاخص",
   // [Auto-translated] "NPS"
   npsScore: "NPS",
   // [Auto-translated] "Promoters"
