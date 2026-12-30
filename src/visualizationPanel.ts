@@ -1076,7 +1076,8 @@ export class VisualizationPanel<P extends PanelElement = PanelElement> extends V
     try {
       if(Array.isArray(newState.elements)) {
         const questionNames = this.questions.map(q => Array.isArray(q) ? q[0].name : q.name);
-        const loadedElements = [].concat(newState.elements.filter(e => (questionNames.indexOf(e.name) !== -1)));
+        // Pivot charts, cards, and other items can have names that aren't question names
+        const loadedElements = newState.elements.filter(({ name }) => questionNames.indexOf(name) !== -1 || !!this.getElement(name));
 
         const newElements = [];
         loadedElements.forEach(elementState => {

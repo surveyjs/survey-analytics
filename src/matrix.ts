@@ -33,6 +33,14 @@ export class Matrix extends SelectBase {
     );
   }
 
+  // A value is { [row]: column }
+  public getSelectedItemByValue(value: any): ItemValue {
+    const rowValue = Object.keys(value || {})[0];
+    const rowIndex = this.getSeriesValues().indexOf(rowValue);
+    const column = rowIndex !== -1 && ItemValue.getItemByValue(this.matrixQuestion.columns, value[rowValue]);
+    return column ? new ItemValue(value, this.getSeriesLabels()[rowIndex] + ": " + column.text) : undefined;
+  }
+
   public getSelectedItemByText(itemText: string) {
     return this.matrixQuestion.columns.filter(
       (column: ItemValue) => column.text === itemText
