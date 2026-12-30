@@ -307,6 +307,18 @@ export var germanStrings = {
   aggregationSum: "Summe",
   // [Auto-translated] "Average"
   aggregationAverage: "Durchschnitt",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Median",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimum",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Maximum",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Perzentil{0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Standardabweichung",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Eigenständige Zählung",
   // [Auto-translated] "Close"
   close: "Schließen",
   // [Auto-translated] "K"

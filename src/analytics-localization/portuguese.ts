@@ -307,6 +307,18 @@ export var portugueseStrings = {
   aggregationSum: "Soma",
   // [Auto-translated] "Average"
   aggregationAverage: "Média",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Mediana",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Mínimo",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Máximo",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentil {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Desvio padrão",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Conagem distinta",
   // [Auto-translated] "Close"
   close: "Fechar",
   // [Auto-translated] "K"

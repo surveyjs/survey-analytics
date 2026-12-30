@@ -307,6 +307,18 @@ export var japaneseStrings = {
   aggregationSum: "サム",
   // [Auto-translated] "Average"
   aggregationAverage: "平均",
+  // [Auto-translated] "Median"
+  aggregationMedian: "中央値",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "最低限",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "最大値",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "パーセンタイル{0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "標準偏差",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "明確なカウント",
   // [Auto-translated] "Close"
   close: "閉じる",
   // [Auto-translated] "K"

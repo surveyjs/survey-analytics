@@ -307,6 +307,18 @@ export var italianStrings = {
   aggregationSum: "Somma",
   // [Auto-translated] "Average"
   aggregationAverage: "Media",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Mediana",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimo",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Massimo",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentile {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Deviazione standard",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Conteggio distinto",
   // [Auto-translated] "Close"
   close: "Chiudi",
   // [Auto-translated] "K"

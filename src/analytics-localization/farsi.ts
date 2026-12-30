@@ -307,6 +307,18 @@ export var farsiStrings = {
   aggregationSum: "جمع",
   // [Auto-translated] "Average"
   aggregationAverage: "میانگین",
+  // [Auto-translated] "Median"
+  aggregationMedian: "میانه",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "حداقل",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "حداکثر",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "{0} درصدی",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "انحراف معیار",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "شمارش متمایز",
   // [Auto-translated] "Close"
   close: "بسته شدن",
   // [Auto-translated] "K"

@@ -307,6 +307,18 @@ export var frenchStrings = {
   aggregationSum: "Somme",
   // [Auto-translated] "Average"
   aggregationAverage: "Moyenne",
+  // [Auto-translated] "Median"
+  aggregationMedian: "Médiane",
+  // [Auto-translated] "Minimum"
+  aggregationMin: "Minimum",
+  // [Auto-translated] "Maximum"
+  aggregationMax: "Maximum",
+  // [Auto-translated] "Percentile {0}"
+  aggregationPercentile: "Percentile {0}",
+  // [Auto-translated] "Standard deviation"
+  aggregationStdDev: "Écart-type",
+  // [Auto-translated] "Distinct count"
+  aggregationDistinctCount: "Nombre distinct",
   // [Auto-translated] "Close"
   close: "Fermer",
   // [Auto-translated] "K"
