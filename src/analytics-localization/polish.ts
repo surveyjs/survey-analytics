@@ -229,6 +229,10 @@ export var plStrings = {
   responses: "Odpowiedzi",
   // [Auto-translated] "Total responses"
   totalResponses: "Łączna liczba odpowiedzi",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} {1} osób odpowiedziało",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Mniej niż {0} odpowiedzi. Interpretuj wyniki ostrożnie.",
   // [Auto-translated] "NPS"
   visualizer_nps: "Wskaźnik NPS",
   // [Auto-translated] "Chart"

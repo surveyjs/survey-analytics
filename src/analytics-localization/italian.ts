@@ -229,6 +229,10 @@ export var italianStrings = {
   responses: "Risposte",
   // [Auto-translated] "Total responses"
   totalResponses: "Risposte totali",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} di {1} persone risposero",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Meno di {0} risposte. Interpreta i risultati con cautela.",
   // [Auto-translated] "NPS"
   visualizer_nps: "Rete nazionale di dati",
   // [Auto-translated] "Chart"

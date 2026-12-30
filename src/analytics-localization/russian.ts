@@ -229,6 +229,10 @@ export var russianStrings = {
   responses: "ответов",
   // [Auto-translated] "Total responses"
   totalResponses: "Общее количество ответов",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} из {1} человек ответили",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Менее {0} ответов. Интерпретируйте результаты с осторожностью.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"

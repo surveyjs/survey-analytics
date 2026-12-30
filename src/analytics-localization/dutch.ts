@@ -229,6 +229,10 @@ export var dutchStrings = {
   responses: "Reacties",
   // [Auto-translated] "Total responses"
   totalResponses: "Totaal aantal reacties",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} van {1} mensen antwoordden",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Minder dan {0} antwoorden. Interpreteer resultaten met voorzichtigheid.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"

@@ -229,6 +229,10 @@ export var arabicStrings = {
   responses: "الاستجابات",
   // [Auto-translated] "Total responses"
   totalResponses: "إجمالي الردود",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} من {1} الأشخاص أجابوا",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "أقل من {0} الإجابات. فسر النتائج بحذر.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"

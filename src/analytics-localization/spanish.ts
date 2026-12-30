@@ -229,6 +229,10 @@ export var spanishStrings = {
   responses: "Respuestas",
   // "Total responses"
   totalResponses: "Total de respuestas",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} de {1} personas respondieron",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Menos de {0} respuestas. Interpreta los resultados con cautela.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // "Chart"

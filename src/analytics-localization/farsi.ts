@@ -229,6 +229,10 @@ export var farsiStrings = {
   responses: "پاسخ",
   // [Auto-translated] "Total responses"
   totalResponses: "پاسخ های کلی",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} نفر {1} پاسخ دادند",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "کمتر از {0} پاسخ. نتایج را با احتیاط تفسیر کنید.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"

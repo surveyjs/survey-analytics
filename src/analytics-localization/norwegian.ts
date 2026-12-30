@@ -229,6 +229,10 @@ export var norwegianStrings = {
   responses: "Svar",
   // [Auto-translated] "Total responses"
   totalResponses: "Totalt antall svar",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} av {1} svarte",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Færre enn {0} svar. Tolk resultatene med forsiktighet.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"

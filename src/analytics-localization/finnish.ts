@@ -229,6 +229,10 @@ export var finnishStrings = {
   responses: "Vastaukset",
   // [Auto-translated] "Total responses"
   totalResponses: "Kokonaisvastauksia",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} {1} vastasi",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Alle {0} vastausta. Tulkitse tuloksia varoen.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"

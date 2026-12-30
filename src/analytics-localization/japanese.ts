@@ -229,6 +229,10 @@ export var japaneseStrings = {
   responses: "回答数",
   // [Auto-translated] "Total responses"
   totalResponses: "総回答数",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{1}人の{0}が答えた",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "回答は{0}件未満。結果は慎重に解釈してください。",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPSの",
   // [Auto-translated] "Chart"

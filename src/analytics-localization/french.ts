@@ -229,6 +229,10 @@ export var frenchStrings = {
   responses: "Réponses",
   // [Auto-translated] "Total responses"
   totalResponses: "Réponses totales",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} de {1} personnes ont répondu",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Moins de {0} réponses. Interprétez les résultats avec prudence.",
   // [Auto-translated] "NPS"
   visualizer_nps: "Le NPS",
   // [Auto-translated] "Chart"

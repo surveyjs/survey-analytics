@@ -229,6 +229,10 @@ export var swedishStrings = {
   responses: "Svar",
   // [Auto-translated] "Total responses"
   totalResponses: "Totalt antal svar",
+  // [Auto-translated] "{0} of {1} people answered"
+  sampleSize: "{0} av {1} personer svarade",
+  // [Auto-translated] "Fewer than {0} answers. Interpret results with caution."
+  smallSample: "Färre än {0} svar. Tolka resultaten med försiktighet.",
   // [Auto-translated] "NPS"
   visualizer_nps: "NPS",
   // [Auto-translated] "Chart"
